@@ -7,7 +7,7 @@
 
 - 산출물(벡터·정답·이웃 목록·보고서)은 모두 **저장소 밖** 폴더에 둔다. 이 폴더에는 재현 스크립트만 있다.
 - KCI 초록, 박사논문 본문 평균 벡터, 박사논문 참고문헌 색인은 **점수를 낼 때만** 읽는다. 어떤 출력에도 싣지 않는다.
-- 공개할 수 있는 꼴은 서지(제목·저자·연도·식별자)와 이웃 목록(id·점수)뿐이다. 이웃 목록은 2026-12-05 연구자 결정으로 공개한다(`site/data/recommend/`). 화면용 묶음(`view/`, 글·박사논문 화면의 「함께 읽을 글·논문」이 읽는다 — `kc-recommend.js`)에는 이웃의 표시용 서지를 함께 넣는다. 「인용 확인」 표시는 아직 결정 전이라 내보내지 않는다.
+- 공개할 수 있는 꼴은 서지(제목·저자·연도·식별자)와 이웃 목록(id·점수)뿐이다. 이웃 목록은 2026-12-05 연구자 결정으로 공개한다(`site/data/recommend/`). 화면용 묶음(`view/`, 글·박사논문 화면의 「함께 읽을 글·논문」이 읽는다 — `kc-recommend.js`)에는 이웃의 표시용 서지를 함께 넣는다. 「인용 확인」 표시(cited)도 2026-12-05 결정으로 내보낸다(검수 전 참고문헌의 자동 대조라는 한계를 화면과 자료 설명에 밝힌다).
 - 스크립트에 이 PC 의 경로를 적지 않는다. 경로는 모두 인자로 받는다.
 - 생성형 LLM 재순위는 쓰지 않는다.
 
@@ -21,7 +21,7 @@
 | 3-2 | `evaluate_final.py` | 고정한 최종 설정의 성적표(`results_final.json`) | 〃 |
 | 4 | `build_neighbors.py` | 항목마다 세 갈래 이웃 상위 N(`neighbors/`) | 〃 |
 | 5 | `sample_table.py` | 현장비평 ↔ 학술 표본 표(HTML·CSV)와 대리 지표 | 〃 |
-| 6 | `export_public.py` | 이웃 목록을 공개용 꼴로 `site/data/recommend/` 에 내보냄(번호·점수만, 인용 확인 표시 제외) → `py -X utf8 build_site_meta.py` | 〃 |
+| 6 | `export_public.py` | 이웃 목록을 공개용 꼴로 `site/data/recommend/` 에 내보냄(번호·점수·인용 확인 표시, 화면용 묶음 `view/` 포함) → `py -X utf8 build_site_meta.py` | 〃 |
 
 ```
 python -X utf8 recommend/embed_docs.py     --kci-base <KCI 자료 폴더> --bge-tools <embed_local_bge.py 폴더> --out <비공개 폴더>

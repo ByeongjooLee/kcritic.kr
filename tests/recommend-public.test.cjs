@@ -1,4 +1,4 @@
-// 공개 이웃 목록(site/data/recommend/) — 번호와 점수만 싣는지, 번호표가 공개 서지와 맞는지 (2026-12-05)
+// 공개 이웃 목록(site/data/recommend/) — 번호·점수·인용 확인 표시만 싣는지, 번호표가 공개 서지와 맞는지 (2026-12-05)
 const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('node:fs');
@@ -9,6 +9,13 @@ const dir = path.join(root, 'site/data/recommend');
 const J = f => JSON.parse(fs.readFileSync(path.join(root, f), 'utf8'));
 const head = J('site/data/recommend/index.json');
 const N = { e: head.e.length, t: head.t.length, k: head.k.length };
+
+function citedOk(cited, count, label) {
+  for (const d of ['e', 't', 'k']) {
+    assert.strictEqual(cited[d].length, count, `${label}.cited.${d} 줄 수`);
+    for (const c of cited[d]) for (const x of c) assert.ok(Number.isInteger(x) && x >= 0 && x < head.n, `${label}.cited.${d} 자리`);
+  }
+}
 
 function rows(to, count, label) {
   for (const d of ['e', 't', 'k']) {
@@ -38,17 +45,17 @@ test('번호표가 공개 서지의 id 와 같다', () => {
 test('이웃 줄은 번호와 점수(정수)뿐이고 자기 자신을 가리키지 않는다', () => {
   for (const s of ['e', 't']) {
     const f = J(`site/data/recommend/${s}.json`);
-    assert.deepStrictEqual(Object.keys(f), ['to']);
-    rows(f.to, N[s], s);
+    assert.deepStrictEqual(Object.keys(f), ['to', 'cited']);
+    rows(f.to, N[s], s); citedOk(f.cited, N[s], s);
     f.to[s].forEach((r, n) => { for (let i = 0; i < r.length; i += 2) assert.notStrictEqual(r[i], n, `${s} ${n} 자기 자신`); });
   }
   const shards = fs.readdirSync(path.join(dir, 'k')).sort();
   assert.strictEqual(shards.length, 64);
   shards.forEach((name, sh) => {
     const f = J(`site/data/recommend/k/${name}`);
-    assert.deepStrictEqual(Object.keys(f), ['to']);
+    assert.deepStrictEqual(Object.keys(f), ['to', 'cited']);
     const count = Math.ceil((N.k - sh) / 64);
-    rows(f.to, count, name);
+    rows(f.to, count, name); citedOk(f.cited, count, name);
     f.to.k.forEach((r, row) => { for (let i = 0; i < r.length; i += 2) assert.notStrictEqual(r[i], row * 64 + sh, `${name} 자기 자신`); });
   });
 });
@@ -59,7 +66,7 @@ test('화면용 묶음: 제 묶음에 들어 있고, 줄 꼴과 문턱·편수�
   const { top, min_score: min, shards } = head.view;
   assert.strictEqual(shards, 64);
   for (const s of ['e', 't']) {
-    let items = 0;
+    let items = 0, ncited = 0;
     for (let sh = 0; sh < shards; sh++) {
       const f = J(`site/data/recommend/view/${s}/${String(sh).padStart(2, '0')}.json`);
       for (const [id, entry] of Object.entries(f)) {
@@ -69,9 +76,11 @@ test('화면용 묶음: 제 묶음에 들어 있고, 줄 꼴과 문턱·편수�
         for (const [d, rows] of Object.entries(entry)) {
           assert.ok(['e', 't', 'k'].includes(d) && rows.length >= 1 && rows.length <= top, `${id}.${d} 편수`);
           for (const r of rows) {
-            assert.strictEqual(r.length, 6, `${id}.${d} 줄 길이`);
+            const cited = r.length === 7;
+            assert.ok(r.length === 6 || (cited && r[6] === 1), `${id}.${d} 줄 길이`);
+            if (cited) { ncited++; assert.notStrictEqual(d + s, 'ee', '글끼리는 인용 확인이 없다'); }
             assert.ok(known[d].has(r[0]), `${id}.${d} 이웃 id ${r[0]}`);
-            assert.ok(Number.isInteger(r[1]) && r[1] >= min && r[1] <= 999, `${id}.${d} 점수`);
+            assert.ok(Number.isInteger(r[1]) && r[1] <= 999 && (r[1] >= min || cited), `${id}.${d} 점수(문턱 미만은 인용 확인된 것만)`);
             assert.ok(typeof r[2] === 'string' && r[2].length, `${id}.${d} 제목`);
             assert.ok(!(d === s && r[0] === id), `${id} 자기 자신`);
           }
@@ -79,6 +88,7 @@ test('화면용 묶음: 제 묶음에 들어 있고, 줄 꼴과 문턱·편수�
       }
     }
     assert.strictEqual(items, head.view.shown[s].items, `${s} 항목 수`);
+    assert.strictEqual(ncited, head.view.shown[s].cited, `${s} 인용 확인 수`);
   }
 });
 
@@ -92,20 +102,24 @@ test('글 화면과 박사논문 화면이 함께 읽을 글·논문을 부른�
   assert.strictEqual((entity.match(/KcRecommend\?\.render\("e"/g) || []).length, 2);
   assert.ok(studyJs.includes("KcRecommend?.render('t'") && studyJs.includes('id="tab-recommend"') && studyJs.includes('id="panel-recommend"'));
   assert.ok(/^var KcRecommend/m.test(rec), '전역 이름은 var (다른 스크립트가 globalThis 로 찾는다)');
-  // 화면에 점수나 인용 여부를 드러내지 않는다
+  // 점수는 화면에 드러내지 않는다. 인용 확인은 방향을 적어 표시한다
   const K = require('../kc-recommend.js');
   const html = K.html({ k: [['ART000000001', 321, '제목 <b>', '저자', '학술지', '2020']] }, ['k']);
-  assert.ok(!html.includes('321') && html.includes('제목 &lt;b&gt;') && html.includes('rel="noopener"'));
+  assert.ok(!html.includes('321') && html.includes('제목 &lt;b&gt;') && html.includes('rel="noopener"') && !html.includes('data-cited'));
+  const row = ['ART000000001', 90, '제목', '저자', '학술지', '2020', 1];
+  assert.ok(K.html({ k: [row] }, ['k'], 'e').includes('>이 글을 인용<'));
+  assert.ok(K.html({ k: [row] }, ['k'], 't').includes('>이 논문이 인용<'));
+  assert.ok(K.html({ t: [['x', 300, '제목', '저자', '2020', '대학', 1]] }, ['t'], 't').includes('>인용 관계<'));
   assert.strictEqual(K.html({}, ['e', 't', 'k']), '');
 });
 
-test('인용 확인 표시·초록·경로가 들어 있지 않다', () => {
+test('초록·경로가 들어 있지 않다', () => {
   const sub = d => fs.readdirSync(path.join(dir, d)).map(f => d + '/' + f);
   const files = ['index.json', 'e.json', 't.json', ...sub('k'), ...sub('view/e'), ...sub('view/t')];
   for (const f of files) {
     const t = fs.readFileSync(path.join(dir, f), 'utf8');
     // 화면용 묶음에는 논문 제목이 들어가므로 흔한 낱말이 아니라 필드 이름·경로 꼴만 본다
-    for (const bad of ['"cited"', 'abstract_', 'onedrive', 'c:/', ':\\']) assert.ok(!t.toLowerCase().includes(bad.toLowerCase()), `${f} 에 ${bad}`);
+    for (const bad of ['abstract_', 'onedrive', 'c:/', ':\\']) assert.ok(!t.toLowerCase().includes(bad.toLowerCase()), `${f} 에 ${bad}`);
   }
   assert.ok(!fs.existsSync(path.join(dir, 'kci_lookup.json')), '표시용 서지표는 아직 내보내지 않는다');
 });

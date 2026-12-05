@@ -166,11 +166,11 @@ kcd:kci-citations a dcat:Dataset ;
 
 kcd:recommend-neighbors a dcat:Dataset ;
   dcterms:title "함께 읽을 글·논문 이웃 목록 (시안)"@ko ;
-  dcterms:description "현장비평 글·박사논문·KCI 논문마다, 세 갈래 각각에서 내용이 가까운 글·논문을 8편씩 뽑은 목록(번호와 점수). 글 화면과 박사논문 화면에는 그 가운데 점수가 문턱을 넘는 상위 5편씩을 제목·저자와 함께 보인다."@ko ;
+  dcterms:description "현장비평 글·박사논문·KCI 논문마다, 세 갈래 각각에서 내용이 가까운 글·논문을 8편씩 뽑은 목록(번호·점수·인용 확인 표시). 글 화면과 박사논문 화면에는 그 가운데 점수가 문턱을 넘거나 인용이 확인된 상위 5편씩을 제목·저자와 함께 보인다."@ko ;
   dcterms:modified "2026-12-05"^^xsd:date ;
   dcterms:source <https://www.kci.go.kr> ;
   dcterms:source <https://huggingface.co/BAAI/bge-m3> ;
-  dcterms:rights "번호가 가리키는 논문과 화면용 묶음에 함께 실은 논문 서지(제목·저자·학술지·연도)는 KCI·RISS 등 원 제공처의 조건을 따른다. CC BY 4.0 은 이 사이트가 계산한 이웃 순서와 점수에만 적용된다."@ko ;
+  dcterms:rights "번호가 가리키는 논문과 화면용 묶음에 함께 실은 논문 서지(제목·저자·학술지·연도)는 KCI·RISS 등 원 제공처의 조건을 따른다. CC BY 4.0 은 이 사이트가 계산한 이웃 순서·점수와 인용 확인 표시에만 적용된다."@ko ;
   dcat:distribution <https://kcritic.kr/site/data/recommend/index.json> ;
   dcat:distribution <https://kcritic.kr/site/data/recommend/e.json> ;
   dcat:distribution <https://kcritic.kr/site/data/recommend/t.json> ;
