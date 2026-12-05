@@ -1201,6 +1201,6 @@ py -c "import json,sys; sys.stdout.reconfigure(encoding='utf-8'); [print(c['name
 ## 외장하드로 옮긴 자료 (2026-12-05, 연구자 「내장하드 말고 외장하드로 정리」·「보관용 큰 파일만」·「해당 폴더에 옮겨졌다고 기록」)
 
 - C: 여유가 20GB 까지 줄어 보관용 큰 폴더 10개(34,269개 파일, 113GB)를 외장 SSD `E:\C보관_20261205\`(T7 Shield, exFAT) 아래 C: 의 경로 그대로 옮기고, **원래 자리에는 같은 이름의 연결(정션)** 을 두었다. 옮기기 전 파일 수·크기·해시(blake2b)를 대조했다. 원래 자리의 상위 폴더마다 `<폴더 이름>__외장하드로_옮김_20261205.txt`(어디로·언제·크기·되돌리는 법), 전체 목록은 `E:\C보관_20261205\옮김_기록.md` 와 공유 노트 `external_drive_move_20261205.md`.
-- 이 프로젝트와 관계있는 것: `Downloads	hesis_rdf_20261008`(국중 학위논문 덤프), Codex `outputs\비공개_검색DB_v1`~`v4`(지금 쓰는 v5 는 C: 에 그대로), Codex `work\public_search\privateull-body-v2\_pre_respace`. 그 밖은 OCR 프로젝트의 `ocr_data\disagree_gold_v1`·`disagree_gold_q03`, `학습데이터_통합_NL`, `기사패키지`.
+- 이 프로젝트와 관계있는 것: `Downloads\thesis_rdf_20261008`(국중 학위논문 덤프), Codex `outputs\비공개_검색DB_v1`~`v4`(지금 쓰는 v5 는 C: 에 그대로), Codex `work\public_search\private\full-body-v2\_pre_respace`. 그 밖은 OCR 프로젝트의 `ocr_data\disagree_gold_v1`·`disagree_gold_q03`, `학습데이터_통합_NL`, `기사패키지`.
 - **E: 가 꽂혀 있지 않으면 이 폴더들은 열리지 않는다**(자료가 지워진 것이 아니다). 연결 폴더를 `rmdir /s`·`rm -rf`·`shutil.rmtree`·`git clean` 으로 지우지 말 것 — 외장하드의 자료가 지워질 수 있다. 연결만 없애려면 옵션 없는 `rmdir`.
 - 옮기지 않은 것과 이유: OneDrive 안의 폴더(옮기면 클라우드에서도 지워진다 — `kmmocr\색인_v3\_before_expand_20261128` 3GB 포함), OCR `ocr_data` 의 나머지(C: 에서 압축·희소 저장이라 실제 301GB 지만 exFAT 로 가면 겉보기 1.3TB), 작은 파일이 많은 폴더(E: 는 파일 하나가 최소 128KB).
