@@ -104,7 +104,8 @@ test('인용 확인 표시·초록·경로가 들어 있지 않다', () => {
   const files = ['index.json', 'e.json', 't.json', ...sub('k'), ...sub('view/e'), ...sub('view/t')];
   for (const f of files) {
     const t = fs.readFileSync(path.join(dir, f), 'utf8');
-    for (const bad of ['"cited"', 'abstract', 'onedrive', 'Users', ':\\']) assert.ok(!t.toLowerCase().includes(bad.toLowerCase()), `${f} 에 ${bad}`);
+    // 화면용 묶음에는 논문 제목이 들어가므로 흔한 낱말이 아니라 필드 이름·경로 꼴만 본다
+    for (const bad of ['"cited"', 'abstract_', 'onedrive', 'c:/', ':\\']) assert.ok(!t.toLowerCase().includes(bad.toLowerCase()), `${f} 에 ${bad}`);
   }
   assert.ok(!fs.existsSync(path.join(dir, 'kci_lookup.json')), '표시용 서지표는 아직 내보내지 않는다');
 });
