@@ -1,9 +1,14 @@
-// KCI 학술지 논문 찾기 (2026-12-05) — /api/find?…&k=1 이 부른다 (worker/index.js).
+// KCI 학술지 논문 찾기 (2026-12-05) — GET /api/kci 가 부른다 (worker/index.js).
 //
 // 뜻:   질문 벡터(bge-m3)로 Vectorize 색인(제목+초록 벡터 42,575편)에서 가까운 50편. 색인에는 벡터와
 //       공개 서지(제목·저자·학술지·연도)만 있다 — 초록 글은 어디에도 싣지 않는다.
 // 낱말: 공개 서지의 낱말 색인(site/data/kci/lex/, build_kci_search.py)에서 제목·저자에 질문 낱말이 든 논문을
 //       후보로 더한다. 저자 이름이나 드문 작품 이름처럼 뜻으로는 못 찾는 질문을 맡는다.
+//       저자는 이름이 글자까지 같을 때만 맞은 것으로 친다(「김현」이 저자 「김현주」에 맞지 않는다). 그리고 질문의 이름이
+//       연구 대상으로 쓰이는 이름이면(제목에 나오는 편수가 그 이름의 저자 논문 편수의 SUBJECT_RATIO 배 이상 —
+//       김수영: 제목 390편·저자 22편) 저자 일치는 아예 쓰지 않는다. 같은 이름의 다른 연구자가 쓴 관계없는 논문을 거르려는 것이다.
+//       저자 열쇠는 현대문학으로 판정된 논문에만 있다(kci_offfield.json) — 같은 이름의 국어학·고전·한국어교육 연구자가 빠진다.
+//       질문이 이름뿐이면(모든 낱말이 「~」 표시가 있는 낱말 — 저자 이름이나 현장비평 인물 이름) 이름이 제목에 그대로 있거나 저자인 논문만 남긴다.
 // 점수 = 코사인 + LEX_W × 낱말 일치(0~1). 낱말로만 찾은 논문의 코사인은 뜻 후보의 맨 아래 값으로 친다.
 //
 // 이 파일은 Cloudflare 에 기대지 않는다(색인·파일 읽기는 밖에서 넣어 준다) — tests/kci-search.test.cjs,
@@ -15,6 +20,10 @@ export const SEM_K = 50;          // Vectorize: 메타데이터를 함께 받을
 export const LEX_ONLY_MAX = 20;   // 낱말로만 찾은 후보를 몇 편까지 더할지
 export const LEX_ONLY_MIN = 0.5;  // 낱말로만 찾은 후보는 질문 낱말 무게의 절반 이상이 맞아야 한다
 export const LEX_W = 0.3;         // 낱말 일치 가중치 (recommend/eval_kci_search.mjs 로 고름)
+export const SUBJECT_RATIO = 3;   // 제목 편수 ≥ 이 값 × 저자 편수 → 연구 대상의 이름으로 보고 저자 일치를 버린다
+export const AUTHOR_MARK = "@";   // 색인의 저자 이름 열쇠 = "@" + 이름 (build_kci_search.py 와 같다)
+export const NAME_MIN = 3;        // 이름뿐인 질문에서 이름이 그대로 맞은 논문이 이만큼 있으면 나머지는 버린다
+export const NAME_MARK = "~";     // 색인의 「사람 이름으로 쓰이는 낱말」 표시 = "~" + 낱말 (저자 이름 전부 + 현장비평 인물 이름)
 
 const TOKEN = /[가-힣]+|[a-z0-9]+|[㐀-䶿一-鿿]+/g;
 // 조사·어미: 긴 것부터 떼되 2자 이상 남을 때만 (kc-find.js 와 같은 방식)
@@ -41,66 +50,91 @@ const strip = w => { if (/^[가-힣]/.test(w)) for (const p of PARTS) if (w.ends
 const ONE = new Set([..."시글책말삶몸길집꿈땅힘극"]);
 const oneSyllable = w => /^[가-힣]/.test(w) && ONE.has(w[0]) && PARTS.includes(w.slice(1));
 
-// 질문 → 찾을 낱말(조사 뗀 것, 찾아 달라는 말 뺀 것, 겹침 없이)
-export function queryTerms(q) {
+// 질문 → 찾을 낱말(조사 뗀 것, 찾아 달라는 말 뺀 것, 겹침 없이). raw 는 조사를 떼기 전 낱말(이름이 조사 꼴로 끝날 때 저자 이름으로 써 본다)
+export function termsOf(q) {
   const out = [];
   for (const raw of tokens(q)) {
     if (STOP.has(raw) || oneSyllable(raw)) continue;
     const t = strip(raw);
-    if (t.length < 2 || STOP.has(t) || out.includes(t)) continue;
-    out.push(t);
+    if (t.length < 2 || STOP.has(t) || out.some(x => x.t === t)) continue;
+    out.push({ t, raw });
   }
   return out.slice(0, 12);
 }
+export const queryTerms = q => termsOf(q).map(x => x.t);
 
-// 낱말마다 색인에 있는 가장 긴 열쇠를 고른다. 색인 값: 배열 = 논문 번호들, 숫자 = 편수만(흔한 열쇠), 없음 = 0편
+// 낱말마다 ① 제목 열쇠: 색인에 있는 가장 긴 앞머리 ② 저자 열쇠: 이름이 글자까지 같은 저자 — 를 고르고,
+// 연구 대상의 이름이면 저자 열쇠를 버린다. 색인 값: 배열 = 논문 번호들, 숫자 = 편수만(흔한 열쇠), 없음 = 0편
+// → [{ t, key, df, docs, aname, adf, adocs, w }]  (key 나 aname 가운데 하나는 있다)
 export async function resolveTerms(terms, readJson, total) {
+  terms = terms.map(x => typeof x === "string" ? { t: x, raw: x } : x);
   const need = new Map();
-  for (const t of terms) for (const k of keysOf(t)) need.set(k, shardOf(k));
+  const want = k => need.set(k, shardOf(k));
+  for (const { t, raw } of terms) { keysOf(t).forEach(want); for (const n of new Set([raw, t])) { want(AUTHOR_MARK + n.slice(0, 16)); want(NAME_MARK + n.slice(0, 16)); } }
   const shards = new Map(await Promise.all([...new Set(need.values())].map(async s => [s, (await readJson(`lex/${s}.json`)) || {}])));
+  const look = k => { const v = shards.get(need.get(k))[k]; return Array.isArray(v) ? [v.length, v] : [typeof v === "number" ? v : 0, null]; };
   const out = [];
-  for (const t of terms) {
-    const keys = keysOf(t).reverse();              // 긴 것부터
-    for (const k of keys) {
-      const v = shards.get(need.get(k))[k];
-      const df = Array.isArray(v) ? v.length : (typeof v === "number" ? v : 0);
-      if (!df) continue;
-      const full = /^[a-z0-9]/.test(t) ? 1 : k.length / Math.min(t.length, 4);
-      out.push({ t, key: k, df, docs: Array.isArray(v) ? v : null, w: Math.log(1 + total / df) * full });
-      break;
+  for (const { t, raw } of terms) {
+    const latin = /^[a-z0-9]/.test(t), fullLen = latin ? Math.min(t.length, 16) : Math.min(t.length, 4);
+    let r = { t, key: null, df: 0, docs: null, aname: null, adf: 0, adocs: null, w: 0, name: false };
+    for (const k of keysOf(t).reverse()) {          // 긴 것부터
+      const [df, docs] = look(k);
+      if (df) { r.key = k; r.df = df; r.docs = docs; break; }
     }
+    for (const n of new Set([raw, t])) {
+      const [adf, adocs] = look(AUTHOR_MARK + n.slice(0, 16));
+      if (adf) { r.aname = n.slice(0, 16); r.adf = adf; r.adocs = adocs && new Set(adocs); break; }
+    }
+    r.name = [raw, t].some(n => shards.get(need.get(NAME_MARK + n.slice(0, 16)))[NAME_MARK + n.slice(0, 16)] === 1);   // 사람 이름으로 쓰이는 낱말인가
+    const whole = r.key && r.key.length === fullLen;           // 낱말 전체가(4자까지) 제목에 있는가
+    if (r.aname) {
+      if (whole && r.df >= SUBJECT_RATIO * r.adf) { r.aname = null; r.adf = 0; r.adocs = null; }   // 연구 대상의 이름
+      else if (!whole) { r.key = null; r.df = 0; r.docs = null; }                                 // 저자 이름 — 앞머리만 같은 제목 낱말은 버린다
+    }
+    if (!r.key && !r.aname) continue;
+    r.w = Math.log(1 + total / (r.df + r.adf)) * (r.key ? r.key.length / fullLen : 1);
+    out.push(r);
   }
   return out;
 }
 
-// 서지 한 줄에 질문 낱말이 얼마나 맞는가 (0~1) — 제목·한글로 옮긴 제목·저자의 낱말이 열쇠로 시작하면 맞은 것.
-// 띄어 쓰지 않아 낱말 가운데에 든 경우(「아이러니김수영」)는 3자 이상 열쇠만 0.6 으로 친다.
-const MID = 0.6;
-export function lexMatch(resolved, row) {
-  if (!resolved.length) return { score: 0, words: [] };
-  const toks = [...new Set([...tokens(row[1]), ...tokens(row[5] || ""), ...tokens(row[2])])];
-  let got = 0, all = 0; const words = [];
+// 서지 한 줄에 질문 낱말이 얼마나 맞는가 (0~1).
+//   제목(한글로 옮긴 제목 포함)의 낱말이 질문 낱말과 같으면(조사·「론」「적」을 뗀 뒤) 1,
+//   질문 낱말로 시작하는 더 긴 낱말이면(「노동」→「노동소설」, 「김현」→「김현구」) COMPOUND,
+//   띄어 쓰지 않아 낱말 가운데에 든 경우(「아이러니김수영」, 3자 이상 열쇠만) MID.
+//   저자는 이름이 글자까지 같고, 그 논문이 저자 열쇠에 들어 있을 때만(n = 논문 번호) 1.
+// exact = 모든 맞은 낱말 가운데 「같음」이나 저자 일치가 하나라도 있는가(이름뿐인 질문을 거를 때 쓴다)
+const COMPOUND = 0.7, MID = 0.5;
+const stem = d => { const s = strip(d); return /[론적]$/.test(s) && s.length >= 3 ? s.slice(0, -1) : s; };
+export function lexMatch(resolved, row, n) {
+  if (!resolved.length) return { score: 0, words: [], authors: [], exact: false };
+  const toks = [...new Set([...tokens(row[1]), ...tokens(row[5] || "")])], names = new Set(tokens(row[2]));
+  let got = 0, all = 0, exact = false; const words = [], authors = [];
   for (const r of resolved) {
     all += r.w;
     let hit = 0;
-    for (const d of toks) {
-      if (d.startsWith(r.key)) { hit = 1; break; }
-      if (r.key.length >= 3 && d.includes(r.key)) hit = MID;
+    if (r.key) for (const d of toks) {
+      if (d === r.t || stem(d) === r.t) { hit = 1; break; }
+      if (d.startsWith(r.key)) hit = Math.max(hit, COMPOUND);
+      else if (r.key.length >= 3 && d.includes(r.key)) hit = Math.max(hit, MID);
     }
-    if (hit) { got += r.w * hit; words.push(r.t); }
+    if (hit) words.push(r.t);
+    if (r.aname && names.has(r.aname) && (!r.adocs || n === undefined || r.adocs.has(n))) { hit = 1; authors.push(r.aname); }
+    if (hit === 1) exact = true;
+    got += r.w * hit;
   }
-  return { score: all ? got / all : 0, words };
+  return { score: all ? got / all : 0, words, authors, exact };
 }
 
 const withTimeout = (p, ms) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(Error("timeout")), ms))]);
 
 // q: 질문, v: 질문 벡터(없으면 낱말만), index: Vectorize 바인딩(없으면 낱말만), readJson(path) → site/data/kci/<path> 의 JSON 또는 null
-// → { rows: [[id, 제목, 저자, 학술지, 연도, 점수(0~999), 뜻 후보였는가(1/0), [맞은 낱말…]]], sem: 뜻 검색을 했는가, error }
+// → { rows: [[id, 제목, 저자, 학술지, 연도, 점수(0~999), 뜻 후보였는가(1/0), [제목에 맞은 낱말…], [맞은 저자 이름…]]], sem: 뜻 검색을 했는가, error }
 export async function kciSearch({ q, v, index, readJson, top = 20, lexW = LEX_W, total = 42575 }) {
   let error = null;
   const meta = await readJson("index.json").catch(() => null);
   if (meta && meta.count) total = meta.count;
-  const terms = queryTerms(q);
+  const terms = termsOf(q);
   const [semRes, resolved] = await Promise.all([
     (v && index) ? withTimeout(index.query(v, { topK: SEM_K, returnValues: false, returnMetadata: "all" }), 8000)
       .catch(() => { error = "semantic unavailable"; return null; }) : null,
@@ -113,7 +147,7 @@ export async function kciSearch({ q, v, index, readJson, top = 20, lexW = LEX_W,
     for (const m of semRes.matches) {
       const d = m.metadata || {};
       const row = [m.id, d.t || "", d.a || "", d.j || "", String(d.y || "")]; if (d.h) row.push(d.h);
-      cand.set(m.id, { row, cos: m.score, sem: 1 });
+      cand.set(m.id, { row, cos: m.score, sem: 1, n: Number.isInteger(d.n) ? d.n : undefined });
       if (m.score < floor) floor = m.score;
     }
     floor -= 0.01;
@@ -122,7 +156,7 @@ export async function kciSearch({ q, v, index, readJson, top = 20, lexW = LEX_W,
   const sum = resolved.reduce((s, r) => s + r.w, 0);
   if (sum) {
     const acc = new Map();
-    for (const r of resolved) if (r.docs) for (const n of r.docs) acc.set(n, (acc.get(n) || 0) + r.w);
+    for (const r of resolved) for (const n of new Set([...(r.docs || []), ...(r.adocs || [])])) acc.set(n, (acc.get(n) || 0) + r.w);   // 제목·저자 양쪽에 있어도 한 번만
     const pick = [...acc].filter(([, w]) => w / sum >= LEX_ONLY_MIN).sort((a, b) => b[1] - a[1] || b[0] - a[0]).slice(0, LEX_ONLY_MAX + SEM_K);
     const blocks = new Map(await Promise.all([...new Set(pick.map(([n]) => Math.floor(n / BLOCK)))].slice(0, 40)
       .map(async b => [b, await readJson(`bib/${String(b).padStart(3, "0")}.json`).catch(() => null)])));
@@ -130,18 +164,23 @@ export async function kciSearch({ q, v, index, readJson, top = 20, lexW = LEX_W,
     for (const [n] of pick) {
       const row = (blocks.get(Math.floor(n / BLOCK)) || [])[n % BLOCK];
       if (!row || cand.has(row[0])) continue;
-      cand.set(row[0], { row, cos: floor, sem: 0 });
+      cand.set(row[0], { row, cos: floor, sem: 0, n });
       if (++added >= LEX_ONLY_MAX) break;
     }
   }
-  const scored = [];
+  let scored = [];
   for (const c of cand.values()) {
-    const m = lexMatch(resolved, c.row);
+    const m = lexMatch(resolved, c.row, c.n);
     if (!c.sem && m.score < LEX_ONLY_MIN) continue;
     scored.push({ c, m, s: c.cos + lexW * m.score });
   }
+  // 이름뿐인 질문: 이름이 제목에 그대로 있거나 저자인 논문만 남긴다(「김현」에 「김현구」, 이름 글자만 비슷한 논문이 끼지 않게)
+  if (resolved.length && resolved.every(r => r.name)) {
+    const strict = scored.filter(x => x.m.exact);
+    if (strict.length >= NAME_MIN) scored = strict;
+  }
   scored.sort((a, b) => b.s - a.s || (a.c.row[0] < b.c.row[0] ? 1 : -1));
   const rows = scored.slice(0, top).map(({ c, m, s }) =>
-    [c.row[0], c.row[1], c.row[2], c.row[3], c.row[4], Math.max(0, Math.min(999, Math.round(s * 1000))), c.sem, m.words]);
+    [c.row[0], c.row[1], c.row[2], c.row[3], c.row[4], Math.max(0, Math.min(999, Math.round(s * 1000))), c.sem, m.words, m.authors]);
   return { rows, sem: Boolean(semRes && semRes.matches), error };
 }

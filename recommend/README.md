@@ -66,13 +66,15 @@ python -X utf8 recommend/sample_table.py   --neighbors <결과 폴더>/neighbors
 | 파일 | 하는 일 |
 |---|---|
 | `../build_kci_search.py` | 공개 서지(`kci-citations-public.json`) → `site/data/kci/`(서지 묶음 `bib/`, 낱말 색인 `lex/`). 공개 입력만 쓴다 |
-| `../worker/kci.mjs` | 순위 계산(뜻 상위 50편 + 제목·저자 낱말 일치). Cloudflare 에 기대지 않아 아래 도구들이 같은 코드를 쓴다 |
+| `kci_field.py` | 제목+초록 벡터로 「현대문학 / 그 밖」을 가려 `../kci_offfield.json`(그 밖으로 판정된 논문 id)을 낸다. 빌더가 그 논문에는 저자 이름 열쇠를 만들지 않는다 — 같은 이름의 다른 분야 연구자를 거르려는 것 |
+| `../worker/kci.mjs` | 순위 계산(뜻 상위 50편 + 제목·저자 낱말 일치, 같은 이름 거르기). Cloudflare 에 기대지 않아 아래 도구들이 같은 코드를 쓴다 |
 | `upload_kci_vectorize.py` | 저장소 밖의 제목+초록 벡터를 NDJSON 으로 쪼개 Vectorize 색인 `kcritic-kci-abstracts-v1` 에 올린다(`--apply` 를 붙일 때만) |
 | `kci_local.mjs` | Vectorize 대역 — 벡터 파일을 통째로 훑는다 |
 | `dev_server.mjs` | 로컬 미리보기 서버(정적 파일 + `/api/kci` 로컬 계산, `/api/find`·`/theses/api/search` 는 운영으로 넘김) |
 | `eval_kci_search.mjs` | 평가: 제목을 질문 삼은 인용 찾기·자기 찾기, `--live` 면 표본 질문 20개의 표 |
 
 ```
+py -X utf8 recommend/kci_field.py --private <추천_시안/private>     # 벡터가 바뀌었을 때만
 py -X utf8 build_kci_search.py
 node recommend/eval_kci_search.mjs --private <추천_시안/private> --out <결과 폴더> --live
 node recommend/dev_server.mjs --private <추천_시안/private> --port 8774

@@ -67,13 +67,13 @@ async function run(event){
   for(const w of works)card(ui("references-results"),w.title,`${w.author} · ${w.year} · 참고문헌 수록 ${w.citation_count}편`,ResearchPublic.link("reference",w.id));
  })().catch(()=>{if(id===generation)ui("references-status").textContent="인용 빈도를 불러오지 못했습니다. 다시 검색해 주세요.";});
  // 학술지 논문(KCI) — /api/kci 가 질문 벡터로 서버 색인을 묻고 제목·저자 낱말 일치를 섞어 공개 서지만 돌려준다 (2026-12-05).
- // 한 줄 = [KCI id, 제목, 저자, 학술지, 연도, 점수, 뜻 후보였는가, [제목·저자에 든 질문 낱말]]. 사이트에 논문 화면이 없어 KCI 로 연결한다.
+ // 한 줄 = [KCI id, 제목, 저자, 학술지, 연도, 점수, 뜻 후보였는가, [제목에 든 질문 낱말], [맞은 저자 이름]]. 사이트에 논문 화면이 없어 KCI 로 연결한다.
  const kci=(async()=>{
   const data=await getJson(`/api/kci?q=${encodeURIComponent(q)}`);
   if(id!==generation)return;
   const rows=data.rows||[];
   ui("kci-status").textContent=rows.length?`상위 ${rows.length}편 · ${data.sem?"관련도순(뜻 + 제목·저자 낱말)":"제목·저자 낱말 일치만 (뜻 검색 지연)"}`:(data.sem?"관련 학술지 논문이 없습니다.":"제목·저자에 질문 낱말이 든 논문이 없습니다. (뜻 검색 지연)");
-  for(const r of rows)card(ui("kci-results"),r[1],[r[2],r[3]?`『${r[3]}』`:"",r[4],"학술지 논문"].filter(Boolean).join(" · "),/^ART\d{6,12}$/.test(r[0])?KCI_URL+r[0]:null,true,null,r[7]&&r[7].length?`제목·저자에 ${r[7].slice(0,3).join("·")}`:"");
+  for(const r of rows)card(ui("kci-results"),r[1],[r[2],r[3]?`『${r[3]}』`:"",r[4],"학술지 논문"].filter(Boolean).join(" · "),/^ART\d{6,12}$/.test(r[0])?KCI_URL+r[0]:null,true,null,[r[7]&&r[7].length?`제목에 ${r[7].slice(0,3).join("·")}`:"",r[8]&&r[8].length?`저자 ${r[8].slice(0,2).join("·")}`:""].filter(Boolean).join(" · "));
  })().catch(()=>{if(id===generation)ui("kci-status").textContent="학술지 논문 검색을 불러오지 못했습니다. 다시 검색해 주세요.";});
  await Promise.allSettled([field,research,references,kci]);
 }

@@ -196,6 +196,7 @@ def counts_for(did):
         if k:
             add("논문", k.get("count"))
             add("낱말 열쇠", k.get("keys"))
+            add("저자 이름으로 찾는 대상(현대문학 판정)", k.get("author_indexed"))
     elif did == "recommend-neighbors":
         r = load("site/data/recommend/index.json")
         if r:
