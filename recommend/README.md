@@ -58,3 +58,24 @@ python -X utf8 recommend/sample_table.py   --neighbors <결과 폴더>/neighbors
   평론집 제목과 같은 글 제목은 잘못 잡힐 수 있다.
 - 본문 벡터가 없는 박사논문(학맥에서 덧붙인 서지)은 질의로는 받되 후보에서는 뺀다.
 - 내려받지 않은 OneDrive 자리 표시 파일은 `build_truth.py` 가 건너뛴다(읽으면 내려받기가 걸려 멈춘 듯 느려진다).
+
+## 질문형 검색 — KCI 학술지 논문 (2026-12-05)
+
+통합검색(`search.html`)의 셋째 칸. 질문 → `/api/kci`(메인 Worker) → 공개 서지와 점수.
+
+| 파일 | 하는 일 |
+|---|---|
+| `../build_kci_search.py` | 공개 서지(`kci-citations-public.json`) → `site/data/kci/`(서지 묶음 `bib/`, 낱말 색인 `lex/`). 공개 입력만 쓴다 |
+| `../worker/kci.mjs` | 순위 계산(뜻 상위 50편 + 제목·저자 낱말 일치). Cloudflare 에 기대지 않아 아래 도구들이 같은 코드를 쓴다 |
+| `upload_kci_vectorize.py` | 저장소 밖의 제목+초록 벡터를 NDJSON 으로 쪼개 Vectorize 색인 `kcritic-kci-abstracts-v1` 에 올린다(`--apply` 를 붙일 때만) |
+| `kci_local.mjs` | Vectorize 대역 — 벡터 파일을 통째로 훑는다 |
+| `dev_server.mjs` | 로컬 미리보기 서버(정적 파일 + `/api/kci` 로컬 계산, `/api/find`·`/theses/api/search` 는 운영으로 넘김) |
+| `eval_kci_search.mjs` | 평가: 제목을 질문 삼은 인용 찾기·자기 찾기, `--live` 면 표본 질문 20개의 표 |
+
+```
+py -X utf8 build_kci_search.py
+node recommend/eval_kci_search.mjs --private <추천_시안/private> --out <결과 폴더> --live
+node recommend/dev_server.mjs --private <추천_시안/private> --port 8774
+```
+
+벡터에서 평균을 빼지 않는다(한 갈래 안에서 질문과 견줄 때는 순위가 같다). 초록·벡터·NDJSON 조각은 저장소에 넣지 않는다.

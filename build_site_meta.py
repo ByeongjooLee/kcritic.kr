@@ -191,6 +191,11 @@ def counts_for(did):
             add("논문", k.get("article_count"))
             add("인용 관계", k.get("edges"))
             add("수집 대상 전체 논문", (k.get("coverage") or {}).get("list_articles"))
+    elif did == "kci-search":
+        k = load("site/data/kci/index.json")
+        if k:
+            add("논문", k.get("count"))
+            add("낱말 열쇠", k.get("keys"))
     elif did == "recommend-neighbors":
         r = load("site/data/recommend/index.json")
         if r:
@@ -231,6 +236,8 @@ def as_of_for(did):
         return t[:10] if t else None
     if did == "recommend-neighbors":
         return (load("site/data/recommend/index.json") or {}).get("as_of")
+    if did == "kci-search":
+        return (load("site/data/kci/index.json") or {}).get("as_of")
     if did == "find-index":
         m = load("site/data/find/meta.json")
         b = (m or {}).get("built")

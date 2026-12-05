@@ -1,0 +1,183 @@
+// KCI 학술지 논문 찾기(통합검색의 셋째 칸, 2026-12-05)
+// · 공개 파일(site/data/kci/)은 서지와 낱말 색인만 — 초록·벡터·경로가 없다
+// · 낱말 열쇠 규칙이 빌더(build_kci_search.py)와 Worker(worker/kci.mjs)에서 같다
+// · worker/kci.mjs 의 순위 규칙, /api/kci 응답 꼴, 화면·설정 연결
+const test = require('node:test');
+const assert = require('node:assert');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const { pathToFileURL } = require('node:url');
+
+const root = path.join(__dirname, '..');
+const T = f => fs.readFileSync(path.join(root, f), 'utf8');
+const J = f => JSON.parse(T(f));
+const head = J('site/data/kci/index.json');
+const kci = () => import(pathToFileURL(path.join(root, 'worker/kci.mjs')).href);
+const readJson = async p => { try { return J('site/data/kci/' + p); } catch { return null; } };
+const allRows = () => Array.from({ length: head.blocks }, (_, b) => J(`site/data/kci/bib/${String(b).padStart(3, '0')}.json`)).flat();
+
+test('공개 서지 묶음: 공개 서지와 같은 논문, 정해진 칸만', () => {
+  const pub = J('site/data/kci-citations-public.json').articles;
+  const rows = allRows();
+  assert.strictEqual(rows.length, head.count);
+  assert.strictEqual(rows.length, Object.keys(pub).length);
+  assert.deepStrictEqual(rows.map(r => r[0]), Object.keys(pub).sort(), '번호 = KCI id 를 정렬한 순서');
+  for (const r of rows) {
+    assert.ok(r.length === 5 || r.length === 6, r[0]);
+    assert.ok(r.every(x => typeof x === 'string'), r[0]);
+    assert.match(r[0], /^ART\d{6,12}$/);
+    const a = pub[r[0]];
+    assert.strictEqual(r[1], a.title.replace(/[\u00ad\u200b-\u200d]/g, '').split(/\s+/).filter(Boolean).join(' '));
+    assert.doesNotMatch(r.join(''), /[\u00ad\u200b-\u200d\ufeff]/, '보이지 않는 글자 없음');
+    assert.strictEqual(r[3], a.journal || '');
+    assert.strictEqual(r[4], String(a.year || ''));
+  }
+  assert.strictEqual(fs.readdirSync(path.join(root, 'site/data/kci/bib')).length, head.blocks);
+  assert.strictEqual(fs.readdirSync(path.join(root, 'site/data/kci/lex')).length, head.lex_shards);
+});
+
+test('공개 파일에 초록·벡터·로컬 경로가 없다', () => {
+  assert.deepStrictEqual(Object.keys(head).sort(), ['as_of', 'block', 'blocks', 'count', 'df_cap', 'kci_url_template', 'keys', 'keys_over_cap', 'lex_shards', 'not_included', 'row', 'source', 'version', 'what']);
+  for (const dir of ['bib', 'lex']) for (const f of fs.readdirSync(path.join(root, 'site/data/kci', dir))) {
+    const s = T(`site/data/kci/${dir}/${f}`);
+    assert.ok(!/onedrive|[A-Za-z]:[\\/]Users|\/Users\//i.test(s), f + ' 에 로컬 경로');
+    if (dir === 'lex') for (const [k, v] of Object.entries(JSON.parse(s))) {
+      assert.ok(k.length >= 2 && k.length <= 16, k);
+      if (Array.isArray(v)) { assert.ok(v.length && v.length <= head.df_cap, k); assert.ok(v.every(n => Number.isInteger(n) && n >= 0 && n < head.count), k); }
+      else assert.ok(Number.isInteger(v) && v > head.df_cap, k);
+    }
+  }
+});
+
+test('낱말 열쇠 규칙이 빌더와 Worker 에서 같다', async () => {
+  const K = await kci();
+  assert.strictEqual(K.LEX_SHARDS, head.lex_shards);
+  assert.strictEqual(K.BLOCK, head.block);
+  const rows = allRows(), shards = new Map();
+  const shard = s => { if (!shards.has(s)) shards.set(s, J(`site/data/kci/lex/${s}.json`)); return shards.get(s); };
+  let checked = 0;
+  for (let n = 0; n < rows.length; n += 97) {           // 표본: 제목·한글 제목·저자의 모든 열쇠가 색인에 있고 그 논문을 가리킨다
+    const r = rows[n];
+    for (const text of [r[1], r[5] || '', r[2]]) for (const tok of K.tokens(text)) for (const key of K.keysOf(tok)) {
+      const v = shard(K.shardOf(key))[key];
+      assert.ok(v !== undefined, `${r[0]} 열쇠 ${key}`);
+      if (Array.isArray(v)) assert.ok(v.includes(n), `${r[0]} 열쇠 ${key} 에 번호 ${n}`);
+      checked++;
+    }
+  }
+  assert.ok(checked > 5000);
+  assert.deepStrictEqual(K.keysOf('김수영의'), ['김수', '김수영', '김수영의']);
+  assert.deepStrictEqual(K.keysOf('modernism'), ['modernism']);
+  assert.deepStrictEqual(K.queryTerms('김수영의 자유에 관한 논문 찾아줘'), ['김수영', '자유']);
+  assert.deepStrictEqual(K.queryTerms('1930년대 모더니즘 소설'), ['1930', '모더니즘', '소설']);
+  assert.deepStrictEqual(K.queryTerms('백석 시의 방언과 고향'), ['백석', '방언', '고향']);
+  assert.deepStrictEqual(K.queryTerms('정의와 작가'), ['정의', '작가'], '두 글자 낱말은 그대로');
+});
+
+test('순위: 뜻 후보에 낱말 일치를 더하고, 저자 이름처럼 뜻으로 못 찾는 논문을 낱말로 더한다', async () => {
+  const K = await kci();
+  const rows = allRows();
+  const author = '황종연', own = rows.filter(r => r[2] === author);
+  assert.ok(own.length >= 5, '시험용 저자의 논문');
+  // 뜻 검색 대역: 관계없는 논문 셋을 돌려준다
+  const fake = [rows[10], rows[20], rows[30]].map((r, i) => ({ id: r[0], score: 0.6 - i * 0.05, metadata: { n: 0, t: r[1], a: r[2], j: r[3], y: r[4] } }));
+  let asked = null;
+  const index = { query: async (v, o) => { asked = o; return { matches: fake }; } };
+  const res = await K.kciSearch({ q: author, v: new Array(1024).fill(0), index, readJson });
+  assert.deepStrictEqual(asked, { topK: 50, returnValues: false, returnMetadata: 'all' });
+  assert.strictEqual(res.sem, true); assert.strictEqual(res.error, null);
+  assert.ok(res.rows.length <= 20);
+  const top = res.rows.slice(0, 5);
+  for (const r of top) { assert.strictEqual(r[2], author); assert.strictEqual(r[6], 0, '낱말로만 찾음'); assert.deepStrictEqual(r[7], [author]); }
+  for (const r of res.rows) { assert.strictEqual(r.length, 8); assert.ok(Number.isInteger(r[5]) && r[5] >= 0 && r[5] <= 999); }
+  for (let i = 1; i < res.rows.length; i++) assert.ok(res.rows[i][5] <= res.rows[i - 1][5], '점수 높은 순');
+  assert.ok(res.rows.some(r => r[6] === 1), '뜻 후보도 남는다');
+  // 뜻 후보 가운데서는 제목에 질문 낱말이 든 쪽이 위로
+  const a = rows.find(r => /(^|[^가-힣])김수영/.test(r[1])), b = rows.find(r => !/김수영/.test(r[1]) && !/김수영/.test(r[2]));
+  // 띄어 쓰지 않아 낱말 가운데에 든 이름도 (덜) 맞은 것으로 친다
+  const glued = ['ARTX', '근대의 아이러니김수영 시의 모더니티', '남기택', '어문학', '2003'];
+  const one = [{ t: '김수영', key: '김수영', df: 400, docs: null, w: 1 }];
+  assert.deepStrictEqual(K.lexMatch(one, glued), { score: 0.6, words: ['김수영'] });
+  assert.strictEqual(K.lexMatch(one, a).score, 1);
+  assert.strictEqual(K.lexMatch(one, b).score, 0);
+  const res2 = await K.kciSearch({ q: '김수영', v: [0], readJson,
+    index: { query: async () => ({ matches: [{ id: b[0], score: 0.55, metadata: { t: b[1], a: b[2], j: b[3], y: b[4] } }, { id: a[0], score: 0.5, metadata: { t: a[1], a: a[2], j: a[3], y: a[4] } }] }) } });
+  assert.strictEqual(res2.rows[0][0], a[0]);
+  // 색인이 없거나 실패해도 낱말 일치로는 찾는다
+  const res3 = await K.kciSearch({ q: author, v: null, index: null, readJson });
+  assert.strictEqual(res3.sem, false); assert.ok(res3.rows.length >= 5 && res3.rows.every(r => r[2] === author));
+  const res4 = await K.kciSearch({ q: author, v: [0], index: { query: async () => { throw Error('down'); } }, readJson });
+  assert.strictEqual(res4.sem, false); assert.strictEqual(res4.error, 'semantic unavailable'); assert.ok(res4.rows.length >= 5);
+  // 찾을 낱말이 없는 질문 + 색인 없음 → 빈 목록
+  assert.deepStrictEqual((await K.kciSearch({ q: '논문 찾아줘', v: null, index: null, readJson })).rows, []);
+});
+
+test('Worker: /api/kci 는 공개 서지와 점수만 돌려주고 /api/find 응답은 그대로다', async () => {
+  // worker/index.js 는 저장소에 없는 비공개 조각과 HTML 을 가져오므로 그 두 줄만 바꿔 임시 파일로 읽는다
+  const src = T('worker/index.js')
+    .replace('import ADMIN_HTML from "./admin.html";', 'const ADMIN_HTML = "";')
+    .replace('import SHARDS from "./private/shards.js";', 'const SHARDS = [""];')
+    .replace('"./kci.mjs"', JSON.stringify(pathToFileURL(path.join(root, 'worker/kci.mjs')).href));
+  assert.ok(!src.includes('./private/') && !src.includes('./admin.html'));
+  const tmp = path.join(os.tmpdir(), `kc-worker-${process.pid}.mjs`);
+  fs.writeFileSync(tmp, src);
+  try {
+    const W = (await import(pathToFileURL(tmp).href)).default;
+    const asked = [], rows = allRows();
+    const hit = rows.find(r => /(^|[^가-힣])김수영/.test(r[1]) && /자유/.test(r[1]));
+    const env = {
+      AI: { run: async () => ({ data: [Array.from({ length: 1024 }, (_, i) => (i % 7) - 3)] }) },
+      ASSETS: { fetch: async req => { const p = new URL(req.url).pathname; asked.push(p); const f = path.join(root, p); return fs.existsSync(f) ? new Response(fs.readFileSync(f)) : new Response('', { status: 404 }); } },
+      KCI_INDEX: { query: async () => ({ matches: [{ id: hit[0], score: 0.61, metadata: { n: 1, t: hit[1], a: hit[2], j: hit[3], y: hit[4] } }] }) },
+    };
+    const puts = [];
+    globalThis.caches = { default: { match: async () => null, put: async k => { puts.push(k.url); } } };
+    const ctx = { waitUntil() {} };
+    const get = (u, e = env) => W.fetch(new Request('https://kcritic.kr' + u, { headers: { 'user-agent': 'Mozilla/5.0 test', 'cf-connecting-ip': '1.2.3.4' } }), e, ctx);
+    const r = await get('/api/kci?q=' + encodeURIComponent('김수영 시의 자유'));
+    assert.strictEqual(r.status, 200);
+    const j = await r.json();
+    assert.deepStrictEqual(Object.keys(j).sort(), ['error', 'rows', 'sem']);
+    assert.strictEqual(j.sem, true);
+    const mine = j.rows.find(x => x[0] === hit[0]);
+    assert.ok(mine && mine[6] === 1 && mine[7].includes('김수영'), '뜻 후보가 서지와 함께 돌아온다');
+    for (const x of j.rows) assert.ok(x.length === 8 && /^ART\d+$/.test(x[0]));
+    assert.ok(!JSON.stringify(j).includes('"v"'), '질문 벡터를 싣지 않는다');
+    assert.ok(asked.length && asked.every(p => /^\/site\/data\/kci\/(index|lex\/[0-9a-f]{2}|bib\/\d{3})\.json$/.test(p)), '공개 KCI 파일만 읽는다');
+    assert.deepStrictEqual(puts, ['https://kcritic.kr/api/kci?q=' + encodeURIComponent('김수영 시의 자유')]);
+    assert.strictEqual((await get('/api/kci')).status, 400);
+    // 색인 바인딩이 없으면 낱말로만 — 오류가 아니라 sem:false
+    const j2 = await (await get('/api/kci?q=' + encodeURIComponent('김수영'), { ...env, KCI_INDEX: undefined })).json();
+    assert.strictEqual(j2.sem, false); assert.ok(j2.rows.length > 0);
+    // 글 찾기 응답은 예전 그대로(v·body·error)
+    const f = await (await get('/api/find?q=' + encodeURIComponent('김수영'))).json();
+    assert.deepStrictEqual(Object.keys(f).sort(), ['body', 'error', 'v']);
+    assert.strictEqual(f.v.length, 1024); assert.strictEqual(f.error, null);
+  } finally { fs.unlinkSync(tmp); }
+});
+
+test('화면·설정 연결', () => {
+  const html = T('search.html'), js = T('search.js');
+  for (const id of ['criticism-results', 'research-results', 'kci-results', 'kci-status']) assert.ok(html.includes(`id="${id}"`), id);
+  const v = [...html.matchAll(/\/(search\.js|search\.css|kc-recommend\.js)\?v=(\w+)/g)];
+  assert.strictEqual(v.length, 3, '세 파일 모두 판 번호');
+  assert.strictEqual(new Set(v.map(m => m[2])).size, 1, '판 번호가 같다');
+  assert.ok(js.includes('/api/kci?q='));
+  assert.ok(js.includes('KcRecommend.render'));
+  assert.match(js, /kci\.go\.kr/);
+  assert.doesNotMatch(js, /innerHTML/, '검색 결과는 textContent 로만 그린다');
+  const wr = T('wrangler.jsonc');
+  assert.match(wr, /"binding":\s*"KCI_INDEX",\s*"index_name":\s*"kcritic-kci-abstracts-v1"/);
+  assert.ok(T('worker/index.js').includes('env.KCI_INDEX'));
+  // 올리기 스크립트: 메타데이터는 공개 서지 칸뿐, 저장소 안에는 쓰지 않는다
+  const up = T('recommend/upload_kci_vectorize.py');
+  assert.match(up, /META_KEYS = \("n", "t", "a", "j", "y", "h"\)/);
+  assert.ok(up.includes('--out 은 저장소 밖이어야 합니다'));
+  assert.ok(up.includes('md = {"n": num, "t": row[1], "a": row[2], "j": row[3], "y": row[4]}'), '메타데이터는 서지 묶음의 칸에서만');
+  const d = J('site/data/datasets.json').datasets.find(x => x.id === 'kci-search');
+  assert.ok(d && d.files.includes('site/data/kci/bib/*.json') && d.screens.includes('/search.html'));
+  assert.strictEqual(d.license_key, 'third_party');
+  const ign = T('.assetsignore');
+  assert.ok(/^\/worker$/m.test(ign) && /^\/recommend$/m.test(ign), 'Worker 코드와 스크립트는 정적 자산이 아니다');
+});

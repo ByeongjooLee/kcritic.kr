@@ -7,6 +7,12 @@
 //   공개 파일로 두지 않고 이 Worker 번들 안에만 둔다(worker/private/, git·자산 제외).
 //   응답에는 질문에 들어 있던 낱말과 글 번호만 담긴다 — 원문 문장은 없다.
 //
+// GET /api/kci?q=질문   (통합검색의 학술지 논문 칸, 2026-12-05)
+//   → { rows: [[KCI id, 제목, 저자, 학술지, 연도, 점수, 뜻 후보였는가, [맞은 낱말]]…], sem, error }
+//   질문 벡터로 KCI 색인(Vectorize, 바인딩 KCI_INDEX — 제목+초록 벡터 42,575편과 공개 서지)을 묻고, 공개 서지의
+//   낱말 색인(site/data/kci/)으로 제목·저자 일치를 섞는다(worker/kci.mjs). 응답에는 공개 서지와 점수만 담긴다 — 초록은 어디에도 없다.
+//   방문 통계는 여기서 세지 않는다(통합검색은 같은 질문으로 /api/find 도 부르고, 거기서 센다).
+//
 // POST /api/hit   방문 통계 알림(kc-stat.js 가 sendBeacon 으로 보냄) → D1 tally 표의 날짜·누구·항목별 건수 +1
 // 화면(HTML) 요청   봇·크롤러는 화면 스크립트를 돌리지 않는 일이 많아, Worker 가 화면 요청을 먼저 받아 User-Agent 로 센다
 //   (wrangler.jsonc run_worker_first 의 화면 경로들). 사람의 화면 요청은 세지 않고 그대로 넘긴다(사람은 /api/hit 로 센다).
@@ -18,6 +24,7 @@
 //   IP·방문자 식별자는 저장하지 않는다. IP 는 아래 분당 요청 상한을 셀 때 메모리에서만 잠깐 쓴다.
 import ADMIN_HTML from "./admin.html";
 import SHARDS from "./private/shards.js";
+import { kciSearch } from "./kci.mjs";
 
 const MODEL = "@cf/baai/bge-m3";
 const MAX_Q = 200, MAX_WORDS = 40, MAX_W_LEN = 30;
@@ -219,6 +226,47 @@ async function handleAdmin(request, env, url) {
   return new Response("not found", { status: 404 });
 }
 
+// KCI 공개 서지·낱말 색인(site/data/kci/)을 정적 자산에서 읽는다. 바뀌지 않는 공개 파일이라 인스턴스 메모리에 잠깐 둔다.
+const kciFiles = new Map();
+function kciReader(env, origin) {
+  return path => {
+    if (!/^(index|lex\/[0-9a-f]{2}|bib\/\d{3})\.json$/.test(path)) return Promise.resolve(null);
+    if (!kciFiles.has(path)) {
+      if (kciFiles.size > 300) kciFiles.clear();
+      kciFiles.set(path, env.ASSETS.fetch(new Request(`${origin}/site/data/kci/${path}`))
+        .then(r => r.ok ? r.json() : null).catch(() => { kciFiles.delete(path); return null; }));
+    }
+    return kciFiles.get(path);
+  };
+}
+
+// 질문 → bge-m3 벡터(길이 1, 소수 5자리). 실패하면 null
+async function embed(env, q) {
+  try {
+    const r = await env.AI.run(MODEL, { text: [q] });
+    const x = r && r.data && r.data[0];
+    if (!x) return null;
+    let s = 0; for (const a of x) s += a * a; s = Math.sqrt(s) || 1;
+    return x.map(a => Math.round(a / s * 1e5) / 1e5);
+  } catch (e) { return null; }
+}
+async function handleKci(request, env, ctx, url) {
+  if (request.method !== "GET") return json({ error: "GET only" }, 405);
+  const q = (url.searchParams.get("q") || "").trim();
+  if (!q || q.length > MAX_Q) return json({ error: `질문은 1~${MAX_Q}자` }, 400);
+  if (limited(request.headers.get("cf-connecting-ip") || "?")) return json({ error: "잠시 후 다시 시도해 주세요" }, 429, { "retry-after": "30" });
+  const cacheKey = new Request(`https://kcritic.kr/api/kci?q=${encodeURIComponent(q)}`);
+  const hit = await caches.default.match(cacheKey);
+  if (hit) return hit;
+  const v = await embed(env, q);
+  let out;                                               // 색인이 없거나 장애여도 공개 서지의 낱말 일치로는 찾는다
+  try { out = await kciSearch({ q, v, index: env.KCI_INDEX || null, readJson: kciReader(env, url.origin) }); }
+  catch (e) { out = { rows: [], sem: false, error: "kci unavailable" }; }
+  const res = json(out, 200, { "cache-control": "public, max-age=86400" });
+  if (out.sem && !out.error) ctx.waitUntil(caches.default.put(cacheKey, res.clone()));
+  return res;
+}
+
 const json = (obj, status = 200, extra = {}) => new Response(JSON.stringify(obj), {
   status, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", ...extra } });
 
@@ -228,6 +276,7 @@ export default {
     if (url.pathname === "/api/hit") return handleHit(request, env, ctx);
     if (url.pathname === "/api/stats") return request.method === "OPTIONS" ? new Response(null, { status: 204, headers: CORS }) : handleStats(request, env, ctx, url);
     if (url.pathname === "/api/admin" || url.pathname.startsWith("/api/admin/")) return handleAdmin(request, env, url);
+    if (url.pathname === "/api/kci") return handleKci(request, env, ctx, url);
     if (url.pathname !== "/api/find") {
       if (!env.ASSETS) return new Response("not found", { status: 404 });
       const res = await env.ASSETS.fetch(request);
@@ -253,13 +302,8 @@ export default {
 
     const body = {};
     for (const w of words) { const d = lookup(w); if (d) body[w] = d; }
-    let v = null, error = null;
-    try {
-      const r = await env.AI.run(MODEL, { text: [q] });
-      const x = r && r.data && r.data[0];
-      if (x) { let s = 0; for (const a of x) s += a * a; s = Math.sqrt(s) || 1; v = x.map(a => Math.round(a / s * 1e5) / 1e5); }
-    } catch (e) { error = "embedding unavailable"; }      // Workers AI 한도·장애: 브라우저가 낱말·관계망만으로 계속한다
-    const res = json({ v, body, error }, 200, { "cache-control": "public, max-age=86400" });
+    const v = await embed(env, q);                          // null = Workers AI 한도·장애: 브라우저가 낱말·관계망만으로 계속한다
+    const res = json({ v, body, error: v ? null : "embedding unavailable" }, 200, { "cache-control": "public, max-age=86400" });
     if (v) ctx.waitUntil(cache.put(cacheKey, res.clone()));
     return res;
   },

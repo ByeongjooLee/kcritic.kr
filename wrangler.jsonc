@@ -9,6 +9,10 @@
   "d1_databases": [
     { "binding": "DB", "database_name": "kcritic-stats", "database_id": "79920b2c-7dc4-4a63-be97-765bcd6b237a" }
   ],
+  // KCI 학술지 논문 찾기(통합검색) — 제목+초록 벡터 42,575편과 공개 서지. 올리기: recommend/upload_kci_vectorize.py. 색인이 있어야 배포된다
+  "vectorize": [
+    { "binding": "KCI_INDEX", "index_name": "kcritic-kci-abstracts-v1" }
+  ],
   "observability": {
     "enabled": true
   },

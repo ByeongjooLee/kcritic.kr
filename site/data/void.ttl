@@ -15,7 +15,7 @@
   dcterms:creator "kcritic.kr 운영자"@ko ;
   dcterms:publisher "kcritic.kr 운영자"@ko ;
   dcterms:modified "2026-11-21"^^xsd:date ;
-  dcat:dataset kcd:essays-collected, kcd:essays-mhs, kcd:essays-changbi, kcd:persons-authority, kcd:concepts, kcd:graph-rdf, kcd:quoted-sentences, kcd:find-index, kcd:theses, kcd:lineage, kcd:academic-network, kcd:school-style, kcd:kci-citations, kcd:recommend-neighbors, kcd:theses-legacy, kcd:criticism-2000s .
+  dcat:dataset kcd:essays-collected, kcd:essays-mhs, kcd:essays-changbi, kcd:persons-authority, kcd:concepts, kcd:graph-rdf, kcd:quoted-sentences, kcd:find-index, kcd:theses, kcd:lineage, kcd:academic-network, kcd:school-style, kcd:kci-citations, kcd:kci-search, kcd:recommend-neighbors, kcd:theses-legacy, kcd:criticism-2000s .
 
 kcd:essays-collected a dcat:Dataset ;
   dcterms:title "비평가 전집·평론집의 글"@ko ;
@@ -163,6 +163,16 @@ kcd:kci-citations a dcat:Dataset ;
   dcterms:rights "각 제공처의 조건을 따른다(아래 「외부 기관에서 온 자료의 조건」 표)."@ko ;
   dcat:distribution <https://kcritic.kr/site/data/kci-citations-public.json> ;
   dcat:landingPage <https://kcritic.kr/data.html#kci-citations> .
+
+kcd:kci-search a dcat:Dataset ;
+  dcterms:title "KCI 학술지 논문 찾기 (통합검색)"@ko ;
+  dcterms:description "통합검색에서 질문으로 KCI 학술지 논문을 찾기 위한 자료. 공개 파일은 논문 서지(제목·저자·학술지·연도)와 그 낱말 색인이고, 뜻으로 찾는 벡터는 서버 색인 안에만 있다."@ko ;
+  dcterms:modified "2026-10-30"^^xsd:date ;
+  dcterms:source <https://www.kci.go.kr> ;
+  dcterms:source <https://huggingface.co/BAAI/bge-m3> ;
+  dcterms:rights "각 제공처의 조건을 따른다(아래 「외부 기관에서 온 자료의 조건」 표)."@ko ;
+  dcat:distribution <https://kcritic.kr/site/data/kci/index.json> ;
+  dcat:landingPage <https://kcritic.kr/data.html#kci-search> .
 
 kcd:recommend-neighbors a dcat:Dataset ;
   dcterms:title "함께 읽을 글·논문 이웃 목록 (시안)"@ko ;
