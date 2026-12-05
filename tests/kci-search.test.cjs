@@ -195,7 +195,9 @@ test('Worker: /api/kci 는 공개 서지와 점수만 돌려주고 /api/find 응
     for (const x of j.rows) assert.ok(x.length === 9 && /^ART\d+$/.test(x[0]));
     assert.ok(!JSON.stringify(j).includes('"v"'), '질문 벡터를 싣지 않는다');
     assert.ok(asked.length && asked.every(p => /^\/site\/data\/kci\/(index|lex\/[0-9a-f]{2}|bib\/\d{3})\.json$/.test(p)), '공개 KCI 파일만 읽는다');
-    assert.deepStrictEqual(puts, ['https://kcritic.kr/api/kci?q=' + encodeURIComponent('김수영 시의 자유')]);
+    assert.strictEqual(puts.length, 1);
+    assert.match(puts[0], /^https:\/\/kcritic\.kr\/api\/kci\?c=\d+&q=/, '결과 캐시 열쇠에 판 번호가 있다');
+    assert.ok(puts[0].endsWith('&q=' + encodeURIComponent('김수영 시의 자유')));
     assert.strictEqual((await get('/api/kci')).status, 400);
     // 색인 바인딩이 없으면 낱말로만 — 오류가 아니라 sem:false
     const j2 = await (await get('/api/kci?q=' + encodeURIComponent('김수영'), { ...env, KCI_INDEX: undefined })).json();

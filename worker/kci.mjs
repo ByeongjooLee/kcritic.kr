@@ -133,7 +133,7 @@ const withTimeout = (p, ms) => Promise.race([p, new Promise((_, rej) => setTimeo
 export async function kciSearch({ q, v, index, readJson, top = 20, lexW = LEX_W, total = 42575 }) {
   let error = null;
   const meta = await readJson("index.json").catch(() => null);
-  if (meta && meta.count) total = meta.count;
+  if (meta && meta.count) total = meta.count; else error = "lexical unavailable";   // 공개 서지 색인을 못 읽었다 — 결과를 캐시하지 않게 알린다
   const terms = termsOf(q);
   const [semRes, resolved] = await Promise.all([
     (v && index) ? withTimeout(index.query(v, { topK: SEM_K, returnValues: false, returnMetadata: "all" }), 8000)

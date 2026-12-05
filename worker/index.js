@@ -228,13 +228,16 @@ async function handleAdmin(request, env, url) {
 
 // KCI 공개 서지·낱말 색인(site/data/kci/)을 정적 자산에서 읽는다. 바뀌지 않는 공개 파일이라 인스턴스 메모리에 잠깐 둔다.
 const kciFiles = new Map();
+const KCI_CACHE = 2;   // 결과 캐시의 판 번호 — 색인(Vectorize)이나 site/data/kci 를 다시 만들면 올린다
 function kciReader(env, origin) {
   return path => {
     if (!/^(index|lex\/[0-9a-f]{2}|bib\/\d{3})\.json$/.test(path)) return Promise.resolve(null);
     if (!kciFiles.has(path)) {
       if (kciFiles.size > 300) kciFiles.clear();
+      // 못 읽은 것은 기억해 두지 않는다(다음 요청이 다시 읽는다)
+      const drop = why => { kciFiles.delete(path); console.warn("kci file", path, why); return null; };
       kciFiles.set(path, env.ASSETS.fetch(new Request(`${origin}/site/data/kci/${path}`))
-        .then(r => r.ok ? r.json() : null).catch(() => { kciFiles.delete(path); return null; }));
+        .then(r => r.ok ? r.json() : drop(r.status)).catch(e => drop(String(e && e.message || e))));
     }
     return kciFiles.get(path);
   };
@@ -255,7 +258,7 @@ async function handleKci(request, env, ctx, url) {
   const q = (url.searchParams.get("q") || "").trim();
   if (!q || q.length > MAX_Q) return json({ error: `질문은 1~${MAX_Q}자` }, 400);
   if (limited(request.headers.get("cf-connecting-ip") || "?")) return json({ error: "잠시 후 다시 시도해 주세요" }, 429, { "retry-after": "30" });
-  const cacheKey = new Request(`https://kcritic.kr/api/kci?q=${encodeURIComponent(q)}`);
+  const cacheKey = new Request(`https://kcritic.kr/api/kci?c=${KCI_CACHE}&q=${encodeURIComponent(q)}`);
   const hit = await caches.default.match(cacheKey);
   if (hit) return hit;
   const v = await embed(env, q);
