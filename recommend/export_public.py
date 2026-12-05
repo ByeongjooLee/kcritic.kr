@@ -1,0 +1,81 @@
+# -*- coding: utf-8 -*-
+"""추천 시안 6단계 — 이웃 목록을 공개용 꼴로 저장소에 내보낸다 (2026-12-05 연구자 결정 「이웃목록 공개」).
+
+build_neighbors.py 가 저장소 밖에 만든 neighbors/ 를 읽어 site/data/recommend/ 에 쓴다.
+  index.json   설명·계산 방법 요약·세 갈래의 id 번호표(e 현장비평 글, t 박사논문, k KCI 논문)
+  e.json       현장비평 글마다 갈래별 이웃  {"to": {"e": [[번호, 점수, 번호, 점수, …], …], "t": […], "k": […]}}
+  t.json       박사논문마다 갈래별 이웃
+  k/NN.json    KCI 논문마다 갈래별 이웃 — 번호를 64로 나눈 나머지 NN 조각, 조각 안에서는 번호순
+
+싣는 것은 id 와 점수(0~999 정수)뿐이다. 제목·초록·본문·벡터는 없다.
+「인용 확인」 표시(cited)와 KCI 표시용 서지표(kci_lookup.json)는 **내보내지 않는다** — 공개 여부가 아직 정해지지 않았다.
+
+실행: python -X utf8 recommend/export_public.py --neighbors <결과 폴더>/neighbors --as-of 2026-12-05
+"""
+import argparse, json, os, sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+REPO = os.path.dirname(HERE)
+OUT = os.path.join(REPO, "site", "data", "recommend")
+NS = 64
+
+
+def rows_ok(rows, n_target, n_each):
+    for r in rows:
+        assert len(r) == 2 * n_each and all(type(x) is int for x in r), "이웃 줄은 정수(번호, 점수)만"
+        assert all(0 <= r[i] < n_target and 0 <= r[i + 1] <= 999 for i in range(0, len(r), 2))
+
+
+def dump(path, obj):
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "w", encoding="utf-8", newline="\n") as f:
+        json.dump(obj, f, ensure_ascii=False, separators=(",", ":"))
+    return os.path.getsize(path)
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--neighbors", required=True); ap.add_argument("--as-of", required=True, help="기준일 YYYY-MM-DD")
+    a = ap.parse_args()
+    J = lambda *p: json.load(open(os.path.join(a.neighbors, *p), encoding="utf-8"))
+    idx = J("index.json"); n = {s: len(idx[s]) for s in "etk"}; each = idx["n"]
+    total = 0
+    for s in "et":
+        to = J(s + ".json")["to"]
+        for d in "etk":
+            assert len(to[d]) == n[s]; rows_ok(to[d], n[d], each)
+        total += dump(os.path.join(OUT, s + ".json"), {"to": to})
+    for sh in range(NS):
+        to = J("k", f"{sh:02d}.json")["to"]
+        want = len(range(sh, n["k"], NS))
+        for d in "etk":
+            assert len(to[d]) == want; rows_ok(to[d], n[d], each)
+        total += dump(os.path.join(OUT, "k", f"{sh:02d}.json"), {"to": to})
+    head = {
+        "version": 1, "as_of": a.as_of, "status": "시안",
+        "what": "현장비평 글·박사논문·KCI 논문마다 세 갈래 각각에서 가까운 글·논문 상위 %d편. 번호와 점수만 싣는다." % each,
+        "types": {"e": "현장비평 글 (site/data/v2/essays.json 의 id)", "t": "박사논문 (site/data/research-public.json 의 id = RISS 제어번호)",
+                  "k": "KCI 논문 (site/data/kci-citations-public.json 의 논문 id)"},
+        "files": {"e.json": "글마다 to.e · to.t · to.k", "t.json": "박사논문마다 to.e · to.t · to.k",
+                  "k/NN.json": "KCI 논문 — 번호를 %d로 나눈 나머지가 NN 인 논문, 번호순(줄 번호 = 번호 // %d)" % (NS, NS)},
+        "row": "[번호, 점수, 번호, 점수, …] — 번호는 아래 e·t·k 목록에서의 자리(0부터), 점수는 0~999(합성 점수 × 250), 높은 순",
+        "method": {
+            "model": "bge-m3 (1024차원), 유형별 평균을 뺀 뒤 길이 1",
+            "vectors": {"e": "제목·필자·지면·개념어·인물·공개 요지·해제", "t": "제목+공개 태그와 본문 조각 평균의 합(본문은 싣지 않는다)", "k": "제목+초록(초록은 싣지 않는다)"},
+            "score": "뜻(코사인) + a·낱말(글자 2-gram TF-IDF) + t·공유 인물·개념어 + b·인용 근접",
+            "weights": {"k↔k": [2.0, 0.3, 1.0], "t↔k·t↔t": [0.5, 0.2, 0.5], "e↔e·t·k": [1.5, 0.2, 0.0]},
+            "notes": ["갈래별로 따로 뽑는다.", "본문 색인이 없는 박사논문은 이웃을 받기만 하고 다른 항목의 이웃으로는 나오지 않는다.",
+                      "점수가 낮은 이웃은 관련이 약하다. 보여 줄 문턱은 정해지지 않았다."]},
+        "n": each, "counts": n, "e": idx["e"], "t": idx["t"], "k": idx["k"]}
+    total += dump(os.path.join(OUT, "index.json"), head)
+    # 내보낸 것에 금지된 것이 없는지
+    for root, _, files in os.walk(OUT):
+        for f in files:
+            t = open(os.path.join(root, f), encoding="utf-8").read()
+            assert '"cited"' not in t and "abstract" not in t and ":\\" not in t and ":/" not in t.replace("site/data", ""), f
+    print(f"{OUT}: 글 {n['e']} · 박사논문 {n['t']} · KCI {n['k']} · 항목마다 갈래별 {each}편 · 합계 {total / 1e6:.1f}MB")
+
+
+if __name__ == "__main__":
+    sys.stdout.reconfigure(encoding="utf-8")
+    main()

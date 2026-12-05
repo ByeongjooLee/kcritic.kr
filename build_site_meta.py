@@ -191,6 +191,14 @@ def counts_for(did):
             add("논문", k.get("article_count"))
             add("인용 관계", k.get("edges"))
             add("수집 대상 전체 논문", (k.get("coverage") or {}).get("list_articles"))
+    elif did == "recommend-neighbors":
+        r = load("site/data/recommend/index.json")
+        if r:
+            c = r.get("counts") or {}
+            add("현장비평 글", c.get("e"))
+            add("박사논문", c.get("t"))
+            add("KCI 논문", c.get("k"))
+            add("항목마다 갈래별 이웃", r.get("n"))
     elif did == "theses-legacy":
         b = load("site/data/bibliography.json")
         if b is not None:
@@ -217,6 +225,8 @@ def as_of_for(did):
         k = load("site/data/kci-citations-public.json")
         t = ((k or {}).get("coverage") or {}).get("latest_retrieved_at")
         return t[:10] if t else None
+    if did == "recommend-neighbors":
+        return (load("site/data/recommend/index.json") or {}).get("as_of")
     if did == "find-index":
         m = load("site/data/find/meta.json")
         b = (m or {}).get("built")

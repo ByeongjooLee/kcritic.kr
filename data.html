@@ -570,6 +570,46 @@
   },
   {
    "@type": "Dataset",
+   "@id": "https://kcritic.kr/data.html#recommend-neighbors",
+   "name": "함께 읽을 글·논문 이웃 목록 (시안) — kcritic",
+   "description": "현장비평 글·박사논문·KCI 논문마다, 세 갈래 각각에서 내용이 가까운 글·논문을 8편씩 뽑은 목록. 번호와 점수만 싣는다.",
+   "url": "https://kcritic.kr/data.html#recommend-neighbors",
+   "inLanguage": "ko",
+   "isAccessibleForFree": true,
+   "dateModified": "2026-12-05",
+   "creator": {
+    "@type": "Person",
+    "name": "kcritic.kr 운영자",
+    "url": "https://kcritic.kr/maker.html"
+   },
+   "usageInfo": "https://kcritic.kr/data.html#terms",
+   "conditionsOfAccess": "번호가 가리키는 논문의 서지는 KCI·RISS 등 원 제공처의 조건을 따른다. CC BY 4.0 은 이 사이트가 계산한 이웃 순서와 점수에만 적용된다.",
+   "distribution": [
+    {
+     "@type": "DataDownload",
+     "contentUrl": "https://kcritic.kr/site/data/recommend/index.json",
+     "encodingFormat": "application/json"
+    },
+    {
+     "@type": "DataDownload",
+     "contentUrl": "https://kcritic.kr/site/data/recommend/e.json",
+     "encodingFormat": "application/json"
+    },
+    {
+     "@type": "DataDownload",
+     "contentUrl": "https://kcritic.kr/site/data/recommend/t.json",
+     "encodingFormat": "application/json"
+    }
+   ],
+   "isBasedOn": [
+    "이 사이트의 글 메타데이터와 공개 해제",
+    "이 사이트의 박사논문 서지·공개 태그와 본문 색인(본문은 계산에만 쓰고 싣지 않는다)",
+    "kci",
+    "bge-m3"
+   ]
+  },
+  {
+   "@type": "Dataset",
    "@id": "https://kcritic.kr/data.html#theses-legacy",
    "name": "선행연구 목록(예전 화면) — kcritic",
    "description": "2000–2019년 현대문학 박사논문 목록을 작가별로 정리한 예전 자료. 지금의 학술연구 화면과는 따로 만든 것이다.",

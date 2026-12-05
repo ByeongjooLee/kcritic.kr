@@ -15,7 +15,7 @@
   dcterms:creator "kcritic.kr 운영자"@ko ;
   dcterms:publisher "kcritic.kr 운영자"@ko ;
   dcterms:modified "2026-11-21"^^xsd:date ;
-  dcat:dataset kcd:essays-collected, kcd:essays-mhs, kcd:essays-changbi, kcd:persons-authority, kcd:concepts, kcd:graph-rdf, kcd:quoted-sentences, kcd:find-index, kcd:theses, kcd:lineage, kcd:academic-network, kcd:school-style, kcd:kci-citations, kcd:theses-legacy, kcd:criticism-2000s .
+  dcat:dataset kcd:essays-collected, kcd:essays-mhs, kcd:essays-changbi, kcd:persons-authority, kcd:concepts, kcd:graph-rdf, kcd:quoted-sentences, kcd:find-index, kcd:theses, kcd:lineage, kcd:academic-network, kcd:school-style, kcd:kci-citations, kcd:recommend-neighbors, kcd:theses-legacy, kcd:criticism-2000s .
 
 kcd:essays-collected a dcat:Dataset ;
   dcterms:title "비평가 전집·평론집의 글"@ko ;
@@ -163,6 +163,18 @@ kcd:kci-citations a dcat:Dataset ;
   dcterms:rights "각 제공처의 조건을 따른다(아래 「외부 기관에서 온 자료의 조건」 표)."@ko ;
   dcat:distribution <https://kcritic.kr/site/data/kci-citations-public.json> ;
   dcat:landingPage <https://kcritic.kr/data.html#kci-citations> .
+
+kcd:recommend-neighbors a dcat:Dataset ;
+  dcterms:title "함께 읽을 글·논문 이웃 목록 (시안)"@ko ;
+  dcterms:description "현장비평 글·박사논문·KCI 논문마다, 세 갈래 각각에서 내용이 가까운 글·논문을 8편씩 뽑은 목록. 번호와 점수만 싣는다."@ko ;
+  dcterms:modified "2026-12-05"^^xsd:date ;
+  dcterms:source <https://www.kci.go.kr> ;
+  dcterms:source <https://huggingface.co/BAAI/bge-m3> ;
+  dcterms:rights "번호가 가리키는 논문의 서지는 KCI·RISS 등 원 제공처의 조건을 따른다. CC BY 4.0 은 이 사이트가 계산한 이웃 순서와 점수에만 적용된다."@ko ;
+  dcat:distribution <https://kcritic.kr/site/data/recommend/index.json> ;
+  dcat:distribution <https://kcritic.kr/site/data/recommend/e.json> ;
+  dcat:distribution <https://kcritic.kr/site/data/recommend/t.json> ;
+  dcat:landingPage <https://kcritic.kr/data.html#recommend-neighbors> .
 
 kcd:theses-legacy a dcat:Dataset ;
   dcterms:title "선행연구 목록(예전 화면)"@ko ;
