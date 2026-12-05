@@ -1,0 +1,59 @@
+# 추천 시안 — 현장비평 글 · 박사논문 · KCI 논문을 서로 추천하기
+
+2026-12-05 시안. 세 갈래 자료를 같은 모델(bge-m3)의 문서 수준 벡터로 맞추고, 항목마다 다른 갈래를 포함한
+가까운 이웃을 뽑아 인용 관계로 품질을 잰다. **사이트 코드는 건드리지 않는다. 배포하지 않는다.**
+
+## 지킬 것
+
+- 산출물(벡터·정답·이웃 목록·보고서)은 모두 **저장소 밖** 폴더에 둔다. 이 폴더에는 재현 스크립트만 있다.
+- KCI 초록, 박사논문 본문 평균 벡터, 박사논문 참고문헌 색인은 **점수를 낼 때만** 읽는다. 어떤 출력에도 싣지 않는다.
+- 공개할 수 있는 꼴은 서지(제목·저자·연도·식별자)와 이웃 목록(id·점수)뿐이다. 공개 여부는 연구자가 정한다.
+- 스크립트에 이 PC 의 경로를 적지 않는다. 경로는 모두 인자로 받는다.
+- 생성형 LLM 재순위는 쓰지 않는다.
+
+## 순서
+
+| 단계 | 스크립트 | 하는 일 | 파이썬 |
+|---|---|---|---|
+| 1 | `embed_docs.py` | KCI(제목+초록, 제목만) · 박사논문(제목+공개 태그, 제목만) · 현장비평(꼬리표 뺀 판) 임베딩 | onnxruntime-gpu 가 있는 venv (GPU, 약 13분) |
+| 2 | `build_truth.py` | 인용 관계에서 평가용 정답 모으기(`truth.json`) | 시스템 파이썬 |
+| 3 | `evaluate.py` | 벡터 변형·점수 조합 비교, 가중치 고르기(`results.json`) | 시스템 파이썬 (numpy·scipy·scikit-learn) |
+| 3-2 | `evaluate_final.py` | 고정한 최종 설정의 성적표(`results_final.json`) | 〃 |
+| 4 | `build_neighbors.py` | 항목마다 세 갈래 이웃 상위 N(`neighbors/`) | 〃 |
+| 5 | `sample_table.py` | 현장비평 ↔ 학술 표본 표(HTML·CSV)와 대리 지표 | 〃 |
+
+```
+python -X utf8 recommend/embed_docs.py     --kci-base <KCI 자료 폴더> --bge-tools <embed_local_bge.py 폴더> --out <비공개 폴더>
+python -X utf8 recommend/build_truth.py    --contexts <citation-contexts-v1 폴더> --thesis-index <index.json> --kci-refs <참고문헌_API 폴더> --out <비공개 폴더>
+python -X utf8 recommend/evaluate.py       --priv <비공개 폴더> --kci-base <KCI 자료 폴더> --thesis-docvec <doc_vectors.json> --out <결과 폴더>
+python -X utf8 recommend/evaluate_final.py (같은 인자)
+python -X utf8 recommend/build_neighbors.py (같은 인자) --n 8
+python -X utf8 recommend/sample_table.py   --neighbors <결과 폴더>/neighbors --out <결과 폴더>
+```
+
+입력 가운데 저장소에 있는 것: `site/data/v2/essays.json`·`people.json`·해제(`changbi_summaries.json`·`mhs_sum/`),
+`site/data/find/`(현장비평 「글 전체」 벡터), `site/data/research-public.json`, `site/data/thesis-topics-public.json`,
+`site/data/kci-citations-public.json`(KCI 서지와 인용 간선).
+저장소 밖 입력: KCI `참고문헌_API/source_articles.csv`(초록)와 `ART*.json`(참고문헌), 박사논문 비공개 색인 v3 의 `doc_vectors.json`,
+박사논문 인용 문맥 색인 `citation-contexts-v1/` 과 그 문서 순서를 주는 `index.json`.
+
+## 점수
+
+`점수 = 뜻(bge-m3 코사인, 유형별 평균을 뺀 벡터) + a·낱말(글자 2-gram TF-IDF 코사인) + t·공유 인물·개념어 + b·인용 근접`
+
+| 쌍 | a | t | b |
+|---|---|---|---|
+| KCI ↔ KCI | 2.0 | 0.3 | 1.0 |
+| 박사논문 ↔ KCI · 박사논문 | 0.5 | 0.2 | 0.5 |
+| 현장비평 글 ↔ 학술 · 글 | 1.5 | 0.2 | — |
+
+벡터: KCI = 제목+초록, 박사논문 = (제목+공개 태그) ⊕ 본문 조각 평균, 현장비평 = 기존 `site/data/find` 「글 전체」.
+근거와 수치는 결과 폴더의 보고서를 볼 것.
+
+## 알아 둘 것
+
+- `evaluate.py` 의 질의 표본은 단계별 고정 씨앗이라 어느 단계만 다시 돌려도 같다. dev/test 는 질의를 번갈아 나눈다.
+- 현장비평 정답은 「참고문헌의 저자·제목이 글의 필자·제목과 글자까지 같음」으로만 잡는다(단행본 항목 제외).
+  평론집 제목과 같은 글 제목은 잘못 잡힐 수 있다.
+- 본문 벡터가 없는 박사논문(학맥에서 덧붙인 서지)은 질의로는 받되 후보에서는 뺀다.
+- 내려받지 않은 OneDrive 자리 표시 파일은 `build_truth.py` 가 건너뛴다(읽으면 내려받기가 걸려 멈춘 듯 느려진다).
