@@ -53,8 +53,55 @@ test('이웃 줄은 번호와 점수(정수)뿐이고 자기 자신을 가리키
   });
 });
 
+test('화면용 묶음: 제 묶음에 들어 있고, 줄 꼴과 문턱·편수가 맞다', () => {
+  const K = require('../kc-recommend.js');
+  const known = { e: new Set(head.e), t: new Set(head.t), k: new Set(head.k) };
+  const { top, min_score: min, shards } = head.view;
+  assert.strictEqual(shards, 64);
+  for (const s of ['e', 't']) {
+    let items = 0;
+    for (let sh = 0; sh < shards; sh++) {
+      const f = J(`site/data/recommend/view/${s}/${String(sh).padStart(2, '0')}.json`);
+      for (const [id, entry] of Object.entries(f)) {
+        items++;
+        assert.ok(known[s].has(id), `${s} ${id}`);
+        assert.strictEqual(K.shard(id), sh, `${id} 는 ${sh} 묶음이 아니다`);
+        for (const [d, rows] of Object.entries(entry)) {
+          assert.ok(['e', 't', 'k'].includes(d) && rows.length >= 1 && rows.length <= top, `${id}.${d} 편수`);
+          for (const r of rows) {
+            assert.strictEqual(r.length, 6, `${id}.${d} 줄 길이`);
+            assert.ok(known[d].has(r[0]), `${id}.${d} 이웃 id ${r[0]}`);
+            assert.ok(Number.isInteger(r[1]) && r[1] >= min && r[1] <= 999, `${id}.${d} 점수`);
+            assert.ok(typeof r[2] === 'string' && r[2].length, `${id}.${d} 제목`);
+            assert.ok(!(d === s && r[0] === id), `${id} 자기 자신`);
+          }
+        }
+      }
+    }
+    assert.strictEqual(items, head.view.shown[s].items, `${s} 항목 수`);
+  }
+});
+
+test('글 화면과 박사논문 화면이 함께 읽을 글·논문을 부른다', () => {
+  const read = f => fs.readFileSync(path.join(root, f), 'utf8');
+  const entity = read('entity.html'), study = read('study.html'), studyJs = read('study.js'), rec = read('kc-recommend.js');
+  const v = entity.match(/kc-recommend\.js\?v=(\d+)/);
+  assert.ok(v, 'entity.html 이 kc-recommend.js 를 판 번호와 함께 부른다');
+  assert.ok(study.includes(`/kc-recommend.js?v=${v[1]}`) && study.includes(`/study.js?v=${v[1]}`), 'study.html 도 같은 판 번호');
+  assert.strictEqual((entity.match(/id="rec-box"/g) || []).length, 2, '글 갈래 둘(창비·그 밖)에 자리');
+  assert.strictEqual((entity.match(/KcRecommend\?\.render\("e"/g) || []).length, 2);
+  assert.ok(studyJs.includes("KcRecommend?.render('t'") && studyJs.includes('id="tab-recommend"') && studyJs.includes('id="panel-recommend"'));
+  assert.ok(/^var KcRecommend/m.test(rec), '전역 이름은 var (다른 스크립트가 globalThis 로 찾는다)');
+  // 화면에 점수나 인용 여부를 드러내지 않는다
+  const K = require('../kc-recommend.js');
+  const html = K.html({ k: [['ART000000001', 321, '제목 <b>', '저자', '학술지', '2020']] }, ['k']);
+  assert.ok(!html.includes('321') && html.includes('제목 &lt;b&gt;') && html.includes('rel="noopener"'));
+  assert.strictEqual(K.html({}, ['e', 't', 'k']), '');
+});
+
 test('인용 확인 표시·초록·경로가 들어 있지 않다', () => {
-  const files = ['index.json', 'e.json', 't.json', ...fs.readdirSync(path.join(dir, 'k')).map(f => 'k/' + f)];
+  const sub = d => fs.readdirSync(path.join(dir, d)).map(f => d + '/' + f);
+  const files = ['index.json', 'e.json', 't.json', ...sub('k'), ...sub('view/e'), ...sub('view/t')];
   for (const f of files) {
     const t = fs.readFileSync(path.join(dir, f), 'utf8');
     for (const bad of ['"cited"', 'abstract', 'onedrive', 'Users', ':\\']) assert.ok(!t.toLowerCase().includes(bad.toLowerCase()), `${f} 에 ${bad}`);

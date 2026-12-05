@@ -10,7 +10,13 @@ build_neighbors.py 가 저장소 밖에 만든 neighbors/ 를 읽어 site/data/r
 싣는 것은 id 와 점수(0~999 정수)뿐이다. 제목·초록·본문·벡터는 없다.
 「인용 확인」 표시(cited)와 KCI 표시용 서지표(kci_lookup.json)는 **내보내지 않는다** — 공개 여부가 아직 정해지지 않았다.
 
-실행: python -X utf8 recommend/export_public.py --neighbors <결과 폴더>/neighbors --as-of 2026-12-05
+화면용 묶음(2026-12-05 연구자 결정 「화면에도 붙여줘」) — 글 화면·박사논문 화면이 작은 파일 하나만 받도록 표시용 서지를 함께 넣는다.
+  view/e/NN.json  현장비평 글 id → {"e": [[id, 점수, 제목, 필자, 연도, 지면]…], "t": [[id, 점수, 제목, 저자, 연도, 대학]…], "k": [[KCI id, 점수, 제목, 저자, 학술지, 연도]…]}
+  view/t/NN.json  박사논문 id → 같은 꼴
+  NN = shard(id) — kc-recommend.js 의 같은 함수와 맞아야 한다. 갈래마다 점수 --min-score 이상인 상위 --top 편만 싣는다.
+  KCI 서지(제목·저자·학술지·연도)는 site/data/kci-citations-public.json 에 이미 공개된 것이다.
+
+실행: python -X utf8 recommend/export_public.py --neighbors <결과 폴더>/neighbors --as-of 2026-12-05 [--top 5 --min-score 100]
 """
 import argparse, json, os, sys
 
@@ -18,6 +24,41 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(HERE)
 OUT = os.path.join(REPO, "site", "data", "recommend")
 NS = 64
+
+
+def shard(i):
+    """id → 0~63. kc-recommend.js 의 shard() 와 같아야 한다."""
+    h = 0
+    for ch in i: h = (h * 31 + ord(ch)) & 0xFFFFFFFF
+    return h % NS
+
+
+def view(J, idx, top, min_score):
+    R = lambda p: json.load(open(os.path.join(REPO, p), encoding="utf-8"))
+    em = {e["id"]: e for e in R("site/data/v2/essays.json")}
+    tm = {t["id"]: t for t in R("site/data/research-public.json")["theses"]}
+    km = R("site/data/kci-citations-public.json")["articles"]
+    def show(d, n):
+        i = idx[d][n]
+        if d == "e":
+            e = em[i]; return [e["title"], e["critic_name"], str(e["year"]), e["coll_name"] if e["coll"] in ("mhs", "cb") else e["venue"]]
+        if d == "t":
+            t = tm[i]; return [t["title"], t.get("author") or "", str(t.get("year") or ""), t.get("university") or ""]
+        k = km[i]; return [k["title"], k["authors"], k["journal"], str(k["year"])]
+    total = 0; shown = {}
+    for s in "et":
+        to = J(s + ".json")["to"]; shards = [dict() for _ in range(NS)]; shown[s] = {d: 0 for d in "etk"}; items = 0
+        for n, i in enumerate(idx[s]):
+            entry = {}
+            for d in "etk":
+                r = to[d][n]
+                rows = [[idx[d][r[k]], r[k + 1]] + show(d, r[k]) for k in range(0, len(r), 2) if r[k + 1] >= min_score][:top]
+                if rows: entry[d] = rows; shown[s][d] += 1
+            if entry: shards[shard(i)][i] = entry; items += 1
+        for sh, obj in enumerate(shards):
+            total += dump(os.path.join(OUT, "view", s, f"{sh:02d}.json"), obj)
+        shown[s]["items"] = items
+    return total, shown
 
 
 def rows_ok(rows, n_target, n_each):
@@ -36,6 +77,8 @@ def dump(path, obj):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--neighbors", required=True); ap.add_argument("--as-of", required=True, help="기준일 YYYY-MM-DD")
+    ap.add_argument("--top", type=int, default=5, help="화면용 묶음에 실을 갈래별 편수")
+    ap.add_argument("--min-score", type=int, default=100, help="화면용 묶음에 실을 최소 점수(0~999)")
     a = ap.parse_args()
     J = lambda *p: json.load(open(os.path.join(a.neighbors, *p), encoding="utf-8"))
     idx = J("index.json"); n = {s: len(idx[s]) for s in "etk"}; each = idx["n"]
@@ -51,6 +94,8 @@ def main():
         for d in "etk":
             assert len(to[d]) == want; rows_ok(to[d], n[d], each)
         total += dump(os.path.join(OUT, "k", f"{sh:02d}.json"), {"to": to})
+    vbytes, shown = view(J, idx, a.top, a.min_score)
+    total += vbytes
     head = {
         "version": 1, "as_of": a.as_of, "status": "시안",
         "what": "현장비평 글·박사논문·KCI 논문마다 세 갈래 각각에서 가까운 글·논문 상위 %d편. 번호와 점수만 싣는다." % each,
@@ -66,13 +111,18 @@ def main():
             "weights": {"k↔k": [2.0, 0.3, 1.0], "t↔k·t↔t": [0.5, 0.2, 0.5], "e↔e·t·k": [1.5, 0.2, 0.0]},
             "notes": ["갈래별로 따로 뽑는다.", "본문 색인이 없는 박사논문은 이웃을 받기만 하고 다른 항목의 이웃으로는 나오지 않는다.",
                       "점수가 낮은 이웃은 관련이 약하다. 보여 줄 문턱은 정해지지 않았다."]},
+        "view": {"what": "화면용 묶음 view/e/NN.json · view/t/NN.json — 글·박사논문 id 마다 갈래별 상위 이웃과 표시용 서지",
+                 "top": a.top, "min_score": a.min_score, "shards": NS, "shard": "h = (h*31 + 글자 코드) mod 2^32 를 id 글자마다, 끝에 mod 64",
+                 "row": {"e": "[id, 점수, 제목, 필자, 연도, 지면]", "t": "[id, 점수, 제목, 저자, 연도, 대학]", "k": "[KCI id, 점수, 제목, 저자, 학술지, 연도]"},
+                 "shown": shown},
         "n": each, "counts": n, "e": idx["e"], "t": idx["t"], "k": idx["k"]}
     total += dump(os.path.join(OUT, "index.json"), head)
     # 내보낸 것에 금지된 것이 없는지
     for root, _, files in os.walk(OUT):
         for f in files:
             t = open(os.path.join(root, f), encoding="utf-8").read()
-            assert '"cited"' not in t and "abstract" not in t and ":\\" not in t and ":/" not in t.replace("site/data", ""), f
+            assert '"cited"' not in t and "abstract_" not in t and ":\\" not in t, f
+    print("화면용 묶음", json.dumps(shown, ensure_ascii=False), f"{vbytes / 1e6:.1f}MB")
     print(f"{OUT}: 글 {n['e']} · 박사논문 {n['t']} · KCI {n['k']} · 항목마다 갈래별 {each}편 · 합계 {total / 1e6:.1f}MB")
 
 

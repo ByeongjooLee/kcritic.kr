@@ -199,6 +199,9 @@ def counts_for(did):
             add("박사논문", c.get("t"))
             add("KCI 논문", c.get("k"))
             add("항목마다 갈래별 이웃", r.get("n"))
+            sh = (r.get("view") or {}).get("shown") or {}
+            add("화면에 이웃이 보이는 글", (sh.get("e") or {}).get("items"))
+            add("화면에 이웃이 보이는 박사논문", (sh.get("t") or {}).get("items"))
     elif did == "theses-legacy":
         b = load("site/data/bibliography.json")
         if b is not None:
