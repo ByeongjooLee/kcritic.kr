@@ -242,7 +242,7 @@ test('화면·설정 연결', () => {
   assert.ok(js.includes('KcRecommend.render'));
   // 이름뿐인 질문: 세 칸이 같은 판정(/api/kci 의 names)을 쓰고, 뜻이 비슷하다는 것만으로는 남기지 않는다
   assert.ok(js.includes('d.names') && js.includes('주제 유사|관련 어휘') && js.includes('data.match==="name"'));
-  assert.strictEqual((js.match(/getJson\(`\/api\/kci\?v=\$\{KCI_API\}&q=\$\{encodeURIComponent\(q\)\}`\)/g) || []).length, 1, '처음에는 /api/kci 를 한 번만 부른다');
+  assert.strictEqual((js.match(/getJson\(`\/api\/kci\?v=\$\{KCI_API\}&q=\$\{encodeURIComponent\(qn\)\}`\)/g) || []).length, 1, '처음에는 /api/kci 를 한 번만 부른다');
   // 더 보기: 칸마다 단추가 있고, 박사논문은 다음 쪽(offset), 학술지 논문은 n=100 을 누를 때만 받는다
   for (const t of ['criticism', 'research', 'kci']) assert.ok(html.includes(`id="${t}-next" hidden`), t);
   assert.ok(js.includes('function pager(') && js.includes('options:{offset}') && js.includes('&n=100') && js.includes('data.more'));

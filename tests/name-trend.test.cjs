@@ -78,6 +78,13 @@ test('띄어 쓴 외국 이름: 온이름과 성으로 같은 묶음을 찾고, 
     assert.deepStrictEqual(raw(K.key(last)), { to: K.key(full) });
   }
   assert.ok(get('발터 벤야민').kw.some(x => x[0] === '알레고리'));
+  // 성으로도 세는 인물은 그 성(al)을 싣는다 — 통합검색이 온이름 질문을 학술지·박사논문 칸에서 성으로 찾는다(온이름의 두 낱말을 따로 읽으면 박사논문 칸이 빈다)
+  assert.strictEqual(get('발터 벤야민').al, '벤야민'); assert.strictEqual(get('미셸 푸코').al, '푸코');
+  for (const [k, p] of all) if (p.al) assert.deepStrictEqual(raw(K.key(p.al)), { to: k }, `${k}.al`);
+  assert.ok(!get('와다 하루키').al && !get('T. S. 엘리엇').al && !get('김수영').al);
+  const js = T('search.js');
+  assert.ok(js.includes('who.al&&KcTrend.key(q)===KcTrend.key(who.name))qn=who.al') && js.includes('query:qn') && js.includes('encodeURIComponent(qn)}&n=100') && js.includes('"로":"으로"} 찾음'));
+  assert.ok(js.includes('FIND.find(q,D,200') && js.includes('cbSearch(q,rows,100,true)'), '현장비평 칸은 온이름 그대로 찾는다');
   // 「와다 하루키」의 하루키는 무라카미 하루키 글을 가져가지 않는다(따로 올라 있는 「하루키」와 Wikidata 번호가 다르다)
   assert.ok(!raw('하루키').to && get('와다 하루키').n[0] === 0);
   // 흔한 말과 같은 성(「러시 도시」의 도시, 「아나톨 프랑스」의 프랑스)은 그 인물로 세지 않는다

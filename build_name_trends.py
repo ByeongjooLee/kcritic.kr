@@ -226,7 +226,7 @@ def main():
         if len(parts) >= 2: e["phrases"].append(("".join(parts), parts[-1]))
         last = parts[-1]
         if surname_ok(p, parts):                                                 # 성(마지막 낱말)만으로도 찾는다
-            e["tokens"].add(last)
+            e["tokens"].add(last); e["al"] = last
             if last in single: e["pids"].update(single.pop(last))                 # 「벤야민」으로 따로 올라 있는 인물을 합친다
             alias[key_of(last)] = key
         ents[key] = e
@@ -363,6 +363,7 @@ def main():
         own = {key_of(f) for f in e["tokens"]} | {ph for ph, _h in e["phrases"]} | {k}
         p = profile(ka, ta, ea, own, k, len(mention.get(k, ())))
         if e["name"] != k: p["nm"] = e["name"]
+        if e.get("al"): p["al"] = e["al"]            # 성만으로도 세는 인물의 성 — 통합검색이 온이름 대신 이것으로 찾는다
         out[k] = p; n_person += 1
     for k in sorted(cand):
         ka, ta, ea = T_art[k], T_th[k], ess_topic.get(k, [])
@@ -395,7 +396,7 @@ def main():
         "fields": {"n": "[학술지 논문, 박사논문, 현장비평] 편수", "y": "갈래별 연도 → 편수", "kw": "[저자 키워드, 편수, [시기별 편수…]] (그 묶음의 논문에 특히 많은 것)", "pn": "시기별 학술지 논문 수(periods 순)", "kc": "저자 키워드가 확인된 논문 수",
                    "tc": "[박사논문 공개 태그의 개념어, 편수]", "ec": "[현장비평 개념어, 편수]",
                    "co": "[함께 다뤄진 인물, 편수]", "top": "[KCI id, 제목, 저자, 학술지, 연도, 수집 범위 안 피인용 수]",
-                   "t": "\"c\" 이면 주제(없으면 인물)", "nm": "보이는 이름(열쇠와 다를 때)", "to": "이 열쇠가 가리키는 묶음의 열쇠"},
+                   "t": "\"c\" 이면 주제(없으면 인물)", "nm": "보이는 이름(열쇠와 다를 때)", "al": "성만으로도 세는 인물의 성(가리킴 열쇠의 보이는 꼴)", "to": "이 열쇠가 가리키는 묶음의 열쇠"},
         "not_included": "논문별 키워드·초록·본문·벡터는 싣지 않는다. 키워드는 묶음별로 합친 편수만 싣는다.",
         "limits": "같은 이름의 다른 사람을 가르지 못한다. 성만으로 센 외국 인물에는 같은 성의 다른 사람이나 같은 글자의 다른 말이 섞일 수 있다. 제목에도 키워드에도 없는 논문은 세지 못한다. 저자 키워드는 수집 기록이 있는 논문에서만 센다. 학술지 논문은 2000년 이후만 있다.",
         "names": n_person, "topics": n_topic, "aliases": n_alias, "shards": NS, "periods": [p[0] for p in PERIODS],

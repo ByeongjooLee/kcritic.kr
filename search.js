@@ -64,7 +64,15 @@ async function run(event){
  // 이름뿐인 질문(2026-12-06, 연구자 보고 「김규동」): 이름의 「뜻」은 글자 생김새라 뜻 검색이 비슷한 이름(김성동·김유동)을 끌어온다.
  // 그래서 세 칸 모두 이름이 실제로 확인된 것만 남긴다. 이름인지는 /api/kci 가 판정한다(저자 이름 + 현장비평 인물 이름 색인) — 못 받으면 현장비평 엔진이 알아본 인물 이름으로.
  // KCI_API: 응답 꼴이 바뀌면 올린다 — 브라우저가 예전에 받아 둔 응답(이름 판정이 없던 때의 것)을 다시 쓰지 않게 주소에 넣는다(2026-12-06, 배포 뒤 「김규동」에 연구 동향이 안 뜬 까닭)
- const kciP=getJson(`/api/kci?v=${KCI_API}&q=${encodeURIComponent(q)}`);
+ // 띄어 쓴 이름(「발터 벤야민」)은 학술지·박사논문 칸에서 그 인물의 성(「벤야민」)으로 찾는다(2026-12-06). 온이름의 두 낱말을 따로 이름으로 읽으면
+ // 「발터」까지 든 글만 남아 박사논문 칸이 비고, 학술지 칸에는 다른 「미셸」의 논문이 섞인다. 성은 연구 동향 묶음(al)이 알려 준다 — 근거가 있어 성으로 세는 인물만 갖고 있다.
+ let qn=q;
+ if(globalThis.KcTrend&&/^[가-힣A-Za-z.·-]+(?: [가-힣A-Za-z.·-]+){1,3}$/.test(q)){
+  const who=await KcTrend.load(q).catch(()=>null);if(id!==generation)return;
+  if(who&&who.t!=="c"&&who.al&&KcTrend.key(q)===KcTrend.key(who.name))qn=who.al;}
+ const jong=(qn.charCodeAt(qn.length-1)-0xAC00)%28;   // 받침이 없거나 ㄹ이면 「로」, 아니면 「으로」
+ const via=qn!==q?` · 「${qn}」${jong===0||jong===8?"로":"으로"} 찾음`:"";
+ const kciP=getJson(`/api/kci?v=${KCI_API}&q=${encodeURIComponent(qn)}`);
  const namesP=kciP.then(d=>Array.isArray(d&&d.names)?d.names.filter(x=>typeof x==="string"&&x):[],()=>[]);
  const quoted=ws=>ws.map(w=>`「${w}」`).join("·");
  // 연구 동향 띠(시안, 2026-12-06): 질문이 한 사람의 이름뿐이면 그 인물의 연도별 편수·키워드·함께 다뤄진 인물을 세 칸 위에 보인다(kc-trend.js, 묶음이 없으면 아무것도 안 보인다)
@@ -121,7 +129,7 @@ async function run(event){
  })().catch(()=>{if(id===generation)ui("criticism-status").textContent="현장비평 검색을 불러오지 못했습니다. 다시 검색해 주세요.";});
  const research=(async()=>{
   // 검색 서버는 30편씩 준다(nextOffset) — 「더 보기」가 모자랄 때 다음 쪽을 받는다
-  const ask=offset=>getJson("/theses/api/search",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(offset?{query:q,options:{offset}}:{query:q})});
+  const ask=offset=>getJson("/theses/api/search",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(offset?{query:qn,options:{offset}}:{query:qn})});
   const [data,names]=await Promise.all([ask(0),namesP]);
   if(id!==generation)return;
   // match "name": 검색 서버가 이름뿐인 질문으로 읽었다 — 본문에서 그 인물이 확인된 논문(비중순)이거나, 그 이름의 저자·제목 논문이다.
@@ -133,7 +141,7 @@ async function run(event){
    card(list,r.title,[r.author,r.year,"박사학위논문"].filter(Boolean).join(" · "),sid?ResearchPublic.link("thesis",sid):url,!sid,sid?["t",sid]:null);},st=>{
    ui("research-status").textContent=byName?(data.total?`${data.total.toLocaleString()}편 · 이름이 본문·제목·저자로 확인된 논문만 · ${st.shown}편 표시`:"그 이름이 확인되는 박사논문이 없습니다.")
     :strict?(st.rows.length?`${st.shown}편 표시 · ${quoted(names)} 이름이 제목·저자·주요 인물로 확인된 논문만`:`${quoted(names)} 이름이 제목·저자·주요 인물로 확인되는 박사논문이 없습니다.`)
-    :data.total?`${data.total.toLocaleString()}편 후보 · ${data.mode==="semantic"?"관련도순":data.mode==="filtered"?"조건 일치":"낱말 검색 (의미 검색 지연)"} ${st.shown}편 표시`:"일치하는 학술연구가 없습니다.";});
+    :data.total?`${data.total.toLocaleString()}편 후보 · ${data.mode==="semantic"?"관련도순":data.mode==="filtered"?"조건 일치":"낱말 검색 (의미 검색 지연)"} ${st.shown}편 표시`:"일치하는 학술연구가 없습니다.";ui("research-status").textContent+=via;});
   const chain=offset=>Number.isInteger(offset)&&offset>0?async st=>{const d=await ask(offset);if(id!==generation)return;st.rows.push(...keep(d.results||[]));st.next=chain(d.nextOffset);}:null;
   pg.rows=keep(data.results||[]);pg.next=chain(data.nextOffset);if(!strict&&Number.isInteger(data.total))pg.total=data.total;pg.show(STEP);
  })().catch(()=>{if(id===generation)ui("research-status").textContent="학술연구 검색을 불러오지 못했습니다. 다시 검색해 주세요.";});
@@ -152,11 +160,11 @@ async function run(event){
   const names=Array.isArray(data.names)?data.names:[];
   const pg=pager("kci",id,(list,r)=>card(list,r[1],[r[2],r[3]?`『${r[3]}』`:"",r[4],"학술지 논문"].filter(Boolean).join(" · "),/^ART\d{6,12}$/.test(r[0])?KCI_URL+r[0]:null,true,null,[r[7]&&r[7].length?`제목에 ${r[7].slice(0,3).join("·")}`:"",r[8]&&r[8].length?`저자 ${r[8].slice(0,2).join("·")}`:""].filter(Boolean).join(" · ")),st=>{
    ui("kci-status").textContent=names.length?(st.rows.length?`상위 ${st.shown}편 · ${quoted(names)} 이름이 제목에 그대로 있거나 저자인 논문만`:`${quoted(names)} 이름이 제목에 있거나 저자인 학술지 논문이 없습니다.`)
-    :st.rows.length?`상위 ${st.shown}편 · ${data.sem?"관련도순(뜻 + 제목·저자 낱말)":"제목·저자 낱말 일치만 (뜻 검색 지연)"}`:(data.sem?"관련 학술지 논문이 없습니다.":"제목·저자에 질문 낱말이 든 논문이 없습니다. (뜻 검색 지연)");});
+    :st.rows.length?`상위 ${st.shown}편 · ${data.sem?"관련도순(뜻 + 제목·저자 낱말)":"제목·저자 낱말 일치만 (뜻 검색 지연)"}`:(data.sem?"관련 학술지 논문이 없습니다.":"제목·저자에 질문 낱말이 든 논문이 없습니다. (뜻 검색 지연)");ui("kci-status").textContent+=via;});
   // 처음에는 20편만 받는다. 더 있으면(more) 「더 보기」를 누를 때 100편까지 한 번 더 받아 이미 보인 것을 빼고 잇는다.
   // 뜻이 가까운 후보는 서버 색인이 한 번에 50편까지만 주므로, 그 뒤는 제목·저자 낱말이 맞은 논문이 잇는다.
   pg.rows=(data.rows||[]).slice();
-  if(data.more)pg.next=async st=>{const d=await getJson(`/api/kci?v=${KCI_API}&q=${encodeURIComponent(q)}&n=100`);if(id!==generation)return;const have=new Set(st.rows.map(r=>r[0]));for(const r of d.rows||[])if(!have.has(r[0]))st.rows.push(r);};
+  if(data.more)pg.next=async st=>{const d=await getJson(`/api/kci?v=${KCI_API}&q=${encodeURIComponent(qn)}&n=100`);if(id!==generation)return;const have=new Set(st.rows.map(r=>r[0]));for(const r of d.rows||[])if(!have.has(r[0]))st.rows.push(r);};
   pg.show(STEP);
  })().catch(()=>{if(id===generation)ui("kci-status").textContent="학술지 논문 검색을 불러오지 못했습니다. 다시 검색해 주세요.";});
  await Promise.allSettled([field,research,references,kci]);
