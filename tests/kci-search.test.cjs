@@ -118,9 +118,23 @@ test('같은 이름 거르기: 저자는 글자까지 같을 때만, 연구 대�
   const strict = await K.kciSearch({ q: '김현', v: [0], readJson, index: { query: async () => ({ matches: sem }) } });
   assert.ok(strict.rows.length >= 10);
   assert.ok(!strict.rows.some(r => r[0] === other[0] || r[0] === plain[0]), '김현구·관계없는 논문이 빠진다');
+  assert.deepStrictEqual(strict.names, ['김현'], '이름뿐인 질문이라고 알린다(통합검색의 다른 칸이 쓴다)');
+  assert.deepStrictEqual(hjRes.names, ['황종연']);
+  // 이름이 제목에도 저자에도 없으면 비슷한 이름의 논문을 내놓지 않고 없다고 답한다 (2026-12-06 「김규동」 보고)
+  const absent = (await readJson('lex/' + K.shardOf(K.NAME_MARK + '김규동') + '.json'));
+  assert.strictEqual(absent[K.NAME_MARK + '김규동'], 1, '김규동은 이름으로 표시돼 있다');
+  const kd = await K.kciSearch({ q: '김규동', v: [0], readJson, index: { query: async () => ({ matches: sem }) } });
+  assert.deepStrictEqual(kd.names, ['김규동']); assert.ok(kd.rows.length >= 10);
+  for (const r of kd.rows) assert.ok(r[1].includes('김규동') && r[7].includes('김규동'), r[1]);
+  const ghost = rows.map(r => r[2]).find(a => /^[가-힣]{3}$/.test(a) && !rows.some(x => x[1].includes(a)) && off.has(rows.find(x => x[2] === a)[0]) && rows.filter(x => x[2] === a).every(x => off.has(x[0])));
+  if (ghost) {   // 현대문학 밖 논문만 쓴 저자: 이름 표시는 있으나 저자 열쇠가 없다 → 뜻 후보만으로는 아무것도 내놓지 않는다
+    const g = await K.kciSearch({ q: ghost, v: [0], readJson, index: { query: async () => ({ matches: sem }) } });
+    assert.deepStrictEqual(g.names, [ghost]); assert.deepStrictEqual(g.rows, []);
+  }
   // 이름이 아닌 낱말이 섞인 질문은 뜻 후보를 버리지 않는다
   const mixed = await K.kciSearch({ q: '김현 비평의 방법', v: [0], readJson, index: { query: async () => ({ matches: [...sem, { id: rows[5][0], score: 0.1, metadata: { n: 5, t: rows[5][1], a: rows[5][2], j: rows[5][3], y: rows[5][4] } }] }) } });
   assert.ok(mixed.rows.some(r => r[0] === plain[0]));
+  assert.deepStrictEqual(mixed.names, []);
 });
 
 test('순위: 뜻 후보에 낱말 일치를 더하고, 저자 이름처럼 뜻으로 못 찾는 논문을 낱말로 더한다', async () => {
@@ -188,8 +202,8 @@ test('Worker: /api/kci 는 공개 서지와 점수만 돌려주고 /api/find 응
     const r = await get('/api/kci?q=' + encodeURIComponent('김수영 시의 자유'));
     assert.strictEqual(r.status, 200);
     const j = await r.json();
-    assert.deepStrictEqual(Object.keys(j).sort(), ['error', 'rows', 'sem']);
-    assert.strictEqual(j.sem, true);
+    assert.deepStrictEqual(Object.keys(j).sort(), ['error', 'names', 'rows', 'sem']);
+    assert.strictEqual(j.sem, true); assert.deepStrictEqual(j.names, []);
     const mine = j.rows.find(x => x[0] === hit[0]);
     assert.ok(mine && mine[6] === 1 && mine[7].includes('김수영'), '뜻 후보가 서지와 함께 돌아온다');
     for (const x of j.rows) assert.ok(x.length === 9 && /^ART\d+$/.test(x[0]));
@@ -217,6 +231,9 @@ test('화면·설정 연결', () => {
   assert.strictEqual(new Set(v.map(m => m[2])).size, 1, '판 번호가 같다');
   assert.ok(js.includes('/api/kci?q='));
   assert.ok(js.includes('KcRecommend.render'));
+  // 이름뿐인 질문: 세 칸이 같은 판정(/api/kci 의 names)을 쓰고, 뜻이 비슷하다는 것만으로는 남기지 않는다
+  assert.ok(js.includes('d.names') && js.includes('주제 유사|관련 어휘') && js.includes('data.match==="name"'));
+  assert.strictEqual((js.match(/\/api\/kci\?q=/g) || []).length, 1, '/api/kci 는 한 번만 부른다');
   assert.match(js, /kci\.go\.kr/);
   assert.doesNotMatch(js, /innerHTML/, '검색 결과는 textContent 로만 그린다');
   const wr = T('wrangler.jsonc');

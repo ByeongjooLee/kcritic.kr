@@ -22,7 +22,6 @@ export const LEX_ONLY_MIN = 0.5;  // 낱말로만 찾은 후보는 질문 낱말
 export const LEX_W = 0.3;         // 낱말 일치 가중치 (recommend/eval_kci_search.mjs 로 고름)
 export const SUBJECT_RATIO = 3;   // 제목 편수 ≥ 이 값 × 저자 편수 → 연구 대상의 이름으로 보고 저자 일치를 버린다
 export const AUTHOR_MARK = "@";   // 색인의 저자 이름 열쇠 = "@" + 이름 (build_kci_search.py 와 같다)
-export const NAME_MIN = 3;        // 이름뿐인 질문에서 이름이 그대로 맞은 논문이 이만큼 있으면 나머지는 버린다
 export const NAME_MARK = "~";     // 색인의 「사람 이름으로 쓰이는 낱말」 표시 = "~" + 낱말 (저자 이름 전부 + 현장비평 인물 이름)
 
 const TOKEN = /[가-힣]+|[a-z0-9]+|[㐀-䶿一-鿿]+/g;
@@ -66,6 +65,7 @@ export const queryTerms = q => termsOf(q).map(x => x.t);
 // 낱말마다 ① 제목 열쇠: 색인에 있는 가장 긴 앞머리 ② 저자 열쇠: 이름이 글자까지 같은 저자 — 를 고르고,
 // 연구 대상의 이름이면 저자 열쇠를 버린다. 색인 값: 배열 = 논문 번호들, 숫자 = 편수만(흔한 열쇠), 없음 = 0편
 // → [{ t, key, df, docs, aname, adf, adocs, w }]  (key 나 aname 가운데 하나는 있다)
+//   돌려주는 배열의 names = 질문의 모든 낱말이 사람 이름으로 쓰이는 낱말인가(색인에 없는 이름도 센다) — 「이름뿐인 질문」 판정
 export async function resolveTerms(terms, readJson, total) {
   terms = terms.map(x => typeof x === "string" ? { t: x, raw: x } : x);
   const need = new Map();
@@ -74,6 +74,7 @@ export async function resolveTerms(terms, readJson, total) {
   const shards = new Map(await Promise.all([...new Set(need.values())].map(async s => [s, (await readJson(`lex/${s}.json`)) || {}])));
   const look = k => { const v = shards.get(need.get(k))[k]; return Array.isArray(v) ? [v.length, v] : [typeof v === "number" ? v : 0, null]; };
   const out = [];
+  let names = terms.length > 0;
   for (const { t, raw } of terms) {
     const latin = /^[a-z0-9]/.test(t), fullLen = latin ? Math.min(t.length, 16) : Math.min(t.length, 4);
     let r = { t, key: null, df: 0, docs: null, aname: null, adf: 0, adocs: null, w: 0, name: false };
@@ -86,6 +87,7 @@ export async function resolveTerms(terms, readJson, total) {
       if (adf) { r.aname = n.slice(0, 16); r.adf = adf; r.adocs = adocs && new Set(adocs); break; }
     }
     r.name = [raw, t].some(n => shards.get(need.get(NAME_MARK + n.slice(0, 16)))[NAME_MARK + n.slice(0, 16)] === 1);   // 사람 이름으로 쓰이는 낱말인가
+    names = names && r.name;
     const whole = r.key && r.key.length === fullLen;           // 낱말 전체가(4자까지) 제목에 있는가
     if (r.aname) {
       if (whole && r.df >= SUBJECT_RATIO * r.adf) { r.aname = null; r.adf = 0; r.adocs = null; }   // 연구 대상의 이름
@@ -95,6 +97,7 @@ export async function resolveTerms(terms, readJson, total) {
     r.w = Math.log(1 + total / (r.df + r.adf)) * (r.key ? r.key.length / fullLen : 1);
     out.push(r);
   }
+  out.names = names;
   return out;
 }
 
@@ -129,7 +132,8 @@ export function lexMatch(resolved, row, n) {
 const withTimeout = (p, ms) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(Error("timeout")), ms))]);
 
 // q: 질문, v: 질문 벡터(없으면 낱말만), index: Vectorize 바인딩(없으면 낱말만), readJson(path) → site/data/kci/<path> 의 JSON 또는 null
-// → { rows: [[id, 제목, 저자, 학술지, 연도, 점수(0~999), 뜻 후보였는가(1/0), [제목에 맞은 낱말…], [맞은 저자 이름…]]], sem: 뜻 검색을 했는가, error }
+// → { rows: [[id, 제목, 저자, 학술지, 연도, 점수(0~999), 뜻 후보였는가(1/0), [제목에 맞은 낱말…], [맞은 저자 이름…]]], sem: 뜻 검색을 했는가,
+//     names: 이름뿐인 질문이면 그 이름들, 아니면 [] (통합검색의 다른 칸도 이 판정을 쓴다), error }
 export async function kciSearch({ q, v, index, readJson, top = 20, lexW = LEX_W, total = 42575 }) {
   let error = null;
   const meta = await readJson("index.json").catch(() => null);
@@ -174,13 +178,12 @@ export async function kciSearch({ q, v, index, readJson, top = 20, lexW = LEX_W,
     if (!c.sem && m.score < LEX_ONLY_MIN) continue;
     scored.push({ c, m, s: c.cos + lexW * m.score });
   }
-  // 이름뿐인 질문: 이름이 제목에 그대로 있거나 저자인 논문만 남긴다(「김현」에 「김현구」, 이름 글자만 비슷한 논문이 끼지 않게)
-  if (resolved.length && resolved.every(r => r.name)) {
-    const strict = scored.filter(x => x.m.exact);
-    if (strict.length >= NAME_MIN) scored = strict;
-  }
+  // 이름뿐인 질문: 이름이 제목에 그대로 있거나 저자인 논문만 남긴다(「김현」에 「김현구」, 이름 글자만 비슷한 논문이 끼지 않게).
+  // 이름의 「뜻」은 글자 생김새라서 뜻 검색은 비슷한 이름을 끌어올 뿐이다 — 맞은 논문이 한 편도 없으면 없다고 답한다(2026-12-06).
+  const names = resolved.names ? [...new Set(terms.map(x => x.t))] : [];
+  if (names.length) scored = scored.filter(x => x.m.exact);
   scored.sort((a, b) => b.s - a.s || (a.c.row[0] < b.c.row[0] ? 1 : -1));
   const rows = scored.slice(0, top).map(({ c, m, s }) =>
     [c.row[0], c.row[1], c.row[2], c.row[3], c.row[4], Math.max(0, Math.min(999, Math.round(s * 1000))), c.sem, m.words, m.authors]);
-  return { rows, sem: Boolean(semRes && semRes.matches), error };
+  return { rows, sem: Boolean(semRes && semRes.matches), names, error };
 }

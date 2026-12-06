@@ -228,7 +228,7 @@ async function handleAdmin(request, env, url) {
 
 // KCI 공개 서지·낱말 색인(site/data/kci/)을 정적 자산에서 읽는다. 바뀌지 않는 공개 파일이라 인스턴스 메모리에 잠깐 둔다.
 const kciFiles = new Map();
-const KCI_CACHE = 2;   // 결과 캐시의 판 번호 — 색인(Vectorize)이나 site/data/kci 를 다시 만들면 올린다
+const KCI_CACHE = 3;   // 결과 캐시의 판 번호 — 색인(Vectorize)이나 site/data/kci 를 다시 만들면 올린다
 function kciReader(env, origin) {
   return path => {
     if (!/^(index|lex\/[0-9a-f]{2}|bib\/\d{3})\.json$/.test(path)) return Promise.resolve(null);
@@ -264,7 +264,7 @@ async function handleKci(request, env, ctx, url) {
   const v = await embed(env, q);
   let out;                                               // 색인이 없거나 장애여도 공개 서지의 낱말 일치로는 찾는다
   try { out = await kciSearch({ q, v, index: env.KCI_INDEX || null, readJson: kciReader(env, url.origin) }); }
-  catch (e) { out = { rows: [], sem: false, error: "kci unavailable" }; }
+  catch (e) { out = { rows: [], sem: false, names: [], error: "kci unavailable" }; }
   const res = json(out, 200, { "cache-control": "public, max-age=86400" });
   if (out.sem && !out.error) ctx.waitUntil(caches.default.put(cacheKey, res.clone()));
   return res;
