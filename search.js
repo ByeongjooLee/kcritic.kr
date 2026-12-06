@@ -13,11 +13,19 @@ async function criticismData(){
 }
 // rec: [갈래("e" 현장비평 글 | "t" 박사논문), id] 이면 줄 아래에 「함께 읽을 글·논문」 펼침을 단다(kc-recommend.js, 누를 때만 작은 묶음 하나를 받는다).
 // why: 왜 찾혔는지 한 줄(학술지 논문 칸)
-function card(list,title,meta,url,external=false,rec=null,why=""){
+// tags: 그 글에 태깅된 인물·개념어(현장비평 칸) — [[이름표, 종류(writer|theorist|concept), [[글자, 주소, 질문에 맞았는가]…], 더 있는 수]…]
+function card(list,title,meta,url,external=false,rec=null,why="",tags=null){
  const li=make("li",""),h=make("h3",""),a=make("a",title),p=make("p",meta);p.className="meta";
  if(url){a.href=url;if(external){a.target="_blank";a.rel="noopener noreferrer";}h.append(a);}else h.textContent=title;
  li.append(h,p);
  if(why){const w=make("span",why);w.className="why";li.append(w);}
+ if(tags){const box=make("div","");box.className="tagged";
+  for(const [label,kind,items,more] of tags){if(!items.length)continue;
+   const row=make("p",""),lb=make("span",label);row.className=`tg t-${kind}`;lb.className="lb";row.append(lb);
+   for(const [text,to,hit] of items){const t=make("a",text);t.href=to;if(hit)t.className="hl";row.append(t);}
+   if(more>0)row.append(make("small",`외 ${more}`));
+   box.append(row);}
+  if(box.childElementCount)li.append(box);}
  if(rec&&rec[1]&&globalThis.KcRecommend){
   const d=make("details",""),sum=make("summary","함께 읽을 글·논문"),box=make("div","");d.className="rec";box.className="rec-body";d.append(sum,box);
   d.addEventListener("toggle",()=>{if(!d.open||d.dataset.done)return;d.dataset.done="1";box.textContent="불러오고 있습니다…";
@@ -56,21 +64,34 @@ async function run(event){
   // 이름뿐인 질문에서는 그 이름에 대한 근거만 친다: 낱말로 떨어져 있어야 하고(「이상」≠「형이상학」·「이상수」), 개념어 속 글자 일치는 치지 않는다
   const wordIn=(text,w)=>new RegExp(`(?:^|[^가-힣A-Za-z0-9])${w.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")}(?:의|은|는|이|가|을|를|과|와|에|도|만|론|에게|에서|으로|로)?(?![가-힣A-Za-z0-9])`).test(String(text||""));
   const nameGrounds=(r,e)=>grounds(r).filter(x=>names.some(n=>x.includes(n))&&!x.startsWith("개념어에 ")&&(!x.startsWith("제목에 ")||names.some(n=>wordIn(e.title,n))));
-  if(enc.status==="fulfilled"){const {D,result}=enc.value,E=new Map(D.essays.map(e=>[e.id,e]));
+  // 글마다 태깅한 것을 함께 보인다(2026-12-06 연구자 「비평은 인물이나 개념을 태깅한 것도 보여줘야지」): 다룬 인물·인용 인물·개념어(창비는 해제 키워드).
+  // 질문에 맞은 것을 앞에 두고 진하게. 인물은 인물 화면, 개념어는 개념어 화면으로 잇는다.
+  const flat=s=>String(s||"").replace(/\s/g,"").toLowerCase();
+  const R0=enc.status==="fulfilled"?enc.value.result:null,D0=R0?enc.value.D:null,E=new Map(D0?D0.essays.map(e=>[e.id,e]):[]);
+  const keys=[...new Set([...names,...(R0?[...(R0.persons||[]).map(p=>p.name),...(R0.words||[])]:q.split(/[\s,.?!·]+/))].map(flat).filter(k=>k.length>=2))];
+  const pick=(items,n)=>{const m=items.map(x=>[x[0],x[1],keys.some(k=>flat(x[0]).includes(k))]),s=[...m.filter(x=>x[2]),...m.filter(x=>!x[2])];return [s.slice(0,n),Math.max(0,s.length-n)];};
+  const tagsOf=(e,kw)=>{
+   const ppl=ids=>(ids||[]).map(i=>[D0?.P.get(i)?.name,href.person(i)]).filter(x=>x[0]);
+   const cons=e?(e.concepts||[]):String(kw||"").split("|").map(x=>x.trim()).filter(Boolean);
+   return [["다룬 인물","writer",...pick(ppl(e?.subjects),6)],["인용 인물","theorist",...pick(ppl(e?.theorists),4)],[!e||e.coll==="cb"?"키워드":"개념어","concept",...pick(cons.map(c=>[c,href.concept(c)]),6)]];
+  };
+  if(R0){const D=D0,result=R0;
    for(const r of result.results){const e=E.get(r.id);if(!e)continue;const g=names.length?nameGrounds(r,e):grounds(r);if(names.length&&!g.length)continue;if(a.length>=20)break;
-    a.push([e.title,[e.critic_name||D.P.get(e.critic)?.name,e.year,e.coll_name].filter(Boolean).join(" · "),`/entity.html?t=essay&id=${encodeURIComponent(e.id)}`,false,["e",e.id],g.slice(0,2).join(" · ")]);}}
+    a.push([e.title,[e.critic_name||D.P.get(e.critic)?.name,e.year,e.coll_name].filter(Boolean).join(" · "),`/entity.html?t=essay&id=${encodeURIComponent(e.id)}`,false,["e",e.id],g.slice(0,2).join(" · "),tagsOf(e)]);}}
   // 해제가 있는 창비 글은 두 검색에 다 걸린다 — 같은 글을 두 번 보이지 않는다
   const shown=new Set(a.map(x=>x[4][1]));
   if(cb.status==="fulfilled")for(const r of cb.value){
    if(r[7]&&shown.has(`cb${r[0]}`))continue;
    const hay=[r[3],r[4],r[5],r[6],r[7]].map(x=>Array.isArray(x)?x.join(" "):String(x||"")).join(" "),who=String(r[4]||"").split(/[,·\s]+/);
    if(names.length&&!names.every(w=>who.includes(w)||wordIn(hay,w)))continue;
-   b.push([r[3],[r[4],r[2],`『창작과비평』 ${r[1].replace(/^cb0*/,"")}호`,r[7]?"":"창비 웹진"].filter(Boolean).join(" · "),cbHref(r),!r[7],r[7]?["e",`cb${r[0]}`]:null,names.filter(w=>who.includes(w)).map(w=>`${w} 필자`).join(" · ")]);}
+   // 해제가 있는 글만 태깅돼 있다: 인물·키워드는 글 자료에서, 글 자료에 없는 글(필자 보류 등)은 낱말 검색 색인의 키워드만
+   const ce=r[7]?E.get(`cb${r[0]}`):null;
+   b.push([r[3],[r[4],r[2],`『창작과비평』 ${r[1].replace(/^cb0*/,"")}호`,r[7]?"":"창비 웹진"].filter(Boolean).join(" · "),cbHref(r),!r[7],r[7]?["e",`cb${r[0]}`]:null,names.filter(w=>who.includes(w)).map(w=>`${w} 필자`).join(" · "),r[7]?tagsOf(ce,r[6]):null]);}
   const merged=[];for(let i=0;i<Math.max(a.length,b.length);i++){if(a[i])merged.push(a[i]);if(b[i])merged.push(b[i]);}
   const slow=enc.status==="rejected"||enc.value.result.error;
   const only=names.length?` · ${quoted(names)} 이름이 필자·다룬 인물·제목·본문에서 확인된 글만`:"";
   ui("criticism-status").textContent=merged.length?`${merged.length}편 · 『문학과사회』·전집 ${a.length}편, 『창작과비평』 ${b.length}편${only}${slow?" · 일부 검색 기능 지연":""}`:names.length?`${quoted(names)} 이름이 필자·다룬 인물·제목·본문에서 확인되는 비평 글이 없습니다.`:"관련 비평이 없습니다.";
-  for(const [t,m,u,ext,rec,why] of merged)card(ui("criticism-results"),t,m,u,ext,rec,why);
+  for(const [t,m,u,ext,rec,why,tags] of merged)card(ui("criticism-results"),t,m,u,ext,rec,why,tags);
  })().catch(()=>{if(id===generation)ui("criticism-status").textContent="현장비평 검색을 불러오지 못했습니다. 다시 검색해 주세요.";});
  const research=(async()=>{
   const [data,names]=await Promise.all([getJson("/theses/api/search",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({query:q})}),namesP]);

@@ -234,6 +234,12 @@ test('화면·설정 연결', () => {
   // 이름뿐인 질문: 세 칸이 같은 판정(/api/kci 의 names)을 쓰고, 뜻이 비슷하다는 것만으로는 남기지 않는다
   assert.ok(js.includes('d.names') && js.includes('주제 유사|관련 어휘') && js.includes('data.match==="name"'));
   assert.strictEqual((js.match(/\/api\/kci\?q=/g) || []).length, 1, '/api/kci 는 한 번만 부른다');
+  // 현장비평 줄에는 그 글에 태깅한 인물·개념어를 붙인다 (2026-12-06) — 글 자료의 subjects·theorists·concepts, 인물·개념어 화면으로 잇는다
+  assert.ok(js.includes('e?.subjects') && js.includes('e?.theorists') && js.includes('e.concepts') && js.includes('href.person(') && js.includes('href.concept('));
+  assert.ok(js.includes('다룬 인물') && js.includes('인용 인물') && js.includes('개념어'));
+  assert.ok(T('search.css').includes('.search-columns .tg a.hl'));
+  const E1 = J('site/data/v2/essays.json')[0];
+  for (const k of ['subjects', 'theorists', 'concepts']) assert.ok(Array.isArray(E1[k]), k);
   assert.match(js, /kci\.go\.kr/);
   assert.doesNotMatch(js, /innerHTML/, '검색 결과는 textContent 로만 그린다');
   const wr = T('wrangler.jsonc');
