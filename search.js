@@ -59,12 +59,15 @@ async function run(event){
  ui("criticism-more").href=`/explore.html?p=find&q=${encodeURIComponent(q)}`;
  ui("common-references").hidden=!/김\s*기\s*림|金起林|金基林/.test(q);
  ui("references-results").replaceChildren();ui("references-status").textContent="참고문헌 인용 빈도를 불러오고 있습니다…";
+ ui("trend").hidden=true;ui("trend").replaceChildren();
  for(const type of ["criticism","research","kci"]){ui(`${type}-results`).replaceChildren();ui(`${type}-status`).textContent="찾고 있습니다…";ui(`${type}-next`).hidden=true;}
  // 이름뿐인 질문(2026-12-06, 연구자 보고 「김규동」): 이름의 「뜻」은 글자 생김새라 뜻 검색이 비슷한 이름(김성동·김유동)을 끌어온다.
  // 그래서 세 칸 모두 이름이 실제로 확인된 것만 남긴다. 이름인지는 /api/kci 가 판정한다(저자 이름 + 현장비평 인물 이름 색인) — 못 받으면 현장비평 엔진이 알아본 인물 이름으로.
  const kciP=getJson(`/api/kci?q=${encodeURIComponent(q)}`);
  const namesP=kciP.then(d=>Array.isArray(d&&d.names)?d.names.filter(x=>typeof x==="string"&&x):[],()=>[]);
  const quoted=ws=>ws.map(w=>`「${w}」`).join("·");
+ // 연구 동향 띠(시안, 2026-12-06): 질문이 한 사람의 이름뿐이면 그 인물의 연도별 편수·키워드·함께 다뤄진 인물을 세 칸 위에 보인다(kc-trend.js, 묶음이 없으면 아무것도 안 보인다)
+ namesP.then(ns=>{if(id===generation&&ns.length===1&&globalThis.KcTrend)return KcTrend.render(ns[0],ui("trend"),()=>id!==generation);}).catch(()=>{});
  // 현장비평 = 인코딩한 비평글(뜻 검색 FIND) + 『창작과비평』(표제·키워드·필자·요지 낱말 검색, kc.js cbSearch) 을 한 목록으로 (2026-11-10).
  // 두 방식의 점수는 비교할 수 없으므로 각자의 순위를 번갈아 놓는다. 줄마다 지면을 적는다.
  const field=(async()=>{
