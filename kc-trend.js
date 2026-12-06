@@ -28,6 +28,10 @@ var KcTrend = (() => {
 .kc-trend .tr-upper{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,8fr);gap:14px 30px;align-items:stretch}
 .kc-trend .tr-head{display:flex;flex-direction:column;justify-content:space-between;gap:20px;padding:4px 0 0}
 .kc-trend .tr-eye{font-size:13px;font-weight:600;letter-spacing:.04em;color:var(--accent);margin:0 0 6px;display:flex;align-items:center;gap:8px}
+.kc-trend .tr-eye{flex-wrap:wrap}
+.kc-trend .tr-eye em{font-style:normal;font-weight:400;letter-spacing:0;color:var(--muted);font-size:12.5px}
+.kc-trend .tr-eye a.tr-try{font-weight:500;letter-spacing:0;color:var(--ink);font-size:12.5px;white-space:nowrap}
+.kc-trend .tr-eye a.tr-try:hover{color:var(--accent)}
 .kc-trend .tr-eye span{font-size:11.5px;font-weight:500;letter-spacing:0;color:var(--muted);border:1px solid var(--line-2);border-radius:999px;padding:0 8px}
 .kc-trend h2{font-size:32px;line-height:1.15;letter-spacing:-.8px;margin:0 0 10px}
 .kc-trend .tr-lead{font-size:15.5px;line-height:1.65;color:var(--ink);margin:0;max-width:34em}
@@ -246,12 +250,15 @@ var KcTrend = (() => {
   }
 
   // name 의 묶음이 있으면 box 를 채우고 true. stale() 이 참이면(그사이 다른 질문) 그리지 않는다.
-  async function render(name, box, stale = () => false) {
+  // opts.example: 질문이 없는 첫 화면에 띄우는 예시 — 「예시」라고 밝히고 그 이름으로 찾아보는 링크를 단다.
+  async function render(name, box, stale = () => false, opts = {}) {
     const p = await load(name);
     if (!p || stale()) return false;
     style(); box.classList.add("kc-trend"); box.replaceChildren(); box.hidden = false;
     const [nk, nt, ne] = p.n, head = el("div", "tr-head"), title = el("div"), eye = el("p", "tr-eye", "연구 동향"), stats = el("dl", "tr-stats");
-    eye.append(el("span", "", "시안")); title.append(eye, el("h2", "", name), lead(p));
+    eye.append(el("span", "", "시안"));
+    if (opts.example) { const a = el("a", "tr-try", `「${name}」으로 찾아보기 →`); a.href = q(name); eye.append(el("em", "", "예시 · 사람 이름을 찾으면 그 인물의 연구 동향이 이렇게 함께 보입니다"), a); }
+    title.append(eye, el("h2", "", name), lead(p));
     const stat = (n, label, sub) => { const d = el("div"), dd = el("dd", "", num(n)), dt = el("dt", "", label); dd.append(el("small", "", "편")); if (sub) dt.append(el("small", "", sub)); d.append(dd, dt); stats.append(d); };
     stat(nk, "학술지 논문"); stat(nt, "박사논문", p.tm ? `본문 언급 ${num(p.tm)}편` : ""); stat(ne, "현장비평");
     const upper = el("div", "tr-upper"), tl = el("section", "tr-card");

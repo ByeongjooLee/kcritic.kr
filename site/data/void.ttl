@@ -15,7 +15,7 @@
   dcterms:creator "kcritic.kr 운영자"@ko ;
   dcterms:publisher "kcritic.kr 운영자"@ko ;
   dcterms:modified "2026-11-21"^^xsd:date ;
-  dcat:dataset kcd:essays-collected, kcd:essays-mhs, kcd:essays-changbi, kcd:persons-authority, kcd:concepts, kcd:graph-rdf, kcd:quoted-sentences, kcd:find-index, kcd:theses, kcd:lineage, kcd:academic-network, kcd:school-style, kcd:kci-citations, kcd:kci-search, kcd:recommend-neighbors, kcd:theses-legacy, kcd:criticism-2000s .
+  dcat:dataset kcd:essays-collected, kcd:essays-mhs, kcd:essays-changbi, kcd:persons-authority, kcd:concepts, kcd:graph-rdf, kcd:quoted-sentences, kcd:find-index, kcd:theses, kcd:lineage, kcd:academic-network, kcd:school-style, kcd:kci-citations, kcd:kci-search, kcd:recommend-neighbors, kcd:name-trends, kcd:theses-legacy, kcd:criticism-2000s .
 
 kcd:essays-collected a dcat:Dataset ;
   dcterms:title "비평가 전집·평론집의 글"@ko ;
@@ -185,6 +185,15 @@ kcd:recommend-neighbors a dcat:Dataset ;
   dcat:distribution <https://kcritic.kr/site/data/recommend/e.json> ;
   dcat:distribution <https://kcritic.kr/site/data/recommend/t.json> ;
   dcat:landingPage <https://kcritic.kr/data.html#recommend-neighbors> .
+
+kcd:name-trends a dcat:Dataset ;
+  dcterms:title "인물별 연구 동향 (시안)"@ko ;
+  dcterms:description "통합검색에서 사람 이름을 찾으면 보이는 「연구 동향」 띠의 자료. 인물마다 그 인물을 다룬 학술지 논문·박사논문·현장비평 글의 연도별 편수, 학술지 논문 저자 키워드의 시기별 편수, 함께 다뤄진 인물, 많이 인용된 학술지 논문을 모았다."@ko ;
+  dcterms:modified "2026-12-06"^^xsd:date ;
+  dcterms:source <https://www.kci.go.kr> ;
+  dcterms:rights "저자 키워드와 많이 인용된 논문의 서지(제목·저자·학술지·연도)는 KCI 등 원 제공처의 조건을 따른다. CC BY 4.0 은 이 사이트가 센 편수와 그 묶음에만 적용된다."@ko ;
+  dcat:distribution <https://kcritic.kr/site/data/trend/index.json> ;
+  dcat:landingPage <https://kcritic.kr/data.html#name-trends> .
 
 kcd:theses-legacy a dcat:Dataset ;
   dcterms:title "선행연구 목록(예전 화면)"@ko ;

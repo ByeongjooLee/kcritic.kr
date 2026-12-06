@@ -162,3 +162,5 @@ async function run(event){
 ui("unified-form").addEventListener("submit",run);
 ui("unified-query").value=(new URLSearchParams(location.search).get("q")||"").slice(0,160);
 if(ui("unified-query").value.trim())run();
+// 질문이 없는 첫 화면: 연구 동향 띠의 예시로 「김수영」을 띄워 둔다(2026-12-06 연구자 「예시 대시보드를 김수영으로 해서 띄워두자」). 찾기 시작하면 지운다.
+else if(globalThis.KcTrend)KcTrend.render("김수영",ui("trend"),()=>generation>0,{example:true}).catch(()=>{});

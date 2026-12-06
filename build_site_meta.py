@@ -209,6 +209,12 @@ def counts_for(did):
             add("화면에 이웃이 보이는 글", (sh.get("e") or {}).get("items"))
             add("화면에 이웃이 보이는 박사논문", (sh.get("t") or {}).get("items"))
             add("화면의 인용 확인 표시", ((sh.get("e") or {}).get("cited") or 0) + ((sh.get("t") or {}).get("cited") or 0) or None)
+    elif did == "name-trends":
+        t = load("site/data/trend/index.json")
+        if t:
+            add("인물", t.get("names"))
+            add("학술지 논문", t.get("kci_articles"))
+            add("저자 키워드가 확인된 논문", t.get("kci_with_keywords"))
     elif did == "theses-legacy":
         b = load("site/data/bibliography.json")
         if b is not None:
@@ -239,6 +245,8 @@ def as_of_for(did):
         return (load("site/data/recommend/index.json") or {}).get("as_of")
     if did == "kci-search":
         return (load("site/data/kci/index.json") or {}).get("as_of")
+    if did == "name-trends":
+        return (load("site/data/trend/index.json") or {}).get("as_of")
     if did == "find-index":
         m = load("site/data/find/meta.json")
         b = (m or {}).get("built")

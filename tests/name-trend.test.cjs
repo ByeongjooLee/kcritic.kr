@@ -64,6 +64,9 @@ test('화면: 통합검색이 이름 하나뿐인 질문에서만 띠를 그리�
   const v = [...html.matchAll(/\/(search\.js|kc-trend\.js)\?v=(\w+)/g)].map(m => m[2]);
   assert.ok(v.length === 2 && v[0] === v[1]);
   assert.ok(js.includes('ns.length===1&&globalThis.KcTrend') && js.includes('ui("trend").hidden=true'));
+  // 질문이 없는 첫 화면에는 「김수영」을 예시로 띄운다 — 예시라고 밝히고, 그 묶음이 실제로 있어야 한다
+  assert.ok(js.includes('KcTrend.render("김수영",ui("trend"),()=>generation>0,{example:true})') && tr.includes('예시 · 사람 이름을 찾으면'));
+  assert.ok(shards[load().shard('김수영')]['김수영'].n[0] >= 300);
   assert.ok(tr.includes('/site/data/trend/') && tr.includes('표로 보기') && tr.includes('가르지 못하고'));
   // 띠의 구성: 머리(한 줄 요약·세 갈래 편수) → 연표 → 키워드의 변화 표 · 함께 다뤄진 인물 · 많이 인용된 논문. 요약은 틀에 숫자를 넣은 것이라고 밝힌다
   for (const w of ['tr-lead', 'tr-stats', '연도별 편수', '키워드의 변화', '함께 다뤄진 인물', '많이 인용된 학술지 논문', '정해 둔 틀']) assert.ok(tr.includes(w), w);
