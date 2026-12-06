@@ -12,12 +12,15 @@ var KcTrend = (() => {
   const SERIES = [["k", "학술지 논문", 2000], ["t", "박사논문", 0], ["e", "현장비평", 0]];
   // build_name_trends.py 의 shard() 와 같아야 한다
   const shard = s => { let h = 0; for (let i = 0; i < s.length; i++) h = (Math.imul(h, 31) + s.charCodeAt(i)) >>> 0; return h % NS; };
+  // 자료 주소에 이 스크립트의 판 번호(?v=)를 붙인다 — 자료 파일은 브라우저가 10분 + 일주일(옛 것을 먼저 보임) 동안 다시 쓰므로,
+  // 묶음을 다시 만들어 배포할 때 화면의 판 번호를 올리면 자료도 새로 받는다(2026-12-06: 배포 전 묶음에 성(al)이 없어 「발터 벤야민」이 고쳐지지 않았다)
+  const VER = (() => { try { return new URL(document.currentScript.src).searchParams.get("v") || ""; } catch { return ""; } })();
   const files = new Map();
   // 찾을 때의 열쇠: 한글·숫자·영문만 남기고 붙여 쓴다(「발터 벤야민」 → 발터벤야민). build_name_trends.py 의 key_of() 와 같아야 한다
   const key = s => String(s || "").toLowerCase().replace(/[^0-9a-z가-힣]/g, "");
   const entry = async k => {
     const f = String(shard(k)).padStart(2, "0");
-    if (!files.has(f)) files.set(f, fetch(`/site/data/trend/${f}.json`).then(r => r.ok ? r.json() : {}).catch(() => { files.delete(f); return {}; }));
+    if (!files.has(f)) files.set(f, fetch(`/site/data/trend/${f}.json${VER ? `?v=${VER}` : ""}`).then(r => r.ok ? r.json() : {}).catch(() => { files.delete(f); return {}; }));
     return (await files.get(f))[k] || null;
   };
   // 이름·주제어 → 묶음(없으면 null). {to} 는 다른 묶음을 가리킨다(벤야민 → 발터벤야민). 돌려주는 묶음에는 보일 이름(name)을 붙인다.
