@@ -68,8 +68,8 @@ async function run(event){
  const namesP=kciP.then(d=>Array.isArray(d&&d.names)?d.names.filter(x=>typeof x==="string"&&x):[],()=>[]);
  const quoted=ws=>ws.map(w=>`「${w}」`).join("·");
  // 연구 동향 띠(시안, 2026-12-06): 질문이 한 사람의 이름뿐이면 그 인물의 연도별 편수·키워드·함께 다뤄진 인물을 세 칸 위에 보인다(kc-trend.js, 묶음이 없으면 아무것도 안 보인다)
- // 먼저 질문 그대로 묶음을 찾고(서버 응답을 기다리지 않는다), 없으면 서버가 조사를 떼고 알아본 이름(「김수영의」→ 김수영)으로 한 번 더 찾는다
- if(globalThis.KcTrend)(async()=>{const stale=()=>id!==generation;if(await KcTrend.render(q,ui("trend"),stale))return;const ns=await namesP;if(ns.length===1&&ns[0]!==q)await KcTrend.render(ns[0],ui("trend"),stale);})().catch(()=>{});
+ // 묶음은 인물(띄어 쓴 외국 이름 포함)과 주제어에 있다. 먼저 질문 그대로 찾고(서버 응답을 기다리지 않는다), 없으면 서버가 조사를 떼고 알아본 이름(「김수영의」→ 김수영)으로 한 번 더 찾는다
+ if(globalThis.KcTrend)(async()=>{const stale=()=>id!==generation;if(await KcTrend.render(q,ui("trend"),stale))return;const ns=await namesP,alt=ns.join(" ");if(ns.length&&KcTrend.key(alt)!==KcTrend.key(q))await KcTrend.render(alt,ui("trend"),stale);})().catch(()=>{});
  // 현장비평 = 인코딩한 비평글(뜻 검색 FIND) + 『창작과비평』(표제·키워드·필자·요지 낱말 검색, kc.js cbSearch) 을 한 목록으로 (2026-11-10).
  // 두 방식의 점수는 비교할 수 없으므로 각자의 순위를 번갈아 놓는다. 줄마다 지면을 적는다.
  const field=(async()=>{

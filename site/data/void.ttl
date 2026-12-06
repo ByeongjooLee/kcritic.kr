@@ -187,8 +187,8 @@ kcd:recommend-neighbors a dcat:Dataset ;
   dcat:landingPage <https://kcritic.kr/data.html#recommend-neighbors> .
 
 kcd:name-trends a dcat:Dataset ;
-  dcterms:title "인물별 연구 동향 (시안)"@ko ;
-  dcterms:description "통합검색에서 사람 이름을 찾으면 보이는 「연구 동향」 띠의 자료. 인물마다 그 인물을 다룬 학술지 논문·박사논문·현장비평 글의 연도별 편수, 학술지 논문 저자 키워드의 시기별 편수, 함께 다뤄진 인물, 많이 인용된 학술지 논문을 모았다."@ko ;
+  dcterms:title "인물·주제별 연구 동향 (시안)"@ko ;
+  dcterms:description "통합검색에서 사람 이름이나 주제어를 찾으면 보이는 「연구 동향」 띠의 자료(인물 화면에도 같은 띠가 붙는다). 인물·주제마다 그것을 다룬 학술지 논문·박사논문·현장비평 글의 연도별 편수, 학술지 논문 저자 키워드의 시기별 편수, 함께 다뤄진 인물, 많이 인용된 학술지 논문을 모았다."@ko ;
   dcterms:modified "2026-12-06"^^xsd:date ;
   dcterms:source <https://www.kci.go.kr> ;
   dcterms:rights "저자 키워드와 많이 인용된 논문의 서지(제목·저자·학술지·연도)는 KCI 등 원 제공처의 조건을 따른다. CC BY 4.0 은 이 사이트가 센 편수와 그 묶음에만 적용된다."@ko ;

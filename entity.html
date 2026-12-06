@@ -11,6 +11,7 @@
 <main class="wrap" id="root"></main>
 <script src="kc.js"></script>
 <script src="kc-recommend.js?v=20261205b"></script>
+<script src="kc-trend.js?v=20261206i"></script>
 <script>
 const T = qs.get("t"), ID = qs.get("id");
 // _redirects 의 「/resource/* → 인물」 넘침 규칙이 「/resource/essay/*」보다 먼저 잡혀 글 IRI 가 여기로 온다(2026-11-10 확인) — 글 페이지로 넘긴다
@@ -82,6 +83,7 @@ db().then(D => {
         
         ${lodLinks(p)}
       </div>
+      <section id="trend" aria-label="연구 동향" hidden></section>
       <div class="ent"><div>${kv([[p.wrote, "쓴 글"], [p.discussed, "다뤄진 글"], [p.cited, "인용된 글"]].filter(x => x[0]).concat([[p.from ? `${p.from}–${p.to}` : "–", "등장 연도"]]))}${tabs(defs)}</div>
         <aside class="aside">
           <div class="panel"><h5>기본 정보</h5><dl><dt>식별자</dt><dd class="num">${esc(p.id)}</dd><dt>대표 역할</dt><dd>${TYPE[role].label}</dd><dt>외부 전거</dt><dd>${p.lod.length ? p.lod.map(b => esc(lodName(b))).join(", ") : "연결 없음"}</dd></dl></div>
@@ -91,6 +93,8 @@ db().then(D => {
             <dt>IRI</dt><dd style="word-break:break-all;font-size:12px">${IRI}${esc(p.id)}</dd></dl></div>
         </aside></div>`;
     wireTabs();
+    // 연구 동향 띠(시안): 학술지 논문이나 박사논문에서 다뤄진 인물이면 이름 아래에 끼워 넣는다(통합검색과 같은 묶음, kc-trend.js). 비평 글만 있는 인물은 아래 탭이 이미 보여 주므로 넣지 않는다.
+    globalThis.KcTrend?.render(p.name, document.getElementById("trend"), () => false, { embed: true, need: t => t.n[0] + t.n[1] > 0 }).catch(() => {});
     // 인용 문맥: 다룬·인용한 비평 목록의 글마다 이 인물이 나온 문장을 제목·서지와 개념어 사이에 넣는다(이 화면에서만 따로 읽음)
     if (about.length || cites.length) fetch("site/data/v2/contexts.json").then(r => r.json()).then(C => {
       const by = {};

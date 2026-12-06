@@ -213,6 +213,7 @@ def counts_for(did):
         t = load("site/data/trend/index.json")
         if t:
             add("인물", t.get("names"))
+            add("주제", t.get("topics"))
             add("학술지 논문", t.get("kci_articles"))
             add("저자 키워드가 확인된 논문", t.get("kci_with_keywords"))
     elif did == "theses-legacy":

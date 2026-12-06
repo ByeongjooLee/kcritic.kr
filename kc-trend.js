@@ -13,10 +13,19 @@ var KcTrend = (() => {
   // build_name_trends.py 의 shard() 와 같아야 한다
   const shard = s => { let h = 0; for (let i = 0; i < s.length; i++) h = (Math.imul(h, 31) + s.charCodeAt(i)) >>> 0; return h % NS; };
   const files = new Map();
-  const load = async name => {
-    const f = String(shard(name)).padStart(2, "0");
+  // 찾을 때의 열쇠: 한글·숫자·영문만 남기고 붙여 쓴다(「발터 벤야민」 → 발터벤야민). build_name_trends.py 의 key_of() 와 같아야 한다
+  const key = s => String(s || "").toLowerCase().replace(/[^0-9a-z가-힣]/g, "");
+  const entry = async k => {
+    const f = String(shard(k)).padStart(2, "0");
     if (!files.has(f)) files.set(f, fetch(`/site/data/trend/${f}.json`).then(r => r.ok ? r.json() : {}).catch(() => { files.delete(f); return {}; }));
-    return (await files.get(f))[name] || null;
+    return (await files.get(f))[k] || null;
+  };
+  // 이름·주제어 → 묶음(없으면 null). {to} 는 다른 묶음을 가리킨다(벤야민 → 발터벤야민). 돌려주는 묶음에는 보일 이름(name)을 붙인다.
+  const load = async name => {
+    let k = key(name); if (k.length < 2) return null;
+    let p = await entry(k);
+    if (p && p.to) { k = p.to; p = await entry(k); }
+    return p && p.n ? { ...p, name: p.nm || k } : null;
   };
   const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
   const svg = (tag, attrs, text) => { const e = document.createElementNS("http://www.w3.org/2000/svg", tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (text != null) e.textContent = text; return e; };
@@ -29,11 +38,13 @@ var KcTrend = (() => {
 .kc-trend .tr-head{display:flex;flex-direction:column;justify-content:space-between;gap:20px;padding:4px 0 0}
 .kc-trend .tr-eye{font-size:13px;font-weight:600;letter-spacing:.04em;color:var(--accent);margin:0 0 6px;display:flex;align-items:center;gap:8px}
 .kc-trend .tr-eye{flex-wrap:wrap}
+.kc-trend .tr-eye[hidden]{display:none}
 .kc-trend .tr-eye em{font-style:normal;font-weight:400;letter-spacing:0;color:var(--muted);font-size:12.5px}
 .kc-trend .tr-eye a.tr-try{font-weight:500;letter-spacing:0;color:var(--ink);font-size:12.5px;white-space:nowrap}
 .kc-trend .tr-eye a.tr-try:hover{color:var(--accent)}
 .kc-trend .tr-eye span{font-size:11.5px;font-weight:500;letter-spacing:0;color:var(--muted);border:1px solid var(--line-2);border-radius:999px;padding:0 8px}
 .kc-trend h2{font-size:32px;line-height:1.15;letter-spacing:-.8px;margin:0 0 10px}
+.kc-trend h2.tr-embed{font-size:22px;letter-spacing:-.4px}
 .kc-trend .tr-lead{font-size:15.5px;line-height:1.65;color:var(--ink);margin:0;max-width:34em}
 .kc-trend .tr-lead b{font-weight:700}
 .kc-trend .tr-stats{display:flex;gap:8px;margin:0}
@@ -111,7 +122,7 @@ var KcTrend = (() => {
 
   // 한 줄 요약: 정해 둔 틀에 숫자를 넣는다
   function lead(p) {
-    const out = el("p", "tr-lead"), [nk, nt, ne] = p.n, yk = (p.y && p.y.k) || {};
+    const out = el("p", "tr-lead"), [nk, nt, ne] = p.n, yk = (p.y && p.y.k) || {}, topic = p.t === "c";
     const say = (...parts) => out.append(...parts.map(x => Array.isArray(x) ? el("b", "", x[0]) : x));
     if (nk >= 5) {
       const [py, pc] = Object.entries(yk).sort((a, b) => b[1] - a[1] || b[0] - a[0])[0];
@@ -129,7 +140,7 @@ var KcTrend = (() => {
           else if (down.length) say(` ${PERIODS[last]}에는 `, [names(down)], "의 비중이 줄었습니다.");
         }
       }
-    } else say(`박사논문 ${num(nt)}편과 현장비평 ${num(ne)}편에서 다뤘고, 학술지 논문은 ${num(nk)}편입니다.`);
+    } else say(topic ? `박사논문 ${num(nt)}편과 현장비평 ${num(ne)}편에 붙어 있고, 학술지 논문은 ${num(nk)}편입니다.` : `박사논문 ${num(nt)}편과 현장비평 ${num(ne)}편에서 다뤘고, 학술지 논문은 ${num(nk)}편입니다.`);
     return out;
   }
 
@@ -201,7 +212,7 @@ var KcTrend = (() => {
     const pn = p.pn || [], rows = (p.kw || []).filter(r => Array.isArray(r[2])).map(([k, c, per]) => ({ k, c, per, first: per.findIndex(Boolean) }))
       .slice(0, 8).sort((a, b) => a.first - b.first || b.c - a.c);
     if (!rows.length) return false;
-    const head = el("header"), h = el("h3", "", "키워드의 변화"); h.append(el("small", "", "학술지 논문의 저자 키워드")); head.append(h); card.append(head);
+    const head = el("header"), h = el("h3", "", p.t === "c" ? "함께 붙는 키워드의 변화" : "키워드의 변화"); h.append(el("small", "", "학술지 논문의 저자 키워드")); head.append(h); card.append(head);
     // 색: 시기마다 논문이 넉넉하면(30편 이상) 그 시기 논문 가운데 비율로 — 논문이 많은 시기가 통째로 진해지지 않게. 적으면 비율이 한두 편에 출렁이므로 편수 그대로.
     const byShare = pn.filter(Boolean).every(x => x >= 30);
     const share = (c, i) => pn[i] ? c / pn[i] : 0, tone = (c, i) => byShare ? share(c, i) : c, top = Math.max(...rows.flatMap(r => r.per.map(tone)), 1e-9);
@@ -228,7 +239,7 @@ var KcTrend = (() => {
 
   function people(card, p) {
     if (!p.co || !p.co.length) return false;
-    const head = el("header"), h = el("h3", "", "함께 다뤄진 인물"); h.append(el("small", "", "같은 논문·글에서")); head.append(h); card.append(head);
+    const head = el("header"), h = el("h3", "", p.t === "c" ? "많이 다뤄진 인물" : "함께 다뤄진 인물"); h.append(el("small", "", p.t === "c" ? "이 주제의 논문·글에서" : "같은 논문·글에서")); head.append(h); card.append(head);
     const ul = el("ul", "tr-who"), max = p.co[0][1];
     for (const [who, c] of p.co.slice(0, 7)) {
       const li = el("li"), a = el("a", "", who), wrap = el("div", "track"), bar = el("div", "bar"); a.href = q(who); a.title = `「${who}」 찾기`;
@@ -251,34 +262,38 @@ var KcTrend = (() => {
 
   // name 의 묶음이 있으면 box 를 채우고 true. stale() 이 참이면(그사이 다른 질문) 그리지 않는다.
   // opts.example: 질문이 없는 첫 화면에 띄우는 예시 — 「예시」라고 밝히고 그 이름으로 찾아보는 링크를 단다.
+  // opts.embed: 인물 화면에 끼워 넣을 때 — 큰 이름 대신 「연구 동향」을 제목으로 쓴다. opts.need: 묶음이 있어도 이 조건이 거짓이면 그리지 않는다.
   async function render(name, box, stale = () => false, opts = {}) {
     const p = await load(name);
-    if (!p || stale()) return false;
+    if (!p || stale() || (opts.need && !opts.need(p))) return false;
+    name = p.name; const topic = p.t === "c";
     style(); box.classList.add("kc-trend"); box.replaceChildren(); box.hidden = false;
     const [nk, nt, ne] = p.n, head = el("div", "tr-head"), title = el("div"), eye = el("p", "tr-eye", "연구 동향"), stats = el("dl", "tr-stats");
-    eye.append(el("span", "", "시안"));
-    if (opts.example) { const a = el("a", "tr-try", `「${name}」으로 찾아보기 →`); a.href = q(name); eye.append(el("em", "", "예시 · 사람 이름을 찾으면 그 인물의 연구 동향이 이렇게 함께 보입니다"), a); }
-    title.append(eye, el("h2", "", name), lead(p));
+    if (topic) eye.append(el("span", "", "주제")); eye.append(el("span", "", "시안"));
+    if (opts.example) { const a = el("a", "tr-try", `「${name}」으로 찾아보기 →`); a.href = q(name); eye.append(el("em", "", "예시 · 사람 이름이나 주제어를 찾으면 연구 동향이 이렇게 함께 보입니다"), a); }
+    if (opts.embed) { eye.hidden = true; title.append(eye, el("h2", "tr-embed", "연구 동향"), lead(p)); } else title.append(eye, el("h2", "", name), lead(p));
     const stat = (n, label, sub) => { const d = el("div"), dd = el("dd", "", num(n)), dt = el("dt", "", label); dd.append(el("small", "", "편")); if (sub) dt.append(el("small", "", sub)); d.append(dd, dt); stats.append(d); };
-    stat(nk, "학술지 논문"); stat(nt, "박사논문", p.tm ? `본문 언급 ${num(p.tm)}편` : ""); stat(ne, "현장비평");
+    stat(nk, "학술지 논문"); stat(nt, "박사논문", p.tm ? `본문 언급 ${num(p.tm)}편` : ""); stat(ne, "현장비평", topic ? "개념어로 붙은 글" : "다루거나 인용한 글");
     const upper = el("div", "tr-upper"), tl = el("section", "tr-card");
     head.append(title, stats); upper.append(head, tl); box.append(upper);   // 붙인 뒤에 그린다(연표가 제 너비를 재야 한다)
     if (!timeline(tl, p)) tl.remove();
     const low = el("div", "tr-low");
     for (const fn of [c => keywords(c, p, name), c => people(c, p), c => cited(c, p)]) { const c = el("section", "tr-card"); if (fn(c)) low.append(c); }
-    if (low.childElementCount) {   // 아래 세 칸은 접을 수 있다 — 좁은 화면에서는 접힌 채로 시작하고, 손댄 뒤에는 그 선택을 기억한다
-      const fold = el("details", "tr-fold"), sum = el("summary", "", "키워드 · 함께 다뤄진 인물 · 많이 인용된 논문"); sum.append(el("small", "", "펼치기"));
+    if (low.childElementCount) {   // 아래 세 칸은 접힌 채로 시작한다(검색 결과가 멀리 밀리지 않게) — 접힌 줄에 키워드 몇 개를 맛보기로 보이고, 펼치거나 접은 선택은 기억한다
+      const fold = el("details", "tr-fold"), sum = el("summary", "", "키워드 · 인물 · 많이 인용된 논문"), taste = (p.kw || []).slice(0, 5).map(x => x[0]).join(" · ");
+      sum.append(el("small", "", taste ? `펼치기 — ${taste} …` : "펼치기"));
       let saved = null; try { saved = localStorage.getItem("kc-trend-fold"); } catch {}
-      fold.open = saved ? saved === "open" : !(globalThis.matchMedia && matchMedia("(max-width:760px)").matches);
+      fold.open = saved === "open";
       sum.addEventListener("click", () => { try { localStorage.setItem("kc-trend-fold", fold.open ? "closed" : "open"); } catch {} });
       fold.append(sum, low); box.append(fold);
     }
     const how = el("details", "tr-how"); how.append(el("summary", "", "집계 방법과 한계"));
-    how.append(el("p", "", `제목에 이름이 있거나 저자 키워드가 그 이름인 학술지 논문(KCI, 2000년 이후), 그 인물을 비중 있게 다룬 박사논문, 그 인물을 다룬 비평 글을 센 것입니다.`
+    how.append(el("p", "", (topic ? `저자 키워드가 이 말이거나 제목에 이 말이 낱말로 있는 학술지 논문(KCI 현대문학 논문, 2000년 이후), 공개 태그나 제목에 이 말이 있는 박사논문, 이 말이 개념어로 붙은 비평 글을 센 것입니다.`
+      : `제목에 이름이 있거나 저자 키워드가 그 이름인 학술지 논문(KCI, 2000년 이후), 그 인물을 비중 있게 다룬 박사논문, 그 인물을 다루거나 인용한 비평 글을 센 것입니다. 띄어 쓴 외국 이름은 온이름과, 겹치지 않을 때의 성으로 셉니다.`)
       + (nk ? ` 저자 키워드는 ${num(nk)}편 가운데 ${num(p.kc || 0)}편에서 확인했습니다.` : "")
       + ` 인용 횟수는 수집한 현대문학 논문 안에서 센 값입니다. 같은 이름의 다른 사람은 가르지 못하고, 자동 집계라 빠지거나 잘못 든 글이 있을 수 있습니다. 한 줄 요약은 이 숫자를 정해 둔 틀에 넣은 것입니다.`));
     box.append(how);
     return true;
   }
-  return { render, load, shard };
+  return { render, load, shard, key };
 })();
