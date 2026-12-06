@@ -4,7 +4,10 @@
    한 줄 요약은 정해 둔 틀에 숫자를 넣은 것이다(지어내는 문장이 아니다).
    var 로 둔다(다른 스크립트가 globalThis.KcTrend 로 찾는다 — kc-recommend.js 와 같은 까닭). */
 var KcTrend = (() => {
-  const NS = 64, BAR = "#2a78d6", LAST = 2026;
+  const NS = 64, LAST = 2026;
+  // 색은 사이트 체계(kc.css)를 그대로 쓴다: 흰 바탕·먹색·강조색 하나, 개체 유형별 고정 색.
+  //   연표의 막대 = 먹색, 가장 많은 해만 강조색 · 키워드 = 개념어 색(--t-concept) · 함께 다뤄진 인물 = 작가 색(--t-writer) — 아래 현장비평 칸의 태그 색과 같다
+  const KW = "var(--t-concept)", WHO = "var(--t-writer)";
   const PERIODS = ["2000년대", "2010년대", "2020년대"];          // build_name_trends.py 의 PERIODS 와 같은 순서
   const SERIES = [["k", "학술지 논문", 2000], ["t", "박사논문", 0], ["e", "현장비평", 0]];
   // build_name_trends.py 의 shard() 와 같아야 한다
@@ -20,22 +23,22 @@ var KcTrend = (() => {
   const q = s => `/search.html?q=${encodeURIComponent(s)}`;
   const num = n => Number(n).toLocaleString();
   const CSS = `
-.kc-trend{margin:4px 0 48px;padding:30px 30px 18px;border-radius:22px;background:var(--panel)}
+.kc-trend{margin:8px 0 44px;padding:0 0 26px;border-bottom:1px solid var(--line)}
 .kc-trend[hidden]{display:none}
 .kc-trend .tr-upper{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,8fr);gap:14px 30px;align-items:stretch}
-.kc-trend .tr-head{display:flex;flex-direction:column;justify-content:space-between;gap:20px;padding:4px 0 2px 4px}
-.kc-trend .tr-eye{font-size:12px;font-weight:600;letter-spacing:.08em;color:var(--muted);margin:0 0 6px;display:flex;align-items:center;gap:8px}
-.kc-trend .tr-eye span{font-weight:500;letter-spacing:0;border:1px solid var(--line-2);border-radius:999px;padding:0 8px;background:#fff}
+.kc-trend .tr-head{display:flex;flex-direction:column;justify-content:space-between;gap:20px;padding:4px 0 0}
+.kc-trend .tr-eye{font-size:13px;font-weight:600;letter-spacing:.04em;color:var(--accent);margin:0 0 6px;display:flex;align-items:center;gap:8px}
+.kc-trend .tr-eye span{font-size:11.5px;font-weight:500;letter-spacing:0;color:var(--muted);border:1px solid var(--line-2);border-radius:999px;padding:0 8px}
 .kc-trend h2{font-size:32px;line-height:1.15;letter-spacing:-.8px;margin:0 0 10px}
 .kc-trend .tr-lead{font-size:15.5px;line-height:1.65;color:var(--ink);margin:0;max-width:34em}
 .kc-trend .tr-lead b{font-weight:700}
 .kc-trend .tr-stats{display:flex;gap:8px;margin:0}
-.kc-trend .tr-stats div{background:#fff;border-radius:14px;padding:12px 14px 11px;flex:1;min-width:0}
+.kc-trend .tr-stats div{border:1px solid var(--line);border-radius:var(--r);padding:12px 14px 11px;flex:1;min-width:0}
 .kc-trend .tr-stats dd{margin:0;font-size:28px;line-height:1.1;font-weight:700;letter-spacing:-.6px;font-variant-numeric:tabular-nums}
 .kc-trend .tr-stats dd small{font-size:13px;font-weight:500;letter-spacing:0;color:var(--muted);margin-left:2px}
 .kc-trend .tr-stats dt{font-size:12.5px;color:var(--muted);margin-top:3px}
 .kc-trend .tr-stats dt small{display:block;font-size:11.5px}
-.kc-trend .tr-card{background:#fff;border-radius:16px;padding:18px 22px 16px;min-width:0}
+.kc-trend .tr-card{border:1px solid var(--line);border-radius:var(--r);padding:18px 20px 16px;min-width:0}
 .kc-trend .tr-card>header{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:4px 16px;margin-bottom:10px}
 .kc-trend h3{font-size:14px;font-weight:700;margin:0}
 .kc-trend h3 small{font-size:12px;font-weight:400;color:var(--muted);margin-left:6px}
@@ -63,15 +66,15 @@ var KcTrend = (() => {
 .kc-trend table.tr-kw thead th{font-size:11.5px;font-weight:600;color:var(--ink);text-align:center;padding:0 0 4px;line-height:1.3;white-space:nowrap;letter-spacing:-.3px}
 .kc-trend table.tr-kw thead th small{display:block;font-weight:400;color:var(--muted)}
 .kc-trend table.tr-kw tbody th{text-align:left;font-weight:500;padding:0 8px 0 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.kc-trend table.tr-kw tbody th a:hover{text-decoration:underline}
+.kc-trend table.tr-kw tbody th a:hover{color:${KW}}
 .kc-trend table.tr-kw td{padding:0 2px;text-align:center}
 .kc-trend table.tr-kw td.tot{color:var(--muted);font-variant-numeric:tabular-nums;text-align:right;padding-right:0}
 .kc-trend .tr-cell{display:block;height:24px;line-height:24px;border-radius:6px;font-size:12px;font-weight:600;font-variant-numeric:tabular-nums;color:var(--ink);background:var(--panel)}
 .kc-trend .tr-cell.z{background:none;color:var(--line-2);font-weight:400}
-.kc-trend .tr-cell.l1{background:color-mix(in oklab,${BAR} 14%,white)}
-.kc-trend .tr-cell.l2{background:color-mix(in oklab,${BAR} 34%,white)}
-.kc-trend .tr-cell.l3{background:color-mix(in oklab,${BAR} 60%,white)}
-.kc-trend .tr-cell.l4{background:#1f63b8;color:#fff}
+.kc-trend .tr-cell.l1{background:color-mix(in oklab,${KW} 12%,white)}
+.kc-trend .tr-cell.l2{background:color-mix(in oklab,${KW} 28%,white)}
+.kc-trend .tr-cell.l3{background:color-mix(in oklab,${KW} 52%,white)}
+.kc-trend .tr-cell.l4{background:${KW};color:#fff}
 .kc-trend td:hover .tr-cell:not(.z){outline:2px solid var(--ink);outline-offset:1px}
 .kc-trend .tr-key{display:flex;flex-wrap:wrap;align-items:center;gap:2px 10px;font-size:11.5px;color:var(--muted);margin:10px 0 0}
 .kc-trend .tr-key span{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
@@ -79,25 +82,26 @@ var KcTrend = (() => {
 .kc-trend .tr-more{font-size:12.5px;line-height:1.75;color:var(--muted);margin:10px 0 0}
 .kc-trend .tr-more b{font-weight:600;color:var(--ink);margin-right:6px}
 .kc-trend .tr-more a{color:var(--ink)}
-.kc-trend .tr-more a:hover{text-decoration:underline}
+.kc-trend .tr-more a:hover{color:${KW}}
 .kc-trend ul.tr-who{list-style:none;margin:2px 0 0;padding:0;font-size:13.5px}
 .kc-trend ul.tr-who li{display:grid;grid-template-columns:5.2em minmax(0,1fr) 2.4em;gap:10px;align-items:center;padding:4px 0}
 .kc-trend ul.tr-who a{font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.kc-trend ul.tr-who a:hover{text-decoration:underline}
-.kc-trend ul.tr-who .bar{height:8px;border-radius:0 4px 4px 0;background:${BAR};min-width:3px}
+.kc-trend ul.tr-who a:hover{color:${WHO}}
+.kc-trend ul.tr-who .track{height:8px;background:var(--panel);border-radius:4px;overflow:hidden}
+.kc-trend ul.tr-who .bar{height:100%;border-radius:4px;background:${WHO};min-width:3px}
 .kc-trend ul.tr-who .ct{text-align:right;color:var(--muted);font-size:12.5px;font-variant-numeric:tabular-nums}
 .kc-trend ol.tr-top{list-style:none;margin:0;padding:0;font-size:13.5px;counter-reset:n}
 .kc-trend ol.tr-top li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;padding:8px 0;border-top:1px solid var(--line)}
 .kc-trend ol.tr-top li:first-child{border-top:0;padding-top:2px}
 .kc-trend ol.tr-top a{font-weight:500;line-height:1.5;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-.kc-trend ol.tr-top a:hover{text-decoration:underline}
+.kc-trend ol.tr-top a:hover{color:var(--accent)}
 .kc-trend ol.tr-top small{display:block;color:var(--muted);font-size:12px;margin-top:2px}
 .kc-trend ol.tr-top .ct{text-align:right;font-size:18px;font-weight:700;line-height:1.2;font-variant-numeric:tabular-nums}
 .kc-trend ol.tr-top .ct small{font-size:11px;font-weight:400;margin:0}
 .kc-trend details.tr-how{margin:14px 4px 0}
 .kc-trend details.tr-how p{margin:6px 0 0;line-height:1.7;max-width:70em}
 @media(max-width:1020px){.kc-trend .tr-upper{grid-template-columns:1fr}}
-@media(max-width:760px){.kc-trend{padding:20px 14px 14px;border-radius:16px;margin-left:-4px;margin-right:-4px}.kc-trend h2{font-size:26px}.kc-trend .tr-stats div{padding:10px 12px}.kc-trend .tr-stats dd{font-size:24px}.kc-trend .tr-card{padding:14px 14px 12px}.kc-trend .tr-low{grid-template-columns:1fr}}`;
+@media(max-width:760px){.kc-trend h2{font-size:26px}.kc-trend .tr-stats div{padding:10px 12px}.kc-trend .tr-stats dd{font-size:24px}.kc-trend .tr-card{padding:14px 14px 12px}.kc-trend .tr-low{grid-template-columns:1fr}}`;
   let styled = false;
   const style = () => { if (styled) return; styled = true; const s = el("style"); s.textContent = CSS; document.head.append(s); };
 
@@ -135,7 +139,8 @@ var KcTrend = (() => {
     head.append(el("h3", "", "연도별 편수"), read); read.textContent = idle; card.append(head, holder);
     const lanes = rows.map(([k, label, from], i) => {
       const data = p.y[k], total = Object.values(data).reduce((a, b) => a + b, 0), peak = Object.entries(data).sort((a, b) => b[1] - a[1] || b[0] - a[0])[0];
-      return { k, label, from, data, total, max: peak[1], top: Math.max(5, peak[1]), peak: +peak[0], h: i === 0 ? 84 : 38 };
+      // sole: 가장 많은 해가 하나뿐인가 — 같은 편수의 해가 여럿이면 어느 해도 강조색으로 칠하지 않는다
+      return { k, label, from, data, total, max: peak[1], top: Math.max(5, peak[1]), peak: +peak[0], sole: Object.values(data).filter(c => c === peak[1]).length === 1, h: i === 0 ? 84 : 38 };
     });
     const LBL = 18, GAP = 12, AX = 20, uid = "trh" + Math.random().toString(36).slice(2, 8);
     const readout = y => {
@@ -149,7 +154,7 @@ var KcTrend = (() => {
       const s = svg("svg", { viewBox: `0 0 ${W} ${H}`, height: H, role: "img", "aria-label": lanes.map(l => `${l.label} ${l.total}편, 가장 많은 해 ${l.peak}년 ${l.max}편`).join(" · ") });
       const defs = svg("defs", {}), pat = svg("pattern", { id: uid, width: 6, height: 6, patternUnits: "userSpaceOnUse", patternTransform: "rotate(45)" });
       pat.append(svg("line", { x1: 0, y1: 0, x2: 0, y2: 6, stroke: "var(--line-2)", "stroke-width": 1.5 })); defs.append(pat); s.append(defs);
-      const band = svg("rect", { x: 0, y: 0, width: Math.max(step, 3), height: H - AX, fill: "var(--ink)", opacity: 0, rx: 2 }); s.append(band);
+      const band = svg("rect", { x: 0, y: 0, width: Math.max(step, 3), height: H - AX, fill: "var(--accent)", opacity: 0, rx: 2 }); s.append(band);
       let top = 0;
       for (const l of lanes) {
         const y0 = top + LBL, base = y0 + l.h, lab = svg("text", { x: 0, y: top + 12, class: "ln" }, l.label);
@@ -163,7 +168,7 @@ var KcTrend = (() => {
         const scale = c => Math.max(2, c / l.top * (l.h - 14));
         for (const [yy, c] of Object.entries(l.data)) {
           const h = scale(c), bx = x(+yy) + (step - bw) / 2, r = Math.min(3, bw / 2, h);
-          s.append(svg("path", { d: `M${bx},${base}v${-(h - r)}q0,${-r} ${r},${-r}h${bw - 2 * r}q${r},0 ${r},${r}v${h - r}z`, fill: BAR }));
+          s.append(svg("path", { d: `M${bx},${base}v${-(h - r)}q0,${-r} ${r},${-r}h${bw - 2 * r}q${r},0 ${r},${r}v${h - r}z`, fill: l.sole && +yy === l.peak ? "var(--accent)" : "var(--ink)" }));
         }
         s.append(svg("text", { x: Math.min(W - 10, Math.max(10, x(l.peak) + step / 2)), y: base - scale(l.max) - 4, "text-anchor": "middle", class: "pk" }, l.max));
         top = base + GAP;
@@ -172,7 +177,7 @@ var KcTrend = (() => {
       // 연표 어디든 손을 올리면 그 해의 세 갈래 편수를 한 줄로 읽는다(막대를 정확히 겨누지 않아도 된다)
       const hit = svg("rect", { x: 0, y: 0, width: W, height: H, fill: "transparent" });
       const move = e => { const b = s.getBoundingClientRect(), yy = Math.min(x1, Math.max(x0, x0 + Math.floor((e.clientX - b.left) / b.width * n)));
-        band.setAttribute("x", x(yy)); band.setAttribute("opacity", .07); readout(yy); };
+        band.setAttribute("x", x(yy)); band.setAttribute("opacity", .12); readout(yy); };
       hit.addEventListener("pointermove", move); hit.addEventListener("pointerdown", move);
       hit.addEventListener("pointerleave", () => { band.setAttribute("opacity", 0); read.textContent = idle; });
       s.append(hit); holder.replaceChildren(s);
@@ -208,7 +213,7 @@ var KcTrend = (() => {
     }
     t.append(cg, th, tb); card.append(t);
     const key = el("p", "tr-key"), sw = el("span");
-    sw.append(byShare ? "낮음" : "적음", ...[14, 34, 60].map(m => { const i = el("i"); i.style.background = `color-mix(in oklab,${BAR} ${m}%,white)`; return i; }), (() => { const i = el("i"); i.style.background = "#1f63b8"; return i; })(), byShare ? "높음" : "많음");
+    sw.append(byShare ? "낮음" : "적음", ...[12, 28, 52, 100].map(m => { const i = el("i"); i.style.background = `color-mix(in oklab,${KW} ${m}%,white)`; return i; }), byShare ? "높음" : "많음");
     key.append(sw, el("span", "", byShare ? "색은 그 시기 논문 가운데 비율 · 숫자는 편수" : "색과 숫자 모두 편수"));
     card.append(key);
     const more = (label, items) => { if (!items || !items.length) return; const m = el("p", "tr-more"); m.append(el("b", "", label));
@@ -222,7 +227,7 @@ var KcTrend = (() => {
     const head = el("header"), h = el("h3", "", "함께 다뤄진 인물"); h.append(el("small", "", "같은 논문·글에서")); head.append(h); card.append(head);
     const ul = el("ul", "tr-who"), max = p.co[0][1];
     for (const [who, c] of p.co.slice(0, 7)) {
-      const li = el("li"), a = el("a", "", who), wrap = el("div"), bar = el("div", "bar"); a.href = q(who); a.title = `「${who}」 찾기`;
+      const li = el("li"), a = el("a", "", who), wrap = el("div", "track"), bar = el("div", "bar"); a.href = q(who); a.title = `「${who}」 찾기`;
       bar.style.width = `${Math.max(2, c / max * 100)}%`; wrap.append(bar); li.append(a, wrap, el("span", "ct", c)); ul.append(li);
     }
     card.append(ul); return true;

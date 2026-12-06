@@ -68,5 +68,8 @@ test('화면: 통합검색이 이름 하나뿐인 질문에서만 띠를 그리�
   // 띠의 구성: 머리(한 줄 요약·세 갈래 편수) → 연표 → 키워드의 변화 표 · 함께 다뤄진 인물 · 많이 인용된 논문. 요약은 틀에 숫자를 넣은 것이라고 밝힌다
   for (const w of ['tr-lead', 'tr-stats', '연도별 편수', '키워드의 변화', '함께 다뤄진 인물', '많이 인용된 학술지 논문', '정해 둔 틀']) assert.ok(tr.includes(w), w);
   assert.strictEqual((tr.match(/innerHTML/g) || []).length, 0, '자료의 글자는 textContent 로만 넣는다');
+  // 색은 사이트 체계(kc.css)의 것만 쓴다 — 흰색 말고는 색 값을 직접 적지 않는다
+  assert.deepStrictEqual([...new Set(tr.match(/#[0-9a-fA-F]{3,8}(?![0-9a-fA-F])/g) || [])], ['#fff']);
+  for (const v of ['var(--accent)', 'var(--ink)', 'var(--t-concept)', 'var(--t-writer)']) assert.ok(tr.includes(v), v);
   new vm.Script(tr);
 });
