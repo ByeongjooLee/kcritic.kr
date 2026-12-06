@@ -37,7 +37,7 @@ function card(list,title,meta,url,external=false,rec=null,why="",tags=null){
 const KCI_URL="https://www.kci.go.kr/kciportal/ci/sereArticleSearch/ciSereArtiView.kci?sereArticleSearchBean.artiId=";
 // 더 보기(2026-12-06, 연구자 「검색 갯수를 늘릴 수 있는 기능」): 칸마다 처음 몇 편만 그리고, 단추를 누를 때마다 STEP 편씩 더 그린다.
 // 받아 둔 것(rows)이 모자라고 next 가 있으면 서버에서 더 받는다 — next(st) 는 st.rows 에 덧붙이고, 더 받을 것이 남았으면 st.next 를 다시 건다.
-const STEP=20;
+const STEP=20,KCI_API=2;
 function pager(type,id,draw,say){
  const btn=ui(`${type}-next`),list=ui(`${type}-results`),st={rows:[],shown:0,next:null,total:null};
  // st.total(서버가 알려 준 전체 편수)이 있으면 남은 편수를 그것으로 센다
@@ -63,11 +63,13 @@ async function run(event){
  for(const type of ["criticism","research","kci"]){ui(`${type}-results`).replaceChildren();ui(`${type}-status`).textContent="찾고 있습니다…";ui(`${type}-next`).hidden=true;}
  // 이름뿐인 질문(2026-12-06, 연구자 보고 「김규동」): 이름의 「뜻」은 글자 생김새라 뜻 검색이 비슷한 이름(김성동·김유동)을 끌어온다.
  // 그래서 세 칸 모두 이름이 실제로 확인된 것만 남긴다. 이름인지는 /api/kci 가 판정한다(저자 이름 + 현장비평 인물 이름 색인) — 못 받으면 현장비평 엔진이 알아본 인물 이름으로.
- const kciP=getJson(`/api/kci?q=${encodeURIComponent(q)}`);
+ // KCI_API: 응답 꼴이 바뀌면 올린다 — 브라우저가 예전에 받아 둔 응답(이름 판정이 없던 때의 것)을 다시 쓰지 않게 주소에 넣는다(2026-12-06, 배포 뒤 「김규동」에 연구 동향이 안 뜬 까닭)
+ const kciP=getJson(`/api/kci?v=${KCI_API}&q=${encodeURIComponent(q)}`);
  const namesP=kciP.then(d=>Array.isArray(d&&d.names)?d.names.filter(x=>typeof x==="string"&&x):[],()=>[]);
  const quoted=ws=>ws.map(w=>`「${w}」`).join("·");
  // 연구 동향 띠(시안, 2026-12-06): 질문이 한 사람의 이름뿐이면 그 인물의 연도별 편수·키워드·함께 다뤄진 인물을 세 칸 위에 보인다(kc-trend.js, 묶음이 없으면 아무것도 안 보인다)
- namesP.then(ns=>{if(id===generation&&ns.length===1&&globalThis.KcTrend)return KcTrend.render(ns[0],ui("trend"),()=>id!==generation);}).catch(()=>{});
+ // 먼저 질문 그대로 묶음을 찾고(서버 응답을 기다리지 않는다), 없으면 서버가 조사를 떼고 알아본 이름(「김수영의」→ 김수영)으로 한 번 더 찾는다
+ if(globalThis.KcTrend)(async()=>{const stale=()=>id!==generation;if(await KcTrend.render(q,ui("trend"),stale))return;const ns=await namesP;if(ns.length===1&&ns[0]!==q)await KcTrend.render(ns[0],ui("trend"),stale);})().catch(()=>{});
  // 현장비평 = 인코딩한 비평글(뜻 검색 FIND) + 『창작과비평』(표제·키워드·필자·요지 낱말 검색, kc.js cbSearch) 을 한 목록으로 (2026-11-10).
  // 두 방식의 점수는 비교할 수 없으므로 각자의 순위를 번갈아 놓는다. 줄마다 지면을 적는다.
  const field=(async()=>{
@@ -154,7 +156,7 @@ async function run(event){
   // 처음에는 20편만 받는다. 더 있으면(more) 「더 보기」를 누를 때 100편까지 한 번 더 받아 이미 보인 것을 빼고 잇는다.
   // 뜻이 가까운 후보는 서버 색인이 한 번에 50편까지만 주므로, 그 뒤는 제목·저자 낱말이 맞은 논문이 잇는다.
   pg.rows=(data.rows||[]).slice();
-  if(data.more)pg.next=async st=>{const d=await getJson(`/api/kci?q=${encodeURIComponent(q)}&n=100`);if(id!==generation)return;const have=new Set(st.rows.map(r=>r[0]));for(const r of d.rows||[])if(!have.has(r[0]))st.rows.push(r);};
+  if(data.more)pg.next=async st=>{const d=await getJson(`/api/kci?v=${KCI_API}&q=${encodeURIComponent(q)}&n=100`);if(id!==generation)return;const have=new Set(st.rows.map(r=>r[0]));for(const r of d.rows||[])if(!have.has(r[0]))st.rows.push(r);};
   pg.show(STEP);
  })().catch(()=>{if(id===generation)ui("kci-status").textContent="학술지 논문 검색을 불러오지 못했습니다. 다시 검색해 주세요.";});
  await Promise.allSettled([field,research,references,kci]);

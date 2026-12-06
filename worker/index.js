@@ -266,7 +266,8 @@ async function handleKci(request, env, ctx, url) {
   let out;                                               // 색인이 없거나 장애여도 공개 서지의 낱말 일치로는 찾는다
   try { out = await kciSearch({ q, v, index: env.KCI_INDEX || null, readJson: kciReader(env, url.origin), top }); }
   catch (e) { out = { rows: [], sem: false, names: [], more: false, error: "kci unavailable" }; }
-  const res = json(out, 200, { "cache-control": "public, max-age=86400" });
+  // 브라우저에는 5분만 두게 한다(배포로 응답 꼴이 바뀌어도 옛 응답을 하루씩 다시 쓰지 않게). 서버 쪽 결과 캐시는 하루(s-maxage).
+  const res = json(out, 200, { "cache-control": "public, max-age=300, s-maxage=86400" });
   if (out.sem && !out.error) ctx.waitUntil(caches.default.put(cacheKey, res.clone()));
   return res;
 }

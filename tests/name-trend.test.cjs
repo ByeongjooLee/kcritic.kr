@@ -63,7 +63,7 @@ test('화면: 통합검색이 이름 하나뿐인 질문에서만 띠를 그리�
   assert.ok(html.includes('<section id="trend"') && html.indexOf('id="trend"') < html.indexOf('class="search-columns"'));
   const v = [...html.matchAll(/\/(search\.js|kc-trend\.js)\?v=(\w+)/g)].map(m => m[2]);
   assert.ok(v.length === 2 && v[0] === v[1]);
-  assert.ok(js.includes('ns.length===1&&globalThis.KcTrend') && js.includes('ui("trend").hidden=true'));
+  assert.ok(js.includes('await KcTrend.render(q,ui("trend"),stale)') && js.includes('ns.length===1&&ns[0]!==q') && js.includes('ui("trend").hidden=true'));
   // 질문이 없는 첫 화면에는 「김수영」을 예시로 띄운다 — 예시라고 밝히고, 그 묶음이 실제로 있어야 한다
   assert.ok(js.includes('KcTrend.render("김수영",ui("trend"),()=>generation>0,{example:true})') && tr.includes('예시 · 사람 이름을 찾으면'));
   assert.ok(shards[load().shard('김수영')]['김수영'].n[0] >= 300);
