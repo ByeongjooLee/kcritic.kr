@@ -46,7 +46,7 @@ http.createServer(async (req, res) => {
         const r = await fetch(`${LIVE}/api/find?ns=1&q=${encodeURIComponent(q)}&w=${encodeURIComponent(url.searchParams.get("w") || "")}`, { signal: AbortSignal.timeout(20000) });
         if (r.ok) { const j = await r.json(); out = { v: j.v, body: j.body || {}, error: j.error || null }; }
       } catch {}
-      if (url.pathname === "/api/kci") out = await kciSearch({ q, v: out.v, index, readJson });
+      if (url.pathname === "/api/kci") out = await kciSearch({ q, v: out.v, index, readJson, top: url.searchParams.get("n") === "100" ? 100 : 20 });
       return send(res, 200, JSON.stringify(out));
     }
     if (url.pathname === "/theses/api/search" && req.method === "POST") {

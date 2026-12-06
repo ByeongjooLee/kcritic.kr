@@ -168,6 +168,13 @@ test('순위: 뜻 후보에 낱말 일치를 더하고, 저자 이름처럼 뜻�
   const res2 = await K.kciSearch({ q: '김수영', v: [0], readJson,
     index: { query: async () => ({ matches: [{ id: b[0], score: 0.55, metadata: { t: b[1], a: b[2], j: b[3], y: b[4] } }, { id: a[0], score: 0.5, metadata: { t: a[1], a: a[2], j: a[3], y: a[4] } }] }) } });
   assert.strictEqual(res2.rows[0][0], a[0]);
+  // 더 보기: 처음 20편에는 「더 있다」는 표시가 붙고, top 을 키우면 같은 규칙으로 더 준다(100편까지, 겹치지 않게)
+  assert.strictEqual(res2.rows.length, 20); assert.strictEqual(res2.more, true);
+  const big = await K.kciSearch({ q: '김수영', v: null, index: null, readJson, top: 100 });
+  assert.ok(big.rows.length > 60 && big.rows.length <= 100, String(big.rows.length));
+  assert.strictEqual(new Set(big.rows.map(r => r[0])).size, big.rows.length);
+  assert.ok(big.rows.every(r => r[1].includes('김수영') || (r[5] && r[7].includes('김수영'))), '이름뿐인 질문의 규칙은 그대로다');
+  assert.strictEqual((await K.kciSearch({ q: '김수영', v: null, index: null, readJson, top: 5000 })).rows.length, big.rows.length, '상한은 100편');
   // 색인이 없거나 실패해도 낱말 일치로는 찾는다
   const res3 = await K.kciSearch({ q: author, v: null, index: null, readJson });
   assert.strictEqual(res3.sem, false); assert.ok(res3.rows.length >= 5 && res3.rows.every(r => r[2] === author));
@@ -202,7 +209,7 @@ test('Worker: /api/kci 는 공개 서지와 점수만 돌려주고 /api/find 응
     const r = await get('/api/kci?q=' + encodeURIComponent('김수영 시의 자유'));
     assert.strictEqual(r.status, 200);
     const j = await r.json();
-    assert.deepStrictEqual(Object.keys(j).sort(), ['error', 'names', 'rows', 'sem']);
+    assert.deepStrictEqual(Object.keys(j).sort(), ['error', 'more', 'names', 'rows', 'sem']);
     assert.strictEqual(j.sem, true); assert.deepStrictEqual(j.names, []);
     const mine = j.rows.find(x => x[0] === hit[0]);
     assert.ok(mine && mine[6] === 1 && mine[7].includes('김수영'), '뜻 후보가 서지와 함께 돌아온다');
@@ -210,7 +217,7 @@ test('Worker: /api/kci 는 공개 서지와 점수만 돌려주고 /api/find 응
     assert.ok(!JSON.stringify(j).includes('"v"'), '질문 벡터를 싣지 않는다');
     assert.ok(asked.length && asked.every(p => /^\/site\/data\/kci\/(index|lex\/[0-9a-f]{2}|bib\/\d{3})\.json$/.test(p)), '공개 KCI 파일만 읽는다');
     assert.strictEqual(puts.length, 1);
-    assert.match(puts[0], /^https:\/\/kcritic\.kr\/api\/kci\?c=\d+&q=/, '결과 캐시 열쇠에 판 번호가 있다');
+    assert.match(puts[0], /^https:\/\/kcritic\.kr\/api\/kci\?c=\d+&n=20&q=/, '결과 캐시 열쇠에 판 번호가 있다');
     assert.ok(puts[0].endsWith('&q=' + encodeURIComponent('김수영 시의 자유')));
     assert.strictEqual((await get('/api/kci')).status, 400);
     // 색인 바인딩이 없으면 낱말로만 — 오류가 아니라 sem:false
@@ -233,7 +240,11 @@ test('화면·설정 연결', () => {
   assert.ok(js.includes('KcRecommend.render'));
   // 이름뿐인 질문: 세 칸이 같은 판정(/api/kci 의 names)을 쓰고, 뜻이 비슷하다는 것만으로는 남기지 않는다
   assert.ok(js.includes('d.names') && js.includes('주제 유사|관련 어휘') && js.includes('data.match==="name"'));
-  assert.strictEqual((js.match(/\/api\/kci\?q=/g) || []).length, 1, '/api/kci 는 한 번만 부른다');
+  assert.strictEqual((js.match(/getJson\(`\/api\/kci\?q=\$\{encodeURIComponent\(q\)\}`\)/g) || []).length, 1, '처음에는 /api/kci 를 한 번만 부른다');
+  // 더 보기: 칸마다 단추가 있고, 박사논문은 다음 쪽(offset), 학술지 논문은 n=100 을 누를 때만 받는다
+  for (const t of ['criticism', 'research', 'kci']) assert.ok(html.includes(`id="${t}-next" hidden`), t);
+  assert.ok(js.includes('function pager(') && js.includes('options:{offset}') && js.includes('&n=100') && js.includes('data.more'));
+  assert.ok(T('search.css').includes('.more-btn[hidden]{display:none}'));
   // 현장비평 줄에는 그 글에 태깅한 인물·개념어를 붙인다 (2026-12-06) — 글 자료의 subjects·theorists·concepts, 인물·개념어 화면으로 잇는다
   assert.ok(js.includes('e?.subjects') && js.includes('e?.theorists') && js.includes('e.concepts') && js.includes('href.person(') && js.includes('href.concept('));
   assert.ok(js.includes('다룬 인물') && js.includes('인용 인물') && js.includes('개념어'));

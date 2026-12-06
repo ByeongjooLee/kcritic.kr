@@ -228,7 +228,7 @@ async function handleAdmin(request, env, url) {
 
 // KCI 공개 서지·낱말 색인(site/data/kci/)을 정적 자산에서 읽는다. 바뀌지 않는 공개 파일이라 인스턴스 메모리에 잠깐 둔다.
 const kciFiles = new Map();
-const KCI_CACHE = 3;   // 결과 캐시의 판 번호 — 색인(Vectorize)이나 site/data/kci 를 다시 만들면 올린다
+const KCI_CACHE = 4;   // 결과 캐시의 판 번호 — 색인(Vectorize)이나 site/data/kci 를 다시 만들면 올린다
 function kciReader(env, origin) {
   return path => {
     if (!/^(index|lex\/[0-9a-f]{2}|bib\/\d{3})\.json$/.test(path)) return Promise.resolve(null);
@@ -258,13 +258,14 @@ async function handleKci(request, env, ctx, url) {
   const q = (url.searchParams.get("q") || "").trim();
   if (!q || q.length > MAX_Q) return json({ error: `질문은 1~${MAX_Q}자` }, 400);
   if (limited(request.headers.get("cf-connecting-ip") || "?")) return json({ error: "잠시 후 다시 시도해 주세요" }, 429, { "retry-after": "30" });
-  const cacheKey = new Request(`https://kcritic.kr/api/kci?c=${KCI_CACHE}&q=${encodeURIComponent(q)}`);
+  const top = url.searchParams.get("n") === "100" ? 100 : 20;   // 통합검색의 「더 보기」 — 두 가지만 받는다(캐시가 갈리지 않게)
+  const cacheKey = new Request(`https://kcritic.kr/api/kci?c=${KCI_CACHE}&n=${top}&q=${encodeURIComponent(q)}`);
   const hit = await caches.default.match(cacheKey);
   if (hit) return hit;
   const v = await embed(env, q);
   let out;                                               // 색인이 없거나 장애여도 공개 서지의 낱말 일치로는 찾는다
-  try { out = await kciSearch({ q, v, index: env.KCI_INDEX || null, readJson: kciReader(env, url.origin) }); }
-  catch (e) { out = { rows: [], sem: false, names: [], error: "kci unavailable" }; }
+  try { out = await kciSearch({ q, v, index: env.KCI_INDEX || null, readJson: kciReader(env, url.origin), top }); }
+  catch (e) { out = { rows: [], sem: false, names: [], more: false, error: "kci unavailable" }; }
   const res = json(out, 200, { "cache-control": "public, max-age=86400" });
   if (out.sem && !out.error) ctx.waitUntil(caches.default.put(cacheKey, res.clone()));
   return res;

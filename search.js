@@ -35,13 +35,31 @@ function card(list,title,meta,url,external=false,rec=null,why="",tags=null){
  list.append(li);
 }
 const KCI_URL="https://www.kci.go.kr/kciportal/ci/sereArticleSearch/ciSereArtiView.kci?sereArticleSearchBean.artiId=";
+// 더 보기(2026-12-06, 연구자 「검색 갯수를 늘릴 수 있는 기능」): 칸마다 처음 몇 편만 그리고, 단추를 누를 때마다 STEP 편씩 더 그린다.
+// 받아 둔 것(rows)이 모자라고 next 가 있으면 서버에서 더 받는다 — next(st) 는 st.rows 에 덧붙이고, 더 받을 것이 남았으면 st.next 를 다시 건다.
+const STEP=20;
+function pager(type,id,draw,say){
+ const btn=ui(`${type}-next`),list=ui(`${type}-results`),st={rows:[],shown:0,next:null,total:null};
+ // st.total(서버가 알려 준 전체 편수)이 있으면 남은 편수를 그것으로 센다
+ const paint=()=>{const have=st.rows.length-st.shown,left=st.total!=null?Math.max(have,st.total-st.shown):have;btn.hidden=!(have>0||st.next);btn.disabled=false;
+  btn.textContent=left>0?`더 보기 · 남은 ${left.toLocaleString()}편${st.total==null&&st.next?" 이상":""}`:"더 보기";say(st);};
+ st.show=n=>{for(const r of st.rows.slice(st.shown,st.shown+n))draw(list,r);st.shown=Math.min(st.rows.length,st.shown+n);paint();};
+ btn.onclick=async()=>{
+  if(id!==generation||btn.disabled)return;
+  for(let tries=0;st.rows.length-st.shown<STEP&&st.next&&tries<4;tries++){
+   const f=st.next;st.next=null;btn.disabled=true;btn.textContent="불러오고 있습니다…";
+   try{await f(st);}catch{if(id===generation){st.next=f;btn.disabled=false;btn.textContent="더 불러오지 못했습니다 · 다시 누르기";}return;}
+   if(id!==generation)return;}
+  st.show(STEP);};
+ return st;
+}
 async function run(event){
  event?.preventDefault();const q=ui("unified-query").value.trim();if(!q||q.length>160)return;
  const id=++generation;history.replaceState(null,"",`?q=${encodeURIComponent(q)}`);
  ui("criticism-more").href=`/explore.html?p=find&q=${encodeURIComponent(q)}`;
  ui("common-references").hidden=!/김\s*기\s*림|金起林|金基林/.test(q);
  ui("references-results").replaceChildren();ui("references-status").textContent="참고문헌 인용 빈도를 불러오고 있습니다…";
- for(const type of ["criticism","research","kci"]){ui(`${type}-results`).replaceChildren();ui(`${type}-status`).textContent="찾고 있습니다…";}
+ for(const type of ["criticism","research","kci"]){ui(`${type}-results`).replaceChildren();ui(`${type}-status`).textContent="찾고 있습니다…";ui(`${type}-next`).hidden=true;}
  // 이름뿐인 질문(2026-12-06, 연구자 보고 「김규동」): 이름의 「뜻」은 글자 생김새라 뜻 검색이 비슷한 이름(김성동·김유동)을 끌어온다.
  // 그래서 세 칸 모두 이름이 실제로 확인된 것만 남긴다. 이름인지는 /api/kci 가 판정한다(저자 이름 + 현장비평 인물 이름 색인) — 못 받으면 현장비평 엔진이 알아본 인물 이름으로.
  const kciP=getJson(`/api/kci?q=${encodeURIComponent(q)}`);
@@ -51,8 +69,8 @@ async function run(event){
  // 두 방식의 점수는 비교할 수 없으므로 각자의 순위를 번갈아 놓는다. 줄마다 지면을 적는다.
  const field=(async()=>{
   const [enc,cb,nm]=await Promise.allSettled([
-   criticismData().then(D=>FIND.find(q,D,60,async(query,words)=>getJson(`/api/find?q=${encodeURIComponent(query)}&w=${encodeURIComponent(words.join(","))}`)).then(result=>({D,result}))),
-   getJson("/site/data/v2/cb_search.json").then(rows=>cbSearch(q,rows,10,true)),namesP]);
+   criticismData().then(D=>FIND.find(q,D,200,async(query,words)=>getJson(`/api/find?q=${encodeURIComponent(query)}&w=${encodeURIComponent(words.join(","))}`)).then(result=>({D,result}))),
+   getJson("/site/data/v2/cb_search.json").then(rows=>cbSearch(q,rows,100,true)),namesP]);
   if(id!==generation)return;
   if(enc.status==="rejected"&&cb.status==="rejected")throw enc.reason;
   const a=[],b=[];
@@ -76,7 +94,7 @@ async function run(event){
    return [["다룬 인물","writer",...pick(ppl(e?.subjects),6)],["인용 인물","theorist",...pick(ppl(e?.theorists),4)],[!e||e.coll==="cb"?"키워드":"개념어","concept",...pick(cons.map(c=>[c,href.concept(c)]),6)]];
   };
   if(R0){const D=D0,result=R0;
-   for(const r of result.results){const e=E.get(r.id);if(!e)continue;const g=names.length?nameGrounds(r,e):grounds(r);if(names.length&&!g.length)continue;if(a.length>=20)break;
+   for(const r of result.results){const e=E.get(r.id);if(!e)continue;const g=names.length?nameGrounds(r,e):grounds(r);if(names.length&&!g.length)continue;
     a.push([e.title,[e.critic_name||D.P.get(e.critic)?.name,e.year,e.coll_name].filter(Boolean).join(" · "),`/entity.html?t=essay&id=${encodeURIComponent(e.id)}`,false,["e",e.id],g.slice(0,2).join(" · "),tagsOf(e)]);}}
   // 해제가 있는 창비 글은 두 검색에 다 걸린다 — 같은 글을 두 번 보이지 않는다
   const shown=new Set(a.map(x=>x[4][1]));
@@ -87,27 +105,32 @@ async function run(event){
    // 해제가 있는 글만 태깅돼 있다: 인물·키워드는 글 자료에서, 글 자료에 없는 글(필자 보류 등)은 낱말 검색 색인의 키워드만
    const ce=r[7]?E.get(`cb${r[0]}`):null;
    b.push([r[3],[r[4],r[2],`『창작과비평』 ${r[1].replace(/^cb0*/,"")}호`,r[7]?"":"창비 웹진"].filter(Boolean).join(" · "),cbHref(r),!r[7],r[7]?["e",`cb${r[0]}`]:null,names.filter(w=>who.includes(w)).map(w=>`${w} 필자`).join(" · "),r[7]?tagsOf(ce,r[6]):null]);}
-  const merged=[];for(let i=0;i<Math.max(a.length,b.length);i++){if(a[i])merged.push(a[i]);if(b[i])merged.push(b[i]);}
+  // 첫 화면은 예전 그대로(뜻 검색 20편 + 창비 10편을 번갈아), 나머지는 「더 보기」로 20편씩
+  const weave=(x,y)=>{const o=[];for(let i=0;i<Math.max(x.length,y.length);i++){if(x[i])o.push(x[i]);if(y[i])o.push(y[i]);}return o;};
+  const first=weave(a.slice(0,20),b.slice(0,10)),merged=[...first,...weave(a.slice(20),b.slice(10))];
   const slow=enc.status==="rejected"||enc.value.result.error;
   const only=names.length?` · ${quoted(names)} 이름이 필자·다룬 인물·제목·본문에서 확인된 글만`:"";
-  ui("criticism-status").textContent=merged.length?`${merged.length}편 · 『문학과사회』·전집 ${a.length}편, 『창작과비평』 ${b.length}편${only}${slow?" · 일부 검색 기능 지연":""}`:names.length?`${quoted(names)} 이름이 필자·다룬 인물·제목·본문에서 확인되는 비평 글이 없습니다.`:"관련 비평이 없습니다.";
-  for(const [t,m,u,ext,rec,why,tags] of merged)card(ui("criticism-results"),t,m,u,ext,rec,why,tags);
+  const pg=pager("criticism",id,(list,[t,m,u,ext,rec,why,tags])=>card(list,t,m,u,ext,rec,why,tags),st=>{
+   ui("criticism-status").textContent=merged.length?`${st.shown<merged.length?`${names.length?"":"관련도순 "}${merged.length}편 가운데 ${st.shown}편 표시`:`${merged.length}편`} · 『문학과사회』·전집 ${a.length}편, 『창작과비평』 ${b.length}편${only}${slow?" · 일부 검색 기능 지연":""}`:names.length?`${quoted(names)} 이름이 필자·다룬 인물·제목·본문에서 확인되는 비평 글이 없습니다.`:"관련 비평이 없습니다.";});
+  pg.rows=merged;pg.show(first.length);
  })().catch(()=>{if(id===generation)ui("criticism-status").textContent="현장비평 검색을 불러오지 못했습니다. 다시 검색해 주세요.";});
  const research=(async()=>{
-  const [data,names]=await Promise.all([getJson("/theses/api/search",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({query:q})}),namesP]);
+  // 검색 서버는 30편씩 준다(nextOffset) — 「더 보기」가 모자랄 때 다음 쪽을 받는다
+  const ask=offset=>getJson("/theses/api/search",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(offset?{query:q,options:{offset}}:{query:q})});
+  const [data,names]=await Promise.all([ask(0),namesP]);
   if(id!==generation)return;
-  let rows=data.results||[];
-  if(data.match==="name"){
-   // 검색 서버가 이름뿐인 질문으로 읽었다: 본문에서 그 인물이 확인된 논문(비중순)이거나, 그 이름의 저자·제목 논문이다
-   ui("research-status").textContent=data.total?`${data.total.toLocaleString()}편 · 이름이 본문·제목·저자로 확인된 논문만 · 상위 ${Math.min(20,rows.length)}편`:"그 이름이 확인되는 박사논문이 없습니다.";
-  }else if(names.length){
-   // 서버 색인에 없는 이름: 제목·저자·주요 인물에 이름이 든 논문만 남긴다(이름 글자만 비슷한 논문을 버린다)
-   rows=rows.filter(r=>{const title=String(r.title||"").replace(/\s/g,""),kw=r.keywords||[];return names.every(w=>title.includes(w)||r.author===w||kw.includes(w));});
-   ui("research-status").textContent=rows.length?`${rows.length}편 · ${quoted(names)} 이름이 제목·저자·주요 인물로 확인된 논문만`:`${quoted(names)} 이름이 제목·저자·주요 인물로 확인되는 박사논문이 없습니다.`;
-  }else ui("research-status").textContent=data.total?`${data.total.toLocaleString()}편 후보 · ${data.mode==="semantic"?"관련도순":data.mode==="filtered"?"조건 일치":"낱말 검색 (의미 검색 지연)"} 상위 ${Math.min(20,rows.length)}편`:"일치하는 학술연구가 없습니다.";
-  for(const r of rows.slice(0,20)){let url=null;try{const u=new URL(r.riss_url);if(u.protocol==="https:"&&["riss.kr","www.riss.kr"].includes(u.hostname))url=u.href;}catch{}
+  // match "name": 검색 서버가 이름뿐인 질문으로 읽었다 — 본문에서 그 인물이 확인된 논문(비중순)이거나, 그 이름의 저자·제목 논문이다.
+  // 서버 색인에 없는 이름이면 제목·저자·주요 인물에 이름이 든 논문만 남긴다(이름 글자만 비슷한 논문을 버린다)
+  const byName=data.match==="name",strict=!byName&&names.length>0;
+  const keep=rows=>strict?rows.filter(r=>{const title=String(r.title||"").replace(/\s/g,""),kw=r.keywords||[];return names.every(w=>title.includes(w)||r.author===w||kw.includes(w));}):rows;
+  const pg=pager("research",id,(list,r)=>{let url=null;try{const u=new URL(r.riss_url);if(u.protocol==="https:"&&["riss.kr","www.riss.kr"].includes(u.hostname))url=u.href;}catch{}
    const sid=ResearchPublic.thesisId(r);
-   card(ui("research-results"),r.title,[r.author,r.year,"박사학위논문"].filter(Boolean).join(" · "),sid?ResearchPublic.link("thesis",sid):url,!sid,sid?["t",sid]:null);}
+   card(list,r.title,[r.author,r.year,"박사학위논문"].filter(Boolean).join(" · "),sid?ResearchPublic.link("thesis",sid):url,!sid,sid?["t",sid]:null);},st=>{
+   ui("research-status").textContent=byName?(data.total?`${data.total.toLocaleString()}편 · 이름이 본문·제목·저자로 확인된 논문만 · ${st.shown}편 표시`:"그 이름이 확인되는 박사논문이 없습니다.")
+    :strict?(st.rows.length?`${st.shown}편 표시 · ${quoted(names)} 이름이 제목·저자·주요 인물로 확인된 논문만`:`${quoted(names)} 이름이 제목·저자·주요 인물로 확인되는 박사논문이 없습니다.`)
+    :data.total?`${data.total.toLocaleString()}편 후보 · ${data.mode==="semantic"?"관련도순":data.mode==="filtered"?"조건 일치":"낱말 검색 (의미 검색 지연)"} ${st.shown}편 표시`:"일치하는 학술연구가 없습니다.";});
+  const chain=offset=>Number.isInteger(offset)&&offset>0?async st=>{const d=await ask(offset);if(id!==generation)return;st.rows.push(...keep(d.results||[]));st.next=chain(d.nextOffset);}:null;
+  pg.rows=keep(data.results||[]);pg.next=chain(data.nextOffset);if(!strict&&Number.isInteger(data.total))pg.total=data.total;pg.show(STEP);
  })().catch(()=>{if(id===generation)ui("research-status").textContent="학술연구 검색을 불러오지 못했습니다. 다시 검색해 주세요.";});
  const references=(async()=>{
   if(ui("common-references").hidden)return;
@@ -121,10 +144,15 @@ async function run(event){
  const kci=(async()=>{
   const data=await kciP;
   if(id!==generation)return;
-  const rows=data.rows||[],names=Array.isArray(data.names)?data.names:[];
-  ui("kci-status").textContent=names.length?(rows.length?`상위 ${rows.length}편 · ${quoted(names)} 이름이 제목에 그대로 있거나 저자인 논문만`:`${quoted(names)} 이름이 제목에 있거나 저자인 학술지 논문이 없습니다.`)
-   :rows.length?`상위 ${rows.length}편 · ${data.sem?"관련도순(뜻 + 제목·저자 낱말)":"제목·저자 낱말 일치만 (뜻 검색 지연)"}`:(data.sem?"관련 학술지 논문이 없습니다.":"제목·저자에 질문 낱말이 든 논문이 없습니다. (뜻 검색 지연)");
-  for(const r of rows)card(ui("kci-results"),r[1],[r[2],r[3]?`『${r[3]}』`:"",r[4],"학술지 논문"].filter(Boolean).join(" · "),/^ART\d{6,12}$/.test(r[0])?KCI_URL+r[0]:null,true,null,[r[7]&&r[7].length?`제목에 ${r[7].slice(0,3).join("·")}`:"",r[8]&&r[8].length?`저자 ${r[8].slice(0,2).join("·")}`:""].filter(Boolean).join(" · "));
+  const names=Array.isArray(data.names)?data.names:[];
+  const pg=pager("kci",id,(list,r)=>card(list,r[1],[r[2],r[3]?`『${r[3]}』`:"",r[4],"학술지 논문"].filter(Boolean).join(" · "),/^ART\d{6,12}$/.test(r[0])?KCI_URL+r[0]:null,true,null,[r[7]&&r[7].length?`제목에 ${r[7].slice(0,3).join("·")}`:"",r[8]&&r[8].length?`저자 ${r[8].slice(0,2).join("·")}`:""].filter(Boolean).join(" · ")),st=>{
+   ui("kci-status").textContent=names.length?(st.rows.length?`상위 ${st.shown}편 · ${quoted(names)} 이름이 제목에 그대로 있거나 저자인 논문만`:`${quoted(names)} 이름이 제목에 있거나 저자인 학술지 논문이 없습니다.`)
+    :st.rows.length?`상위 ${st.shown}편 · ${data.sem?"관련도순(뜻 + 제목·저자 낱말)":"제목·저자 낱말 일치만 (뜻 검색 지연)"}`:(data.sem?"관련 학술지 논문이 없습니다.":"제목·저자에 질문 낱말이 든 논문이 없습니다. (뜻 검색 지연)");});
+  // 처음에는 20편만 받는다. 더 있으면(more) 「더 보기」를 누를 때 100편까지 한 번 더 받아 이미 보인 것을 빼고 잇는다.
+  // 뜻이 가까운 후보는 서버 색인이 한 번에 50편까지만 주므로, 그 뒤는 제목·저자 낱말이 맞은 논문이 잇는다.
+  pg.rows=(data.rows||[]).slice();
+  if(data.more)pg.next=async st=>{const d=await getJson(`/api/kci?q=${encodeURIComponent(q)}&n=100`);if(id!==generation)return;const have=new Set(st.rows.map(r=>r[0]));for(const r of d.rows||[])if(!have.has(r[0]))st.rows.push(r);};
+  pg.show(STEP);
  })().catch(()=>{if(id===generation)ui("kci-status").textContent="학술지 논문 검색을 불러오지 못했습니다. 다시 검색해 주세요.";});
  await Promise.allSettled([field,research,references,kci]);
 }

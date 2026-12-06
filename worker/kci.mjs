@@ -17,7 +17,8 @@
 
 export const LEX_SHARDS = 256, BLOCK = 256;
 export const SEM_K = 50;          // Vectorize: 메타데이터를 함께 받을 때의 상한
-export const LEX_ONLY_MAX = 20;   // 낱말로만 찾은 후보를 몇 편까지 더할지
+export const LEX_ONLY_MAX = 20;   // 낱말로만 찾은 후보를 몇 편까지 더할지 (top 이 더 크면 top 편까지)
+export const TOP_MAX = 100;       // 한 번에 돌려주는 줄 수의 상한 (통합검색의 「더 보기」)
 export const LEX_ONLY_MIN = 0.5;  // 낱말로만 찾은 후보는 질문 낱말 무게의 절반 이상이 맞아야 한다
 export const LEX_W = 0.3;         // 낱말 일치 가중치 (recommend/eval_kci_search.mjs 로 고름)
 export const SUBJECT_RATIO = 3;   // 제목 편수 ≥ 이 값 × 저자 편수 → 연구 대상의 이름으로 보고 저자 일치를 버린다
@@ -133,9 +134,12 @@ const withTimeout = (p, ms) => Promise.race([p, new Promise((_, rej) => setTimeo
 
 // q: 질문, v: 질문 벡터(없으면 낱말만), index: Vectorize 바인딩(없으면 낱말만), readJson(path) → site/data/kci/<path> 의 JSON 또는 null
 // → { rows: [[id, 제목, 저자, 학술지, 연도, 점수(0~999), 뜻 후보였는가(1/0), [제목에 맞은 낱말…], [맞은 저자 이름…]]], sem: 뜻 검색을 했는가,
-//     names: 이름뿐인 질문이면 그 이름들, 아니면 [] (통합검색의 다른 칸도 이 판정을 쓴다), error }
+//     names: 이름뿐인 질문이면 그 이름들, 아니면 [] (통합검색의 다른 칸도 이 판정을 쓴다), more: 돌려준 것 말고 후보가 더 있는가, error }
+// top: 돌려줄 줄 수(20~TOP_MAX). 뜻 후보는 색인이 한 번에 SEM_K 편까지만 주므로, top 을 키우면 낱말로 찾은 후보가 그만큼 더 붙는다.
 export async function kciSearch({ q, v, index, readJson, top = 20, lexW = LEX_W, total = 42575 }) {
   let error = null;
+  top = Math.max(1, Math.min(TOP_MAX, Math.floor(top) || 20));
+  const lexMax = Math.max(LEX_ONLY_MAX, top);
   const meta = await readJson("index.json").catch(() => null);
   if (meta && meta.count) total = meta.count; else error = "lexical unavailable";   // 공개 서지 색인을 못 읽었다 — 결과를 캐시하지 않게 알린다
   const terms = termsOf(q);
@@ -161,7 +165,7 @@ export async function kciSearch({ q, v, index, readJson, top = 20, lexW = LEX_W,
   if (sum) {
     const acc = new Map();
     for (const r of resolved) for (const n of new Set([...(r.docs || []), ...(r.adocs || [])])) acc.set(n, (acc.get(n) || 0) + r.w);   // 제목·저자 양쪽에 있어도 한 번만
-    const pick = [...acc].filter(([, w]) => w / sum >= LEX_ONLY_MIN).sort((a, b) => b[1] - a[1] || b[0] - a[0]).slice(0, LEX_ONLY_MAX + SEM_K);
+    const pick = [...acc].filter(([, w]) => w / sum >= LEX_ONLY_MIN).sort((a, b) => b[1] - a[1] || b[0] - a[0]).slice(0, lexMax + SEM_K);
     const blocks = new Map(await Promise.all([...new Set(pick.map(([n]) => Math.floor(n / BLOCK)))].slice(0, 40)
       .map(async b => [b, await readJson(`bib/${String(b).padStart(3, "0")}.json`).catch(() => null)])));
     let added = 0;
@@ -169,7 +173,7 @@ export async function kciSearch({ q, v, index, readJson, top = 20, lexW = LEX_W,
       const row = (blocks.get(Math.floor(n / BLOCK)) || [])[n % BLOCK];
       if (!row || cand.has(row[0])) continue;
       cand.set(row[0], { row, cos: floor, sem: 0, n });
-      if (++added >= LEX_ONLY_MAX) break;
+      if (++added >= lexMax) break;
     }
   }
   let scored = [];
@@ -185,5 +189,5 @@ export async function kciSearch({ q, v, index, readJson, top = 20, lexW = LEX_W,
   scored.sort((a, b) => b.s - a.s || (a.c.row[0] < b.c.row[0] ? 1 : -1));
   const rows = scored.slice(0, top).map(({ c, m, s }) =>
     [c.row[0], c.row[1], c.row[2], c.row[3], c.row[4], Math.max(0, Math.min(999, Math.round(s * 1000))), c.sem, m.words, m.authors]);
-  return { rows, sem: Boolean(semRes && semRes.matches), names, error };
+  return { rows, sem: Boolean(semRes && semRes.matches), names, more: scored.length > rows.length, error };
 }
