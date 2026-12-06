@@ -199,14 +199,9 @@ def main():
                 if slot is not None: per[slot][k] += 1
         if ka: p["kc"] = with_kw
         if cnt:
-            p["kw"] = sorted(([show[k], c] for k, c in lifted(cnt, df, n_kw, len(ka), 14)), key=lambda x: -x[1])
-            seen, kp = set(), []
-            for x, (label, _lo, _hi) in enumerate(PERIODS):
-                rows = sorted(per[x].items(), key=lambda kc: (-kc[1], -cnt[kc[0]], df[kc[0]], kc[0]))
-                rows = [(k, c) for k, c in rows if c >= 2 or cnt[k] >= 2][:6]
-                if pn[x]: kp.append([label, pn[x], [[show[k], c, 0 if (k in seen or not seen) else 1] for k, c in rows]])
-                seen |= set(per[x])
-            p["kp"] = kp
+            # [키워드, 편수, [시기별 편수…]] — 화면이 「키워드의 변화」 표를 그린다
+            p["kw"] = sorted(([show[k], c, [per[x][k] for x in range(len(PERIODS))]] for k, c in lifted(cnt, df, n_kw, len(ka), 14)), key=lambda x: -x[1])
+            p["pn"] = pn
         tc = collections.Counter(c for i in ta for c in set((topics.get(i) or {}).get("concepts", [])) if c not in names and not c.isdigit())
         tc = sorted(lifted(tc, cdf, len(topics), len(ta), 8), key=lambda x: -x[1])
         if tc: p["tc"] = tc
@@ -241,8 +236,8 @@ def main():
         "counted": {"k": "제목에 이름이 낱말로 있거나 저자 키워드가 그 이름인 KCI 현대문학 포함·후보 논문(두 글자 이름은 현대문학으로 판정된 논문만)",
                     "t": f"공개 태그의 주요 인물이거나 제목에 이름이 있거나 본문 비중이 {CENTRAL} 이상인 박사논문", "tm": "본문에 이름이 나오는 박사논문(검색 색인의 인물 용어만)",
                     "e": "그 인물을 다룬 현장비평 글"},
-        "fields": {"n": "[학술지 논문, 박사논문, 현장비평] 편수", "y": "갈래별 연도 → 편수", "kw": "[저자 키워드, 편수] (그 인물의 논문에 특히 많은 순)", "kc": "저자 키워드가 확인된 논문 수",
-                   "kp": "[시기, 그 시기 논문 수, [[저자 키워드, 편수, 그 시기에 처음 나왔는가]…]]", "tc": "[박사논문 공개 태그의 개념어, 편수]", "ec": "[현장비평 개념어, 편수]",
+        "fields": {"n": "[학술지 논문, 박사논문, 현장비평] 편수", "y": "갈래별 연도 → 편수", "kw": "[저자 키워드, 편수, [시기별 편수…]] (그 인물의 논문에 특히 많은 것)", "pn": "시기별 학술지 논문 수(periods 순)", "kc": "저자 키워드가 확인된 논문 수",
+                   "tc": "[박사논문 공개 태그의 개념어, 편수]", "ec": "[현장비평 개념어, 편수]",
                    "co": "[함께 다뤄진 인물, 편수]", "top": "[KCI id, 제목, 저자, 학술지, 연도, 수집 범위 안 피인용 수]"},
         "not_included": "논문별 키워드·초록·본문·벡터는 싣지 않는다. 키워드는 인물별로 합친 편수만 싣는다.",
         "limits": "같은 이름의 다른 사람을 가르지 못한다. 제목에도 키워드에도 이름이 없는 논문은 세지 못한다. 저자 키워드는 수집 기록이 있는 논문에서만 센다. 학술지 논문은 2000년 이후만 있다.",

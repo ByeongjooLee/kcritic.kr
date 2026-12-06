@@ -33,7 +33,11 @@ test('묶음: 정해진 칸만 있고 집계와 공개 서지뿐이다', () => {
     assert.ok(p.n.length === 3 && p.n[0] + p.n[1] + p.n[2] >= 3, name);
     for (const k of Object.keys(p.y)) assert.ok(['k', 't', 'e'].includes(k));
     if (p.y.k) assert.strictEqual(Object.values(p.y.k).reduce((a, b) => a + b, 0), p.n[0], `${name}: 연도별 합 = 편수`);
-    for (const [kw, c] of p.kw || []) { assert.ok(typeof kw === 'string' && kw.length <= 30 && c >= 2 && c <= p.n[0], `${name} ${kw}`); assert.ok(!kw.includes(name)); }
+    for (const [kw, c, per] of p.kw || []) {
+      assert.ok(typeof kw === 'string' && kw.length <= 30 && c >= 2 && c <= p.n[0], `${name} ${kw}`); assert.ok(!kw.includes(name));
+      assert.ok(per.length === head.periods.length && per.reduce((a, b) => a + b, 0) <= c && per.every((n, i) => n <= p.pn[i]), `${name} ${kw}: 시기별 편수`);
+    }
+    if (p.pn) assert.strictEqual(p.pn.reduce((a, b) => a + b, 0), p.n[0], `${name}: 시기별 논문 수의 합 = 학술지 논문 편수`);
     for (const [id, title, authors, journal, year, c] of p.top || []) {   // 이미 공개된 서지 그대로
       assert.ok(pub[id] && pub[id].title === title && pub[id].authors === authors && pub[id].journal === journal && String(pub[id].year) === year && pub[id].cited_by_in_corpus === c, id);
     }
@@ -61,5 +65,8 @@ test('화면: 통합검색이 이름 하나뿐인 질문에서만 띠를 그리�
   assert.ok(v.length === 2 && v[0] === v[1]);
   assert.ok(js.includes('ns.length===1&&globalThis.KcTrend') && js.includes('ui("trend").hidden=true'));
   assert.ok(tr.includes('/site/data/trend/') && tr.includes('표로 보기') && tr.includes('가르지 못하고'));
+  // 띠의 구성: 머리(한 줄 요약·세 갈래 편수) → 연표 → 키워드의 변화 표 · 함께 다뤄진 인물 · 많이 인용된 논문. 요약은 틀에 숫자를 넣은 것이라고 밝힌다
+  for (const w of ['tr-lead', 'tr-stats', '연도별 편수', '키워드의 변화', '함께 다뤄진 인물', '많이 인용된 학술지 논문', '정해 둔 틀']) assert.ok(tr.includes(w), w);
+  assert.strictEqual((tr.match(/innerHTML/g) || []).length, 0, '자료의 글자는 textContent 로만 넣는다');
   new vm.Script(tr);
 });
