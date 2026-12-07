@@ -153,3 +153,31 @@ python -X utf8 recommend/custom/make_judge_sheet.py --summarize <채운 CSV 또�
 ```
 
 판정표에는 초록이 들어 있으므로 결과 폴더는 저장소 밖에 둔다. 집계는 묶음별·순위별(1,000위 안팎)·저자 키워드 겹침별 비율과 이유 분포를 낸다.
+
+## 판정 없이 하는 확인 — `probe_refs.py` · `tag_trial.py`
+
+연구자 판정을 기다리는 동안 할 수 있는 두 가지. 둘 다 판정(「추천할 만한가」)을 대신하지 않는다.
+
+**참고문헌 신호 `probe_refs.py`** — 두 논문이 같은 문헌·같은 저자를 참고문헌에 올렸는지를 조합 점수에 얹어 KCI → KCI 를 다시 잰다(가중치는 val, 성적은 test). AI 를 쓰지 않는다.
+
+- 같은 KCI 논문 / KCI id 없는 문헌(첫 저자 + 제목 글자 일치) / 단행본 / 단행본 저자 / 전거 목록의 이론가를 따로 잰다.
+- 정답이 질의의 참고문헌에 있다는 사실 자체는 점수에 넣지 않는다(질의의 참고문헌과 후보의 참고문헌을 견준다).
+- 참고문헌에서 뽑은 열쇠는 `--cache`(저장소 밖)에 둔다. 읽기 6분, 평가 8분.
+
+```
+python -X utf8 recommend/custom/probe_refs.py --priv … --kci-base … --thesis-docvec … --pairs <pairs.npz 폴더> --model <모델 폴더> --cache <비공개 폴더> --out <결과 폴더>
+```
+
+**태그 달아 보기 `tag_trial.py`** — 판정표의 논문 240편과 견줌 글 200편에 스키마 태그(대상 인물·작품·이론가·개념어·매체·시기·갈래)를 달아, 못 찾는 인용 쌍이 태그로 이어지는 비율을 견줌 쌍과 비교한다.
+
+- 견줌: 못 찾는 정답마다 (가) 순위가 가장 가까운 「인용하지 않은」 글, (나) 10위 안의 「인용하지 않은」 글, 그리고 무작위로 다시 짝지은 쌍.
+- `prepare` 가 태깅 입력(`tag_in_NN.json`, 40편씩)과 지침(`tag_guide.md`)을 만든다. 같은 짝의 글은 다른 묶음에 들어가고, 태깅하는 쪽에는 짝·순위(`tag_key.json`)를 주지 않는다.
+- 태깅 자체는 스크립트 밖에서 한다(이번에는 AI 보조 작업이 묶음마다 `tag_out_NN.json` 을 썼다). `collect` 가 틀과 이름(입력에 글자 그대로 있는가)을 검사하고, `analyze` 가 표를 낸다(`--canon` 개념어 통일 표, `--refs` 는 `probe_refs.py` 의 열쇠 파일 — 저자 키워드·참고문헌과 견준다).
+
+```
+python -X utf8 recommend/custom/tag_trial.py prepare --priv … --kci-base … --thesis-docvec … --model <모델 폴더> --sheet <판정표 폴더> --work <작업 폴더>
+python -X utf8 recommend/custom/tag_trial.py collect --work <작업 폴더>
+python -X utf8 recommend/custom/tag_trial.py analyze --work <작업 폴더> --canon <통일 표> --refs <ref_keys.json.gz> --out <결과 폴더>
+```
+
+작업 폴더에는 초록과 태그가 들어가므로 저장소 밖에 둔다. 태그·짝 파일은 판정표의 답과 이어지니 판정이 끝날 때까지 연구자에게 내용을 말하지 않는다.
