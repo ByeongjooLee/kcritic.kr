@@ -79,9 +79,9 @@ python -X utf8 recommend/custom/eval_regress.py  --model <이름>.npz --bge-tool
 
 ```
 python -X utf8 recommend/custom/finetune_kci.py --priv … --kci-base … --thesis-docvec … --pairs <pairs.npz 폴더> --model <bge-m3 PyTorch 폴더> --tokenizer <tokenizer.json> --out <비공개 폴더> --name ft1 --eval-every 170
-python -X utf8 recommend/custom/embed_ft.py     --model <비공개 폴더>/ft1 --tokenizer <tokenizer.json> --priv … --kci-base … --thesis-docvec … --find-proto <글 찾기 엔진 폴더>
-python -X utf8 recommend/custom/embed_ft.py     --model <bge-m3 PyTorch 폴더> --tokenizer … --priv … --kci-base … --thesis-docvec … --find-proto … --only queries --out <비공개 폴더>/bge_queries
-python -X utf8 recommend/custom/eval_ft.py      --priv … --kci-base … --thesis-docvec … --pairs <pairs.npz 폴더> --models ft1=<비공개 폴더>/ft1 --find-proto … --bge-queries <비공개 폴더>/bge_queries/find_queries.npz --out <결과 폴더>
+python -X utf8 recommend/custom/embed_ft.py --model <비공개 폴더>/ft1 --tokenizer <tokenizer.json> --priv … --kci-base … --thesis-docvec … --find-proto <글 찾기 엔진 폴더>
+python -X utf8 recommend/custom/embed_ft.py --model <bge-m3 PyTorch 폴더> --tokenizer … --priv … --kci-base … --thesis-docvec … --find-proto … --only queries --out <비공개 폴더>/bge_queries
+python -X utf8 recommend/custom/eval_ft.py  --priv … --kci-base … --thesis-docvec … --pairs <pairs.npz 폴더> --models ft1=<비공개 폴더>/ft1 --find-proto … --bge-queries <비공개 폴더>/bge_queries/find_queries.npz --out <결과 폴더>
 ```
 
 준비물과 주의
@@ -94,3 +94,46 @@ python -X utf8 recommend/custom/eval_ft.py      --priv … --kci-base … --thes
 - 이 모델도 인용으로 배운 것이라 학풍 분석에는 쓰지 않는다.
 
 결과와 해석은 결과 폴더의 2단계 보고서를 볼 것.
+
+---
+
+## 2단계 본 실험 — 세 갈래의 쌍을 섞어 다시 학습하고, 전부 다시 임베딩해 아홉 방향을 잰다 (2026-12-07)
+
+판별 실험은 KCI 논문만 봤다. 본 실험은 ① 박사논문·현장비평이 낀 쌍과 약한 신호·어려운 부정 예를 더해 이어 학습하고
+② 박사논문 본문 조각(96만 개)·KCI·현장비평 글을 모델마다 다시 임베딩해 ③ 시안의 아홉 방향(+ KCI → 박사논문)을 같은 질의로 잰다.
+
+| 단계 | 스크립트 | 하는 일 | 파이썬 |
+|---|---|---|---|
+| 1 | `build_truth_kt.py` | KCI 참고문헌의 학위논문 항목을 보유 박사논문과 「저자 + 제목」 글자 일치로 잇는다(`truth_kt.json`). 새 학습 신호이자 새 평가 방향 | 시스템 파이썬 |
+| 2 | `build_pairs2.py` | 그 가운데 엄격한 나눔을 지키는 쌍만 `pairs2.npz`(`cite_kt`) | 시스템 파이썬 |
+| 3 | `finetune_mix.py` | 과제를 섞어 미세조정. 걸음마다 과제 하나(인용 쌍 `cite_*`, 조합 점수 이웃 `distill_*`)로 묶음을 만든다. 박사논문은 평가 때와 같은 꼴(제목·태그 ⊕ 조각 평균)로 만들고 조각은 논문마다 몇 개씩 무작위로. `--init` 으로 앞 모델에서 이어 학습 | torch·transformers (GPU, 510걸음 약 1시간) |
+| 4 | `embed_thesis.py` | 박사논문을 그 모델로 다시 임베딩(조각 → 논문 평균). `--sample 96` 은 모델을 고를 때 쓰는 빠른 판(9분), 전체는 약 50분. `--check` 로 원래 bge-m3 가 색인의 문서 벡터를 그대로 내는지 먼저 본다 | 같음 |
+| 5 | `eval_full.py` | 성적표. `--split val` 로 모델을 고르고, 고른 모델만 `--split test` 로 한 번 잰다. 정답을 「인물이 겹치는가」「학습 쌍에 나온 글인가」로 나눈 표, 글 찾기 46문항 포함 | 시스템 파이썬 |
+| 6 | `sample_full.py` | 같은 글·논문의 추천을 bge 와 고른 모델로 나란히 놓은 표본 표(공개 서지만) | 시스템 파이썬 |
+
+```
+python -X utf8 recommend/custom/build_truth_kt.py --kci-refs <참고문헌_API 폴더> --out <비공개 폴더>
+python -X utf8 recommend/custom/build_pairs2.py   --priv … --kci-base … --thesis-docvec … --pairs <pairs.npz 폴더> --truth-kt <truth_kt.json> --out <비공개 폴더>
+python -X utf8 recommend/custom/finetune_mix.py   --priv … --kci-base … --thesis-docvec … --index <비공개 색인 폴더> --pairs <pairs.npz 폴더> --pairs2 <pairs2.npz> --model <bge-m3 PyTorch 폴더> --init <비공개 폴더>/ft1 --tokenizer <tokenizer.json> --out <비공개 폴더> --name ft2 --lr 5e-6 --tasks "cite_kk:200,cite_kt:50,cite_tk:40,cite_tt:8,cite_ke:6,cite_te:6,distill_ke:40,distill_kt:40,distill_ek:30,distill_et:30,distill_ee:20,distill_te:15,distill_tk:15,distill_tt:10"
+python -X utf8 recommend/custom/embed_thesis.py   --model <비공개 폴더>/ft2 --tokenizer … --priv … --index <비공개 색인 폴더> --sample 96
+python -X utf8 recommend/custom/eval_full.py  --priv … --kci-base … --thesis-docvec … --pairs <pairs.npz 폴더> --pairs2 <pairs2.npz> --truth-kt <truth_kt.json> --models "ft1=<폴더>:thesis_body_s96.f16.npy,ft2=<폴더>:thesis_body_s96.f16.npy" --bge-body <bge 로 만든 같은 표본 벡터> --split val --out <결과 폴더> --name val
+python -X utf8 recommend/custom/eval_full.py      … --models "ft1=<폴더>" --split test --find-proto … --bge-queries … --out <결과 폴더> --name test
+```
+
+돌린 것(모두 ft1 에서 이어, 학습률 5e-6, 510걸음 안팎)
+
+- `ft2` 인용 쌍 여섯 과제 + 약한 신호 여덟 과제 · `ft2b` 인용 쌍만 · `ft3` ft2 설정 + 어려운 부정 예(`--hard-neg 1`).
+
+주의
+
+- 모델 고르기는 val 로만 한다. test 는 고른 모델에 한 번만 쓴다.
+- KCI·박사논문 방향을 뺀 val 질의는 41~222건뿐이라 2~5점 차이는 우연과 구별되지 않는다.
+- 표본(조각 96개) 평균은 전체 평균과 코사인 0.997 이고 val 성적이 같다(bge 로 확인). 최종 성적표는 전체 평균으로 낸다.
+- 박사논문 조각 벡터는 남기지 않는다(논문 평균만). 모든 출력은 저장소 밖.
+
+## 태깅 시범에 앞선 확인 — `probe_keywords.py`
+
+KCI 논문에 저자가 직접 단 키워드를 「공짜 태그」로 조합 점수에 얹어 KCI → KCI 를 다시 잰다(가중치는 val, 성적은 test).
+스키마 태깅(대상 작가·이론가·개념어)을 하기 전에 태그가 추천을 얼마나 올릴 수 있는지의 아래쪽 한계를 보는 것이다.
+
+결과와 해석은 결과 폴더의 본 실험 보고서와 태깅 시범 설계안을 볼 것.
