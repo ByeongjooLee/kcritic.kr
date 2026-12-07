@@ -31,7 +31,7 @@ def main():
     ap.add_argument("--pairs", required=True); ap.add_argument("--pairs2"); ap.add_argument("--truth-kt")
     ap.add_argument("--models", required=True); ap.add_argument("--bge-body")
     ap.add_argument("--find-proto"); ap.add_argument("--bge-queries")
-    ap.add_argument("--split", default="test", choices=("val", "test"))
+    ap.add_argument("--split", default="test", choices=("val", "test")); ap.add_argument("--keep-kci", help="남길 KCI 논문 표(bool npy)")
     ap.add_argument("--out", required=True); ap.add_argument("--name", default="results_full")
     a = ap.parse_args(); t0 = time.time()
     D = C.load(a.priv, a.kci_base, a.thesis_docvec)
@@ -71,7 +71,14 @@ def main():
                   year_mask(D.k_year, D.t_year, extra=lambda idx: np.broadcast_to(notc[None, :], (len(idx), n["t"]))), "tk")
         d.test = qs[mask["k"][qs] == 2]; d.dev = qs[mask["k"][qs] == 1]
         todo.append(d)
-    R = {"_models": models, "_weights": B.W, "_split": a.split, "_bge_body": bool(a.bge_body)}
+    if a.keep_kci:                                # KCI 논문을 걸러 잰다(screen_modern.py 의 modern_mask.npy): 질의·후보·정답 모두
+        keepk = np.load(a.keep_kci)
+        for d in todo:
+            if d.dst == "k":
+                d.rel = {q: r[keepk[r]] for q, r in d.rel.items()}; d.mask = (lambda f: lambda idx: f(idx) | ~keepk[None, :])(d.mask)
+            if d.src == "k":
+                d.test = np.array([q for q in d.test if keepk[q]], dtype=np.int64); d.dev = np.array([q for q in d.dev if keepk[q]], dtype=np.int64)
+    R = {"_models": models, "_weights": B.W, "_split": a.split, "_bge_body": bool(a.bge_body), "_keep_kci": bool(a.keep_kci)}
     for d in todo:
         w = B.W[d.group]; s, t = d.src, d.dst
         vq = list(B.val_queries(d, mask)) if d.key != "kt" else list(d.dev)

@@ -191,3 +191,21 @@ python -X utf8 recommend/custom/tag_trial.py analyze --work <작업 폴더> --ca
 ```
 
 `skip` 의 쌍은 화면에서 숨기고(끄면 보임) 집계에서 뺀다. KCI 묶음에 현대문학이 아닌 논문이 섞여 있어 생긴 기능이다.
+
+## KCI 묶음 거르기 — `screen_modern.py`
+
+KCI 「현대문학 포함·후보」 42,575편에는 고전문학·한문학·어학·교육·외국문학 논문이 절반 가까이 섞여 있다(선별 때 초록의 흔한 낱말이 온톨로지 낱말로 걸림). 추천 평가를 한국 근현대문학 논문만으로 다시 재기 위한 판별기다.
+
+1. `sample` — 무작위 3,000편(`--n`)의 학술지·제목·저자 키워드를 500편씩 표지 달 묶음(`label_in_NN.json`)으로 쓴다. 지침은 `label_guide.md`(여섯 갈래: 현대·고전·어학·교육일반·외국·기타, 기준은 연구 대상).
+2. 표지는 스크립트 밖에서 단다 — `{"<code>": "<갈래>"}` 를 `label_out_NN.json` 으로.
+3. `fit` — 표지의 5분의 1을 떼어 정확도를 재고, 전체에 갈래를 매겨 `modern_mask.npy`(「현대」만 True)·`class.npy`·`screen_modern.json` 을 쓴다.
+
+```
+python -X utf8 recommend/custom/screen_modern.py sample --priv … --kci-base … --thesis-docvec … --work <작업 폴더>
+python -X utf8 recommend/custom/screen_modern.py fit --priv … --kci-base … --thesis-docvec … --work <작업 폴더> --out <비공개 폴더>
+python -X utf8 recommend/custom/probe_refs.py … --keep <modern_mask.npy> --name probe_refs_modern
+python -X utf8 recommend/custom/eval_full.py … --keep-kci <modern_mask.npy> --name test_ft1_modern
+```
+
+`--keep` · `--keep-kci` 는 KCI 논문을 질의·후보·정답 모두에서 거른다. 평균 빼기와 낱말 점수의 무게는 묶음 전체에서 계산한 것을 그대로 쓴다.
+판별 결과는 저장소에 넣지 않는다. 선별 규칙 자체는 이 저장소 밖(KCI 수집 폴더)에 있다.

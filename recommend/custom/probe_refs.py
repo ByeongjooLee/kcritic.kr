@@ -104,7 +104,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--priv", required=True); ap.add_argument("--kci-base", required=True); ap.add_argument("--thesis-docvec", required=True)
     ap.add_argument("--pairs", required=True); ap.add_argument("--model", required=True); ap.add_argument("--cache", required=True)
-    ap.add_argument("--out", required=True); ap.add_argument("--name", default="probe_refs")
+    ap.add_argument("--out", required=True); ap.add_argument("--name", default="probe_refs"); ap.add_argument("--keep", help="남길 논문 표(bool npy, KCI 순서) — screen_modern.py 의 modern_mask.npy")
     a = ap.parse_args(); t0 = time.time()
     D = C.load(a.priv, a.kci_base, a.thesis_docvec); nk = len(D.k_ids)
     TM = C.term_matrix(D); LF = C.lexical(D, full=True)
@@ -131,33 +131,40 @@ def main():
     comp = {"m": dense(V, V), "lex": sparse(LF["k"], LF["k"]), "term": sparse(TM["k"], TM["k"]), "kw": sparse(KW, KW)}
     names = {"k": "KCI 연결 문헌 공유", "u": "연결 없는 문헌 공유", "b": "단행본 공유", "a": "단행본 저자 공유", "t": "전거 이론가 공유", "ku": "문헌 공유(전부)"}
     for f in names: comp["ref" + f] = sparse(M[f], M[f])
-    vq = list(B.val_queries(d, mask)); qs = list(d.test); assert (mask["k"][d.test] == 2).all()
+    assert (mask["k"][d.test] == 2).all()
+    keep = np.load(a.keep) if a.keep else np.ones(nk, bool)          # --keep: 이 논문들만 질의·후보·정답으로 쓴다(현대문학 판별 결과 등)
+    mask_fn = (lambda idx: d.mask(idx) | ~keep[None, :]) if a.keep else d.mask
+    rel = {q: r[keep[r]] for q, r in d.rel.items()}
+    vq = [q for q in B.val_queries(d, mask) if keep[q] and len(rel[q])]; qs = [q for q in d.test if keep[q] and len(rel[q])]
+    stats["남긴 논문(--keep)"] = int(keep.sum()); stats["질의(val · test)"] = [len(vq), len(qs)]
+    print(json.dumps({"남긴 논문": int(keep.sum()), "val 질의": len(vq), "test 질의": len(qs)}, ensure_ascii=False), flush=True)
+    comp["bge"] = dense(C.center(D.K["abs"]), C.center(D.K["abs"]))
     base = {"m": 1.0, "lex": w[0], "term": w[1]}
-    bk, _ = tune(vq, comp, base, ["kw"], {"kw": PK.GRID}, d.rel, d.mask)
-    combos = {"맞춤 모델 조합": base, "+ 저자 키워드": bk}; picked = {"저자 키워드": bk["kw"]}
+    bk, _ = tune(vq, comp, base, ["kw"], {"kw": PK.GRID}, rel, mask_fn)
+    combos = {"bge 만": {"bge": 1.0}, "bge 조합": {"bge": 1.0, "lex": w[0], "term": w[1]}, "맞춤 모델 만": {"m": 1.0}, "맞춤 모델 조합": base, "+ 저자 키워드": bk}; picked = {"저자 키워드": bk["kw"]}
     for f, lab in names.items():
-        best, _ = tune(vq, comp, base, ["ref" + f], {"ref" + f: GRID}, d.rel, d.mask)
+        best, _ = tune(vq, comp, base, ["ref" + f], {"ref" + f: GRID}, rel, mask_fn)
         combos["+ " + lab] = best; picked[lab] = best["ref" + f]
-    best, _ = tune(vq, comp, bk, ["refku", "refa"], {"refku": GRID, "refa": GRID}, d.rel, d.mask)
+    best, _ = tune(vq, comp, bk, ["refku", "refa"], {"refku": GRID, "refa": GRID}, rel, mask_fn)
     combos["+ 저자 키워드 + 문헌 공유 + 단행본 저자"] = best; picked["셋 함께"] = {k: best[k] for k in ("kw", "refku", "refa")}
-    best, _ = tune(vq, comp, bk, ["refu", "refa"], {"refu": GRID, "refa": GRID}, d.rel, d.mask)
+    best, _ = tune(vq, comp, bk, ["refu", "refa"], {"refu": GRID, "refa": GRID}, rel, mask_fn)
     combos["+ 저자 키워드 + 연결 없는 문헌 + 단행본 저자(KCI 연결 빼고)"] = best; picked["KCI 연결 빼고"] = {k: best[k] for k in ("kw", "refu", "refa")}
     print("val 에서 고른 가중치:", json.dumps(picked, ensure_ascii=False), flush=True)
     R = {"_stats": stats, "_picked": picked, "_test_queries": len(qs), "_참고문헌 있는 test 질의": int(has[qs].sum())}
-    R["전체"] = evaluate(qs, comp, combos, d.rel, d.mask); show("KCI → KCI — test", R["전체"])
+    R["전체"] = evaluate(qs, comp, combos, rel, mask_fn); show("KCI → KCI — test", R["전체"])
     rel_sh, rel_no, rel_no_has = {}, {}, {}
     for q in qs:
-        r = d.rel[q]; ov = np.asarray((TPk[q] @ TPk[r].T).todense()).ravel() > 0
+        r = rel[q]; ov = np.asarray((TPk[q] @ TPk[r].T).todense()).ravel() > 0
         rel_sh[q] = r[ov]; rel_no[q] = r[~ov]; rel_no_has[q] = r[~ov & has[r]]
-    R["인물 겹침"] = evaluate(qs, comp, combos, rel_sh, d.mask); show("인물이 겹치는 정답", R["인물 겹침"])
-    R["인물 안 겹침"] = evaluate(qs, comp, combos, rel_no, d.mask); show("인물이 겹치지 않는 정답", R["인물 안 겹침"])
-    R["인물 안 겹침 · 정답에 참고문헌 있음"] = evaluate(qs, comp, combos, rel_no_has, d.mask); show("인물이 겹치지 않고 참고문헌 파일이 있는 정답", R["인물 안 겹침 · 정답에 참고문헌 있음"])
+    R["인물 겹침"] = evaluate(qs, comp, combos, rel_sh, mask_fn); show("인물이 겹치는 정답", R["인물 겹침"])
+    R["인물 안 겹침"] = evaluate(qs, comp, combos, rel_no, mask_fn); show("인물이 겹치지 않는 정답", R["인물 안 겹침"])
+    R["인물 안 겹침 · 정답에 참고문헌 있음"] = evaluate(qs, comp, combos, rel_no_has, mask_fn); show("인물이 겹치지 않고 참고문헌 파일이 있는 정답", R["인물 안 겹침 · 정답에 참고문헌 있음"])
     R["_정답 수"] = {"인물 겹침": int(sum(len(v) for v in rel_sh.values())), "인물 안 겹침": int(sum(len(v) for v in rel_no.values())),
                   "인물 안 겹침 · 정답에 참고문헌 있음": int(sum(len(v) for v in rel_no_has.values()))}
     # 못 찾는 정답(인물 안 겹침, 기준 조합 100위 밖)이 참고문헌으로 이어지는 비율 — 판정표 모집단과 같은 정의
     link = collections.Counter(); n = 0
     for lo in range(0, len(qs), 256):
-        qi = np.asarray(qs[lo:lo + 256]); S = sum(comp[k](qi) * v for k, v in base.items()); S[d.mask(qi)] = -np.inf
+        qi = np.asarray(qs[lo:lo + 256]); S = sum(comp[k](qi) * v for k, v in base.items()); S[mask_fn(qi)] = -np.inf
         for r, q in enumerate(qi):
             for x in rel_no[q]:
                 if (S[r] > S[r, x]).sum() < 100: continue
