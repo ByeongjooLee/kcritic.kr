@@ -284,9 +284,22 @@ def analyze(a):
             for g in miss if g["q"] in K and g["a"] in K and g["near"] in K]
     res["_짝 비교(정답 vs 견줌 가)"] = {"정답만 이어짐": sum(x and not y for x, y in both), "견줌만 이어짐": sum(y and not x for x, y in both),
                                     "둘 다": sum(x and y for x, y in both), "둘 다 아님": sum(not x and not y for x, y in both)}
+    if a.judgments:                               # 연구자 판정(판정표 CSV)과 대조 — 판정별로 태그·키워드·참고문헌이 이어 주는 쌍 수
+        import csv
+        J = {int(r["번호"]): r["판정"].strip() for r in csv.DictReader(open(a.judgments, encoding="utf-8-sig", newline="")) if r["판정"].strip()}
+        cross = {}
+        for grp, lab in (("miss", "못 찾는 정답"), ("found", "찾는 정답")):
+            for g in key["groups"]:
+                if g["group"] != grp or g["no"] not in J or g["q"] not in K or g["a"] not in K: continue
+                x, y = K[g["q"]], K[g["a"]]; tag = any(fn(x, y) for l, fn in LINKS if l in STRONG); con = bool(x["concept"] & y["concept"])
+                free = bool(x.get("keyword", set()) & y.get("keyword", set())) or bool(x.get("ref", set()) & y.get("ref", set()))
+                c = cross.setdefault(lab, {}).setdefault(J[g["no"]], collections.Counter())
+                c["쌍"] += 1; c["태그로 이어짐"] += tag; c["그중 개념어로"] += con; c["키워드·참고문헌으로 이어짐"] += free
+                c["태그로만 이어짐"] += tag and not free; c["어느 것으로도 안 이어짐"] += not tag and not free
+        res["_판정과 대조"] = {lab: {v: dict(c) for v, c in d.items()} for lab, d in cross.items()}
     os.makedirs(a.out, exist_ok=True)
     json.dump(res, open(os.path.join(a.out, a.name + ".json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
-    labs = [l for l, _ in LINKS] + ["위 여섯 가운데 하나라도", "인물·작품·매체로(개념어 빼고)", "저자 키워드가 같다(견줄 상대)", "태그로는 이어지고 저자 키워드로는 안 이어짐", "태그 또는 저자 키워드"]
+    labs =[l for l, _ in LINKS] + ["위 여섯 가운데 하나라도", "인물·작품·매체로(개념어 빼고)", "저자 키워드가 같다(견줄 상대)", "태그로는 이어지고 저자 키워드로는 안 이어짐", "태그 또는 저자 키워드"]
     if a.refs: labs += ["참고문헌에 같은 문헌(견줄 상대)", "저자 키워드 또는 참고문헌(태깅 없이 되는 것)", "태그로만 이어짐(키워드·참고문헌으로는 안 됨)", "셋 가운데 하나라도"]
     print(f"{'':34s}" + "".join(f"{n[:12]:>14s}" for n in sets))
     print(f"{'쌍':34s}" + "".join(f"{res[n]['쌍']:>14d}" for n in sets))
@@ -298,7 +311,7 @@ if __name__ == "__main__":
     sys.stdout.reconfigure(encoding="utf-8")
     ap = argparse.ArgumentParser(); ap.add_argument("cmd", choices=["prepare", "collect", "analyze"])
     ap.add_argument("--priv"); ap.add_argument("--kci-base"); ap.add_argument("--thesis-docvec"); ap.add_argument("--model"); ap.add_argument("--sheet")
-    ap.add_argument("--work", required=True); ap.add_argument("--out"); ap.add_argument("--canon"); ap.add_argument("--refs"); ap.add_argument("--name", default="tag_trial")
+    ap.add_argument("--work", required=True); ap.add_argument("--out"); ap.add_argument("--canon"); ap.add_argument("--refs"); ap.add_argument("--judgments"); ap.add_argument("--name", default="tag_trial")
     ap.add_argument("--batch", type=int, default=40); ap.add_argument("--min-abstract", type=int, default=200)
     a = ap.parse_args()
     {"prepare": prepare, "collect": collect, "analyze": analyze}[a.cmd](a)

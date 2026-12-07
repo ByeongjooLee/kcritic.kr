@@ -109,12 +109,19 @@ def build(args):
         return {"title": C.clean(m["title"]), "authors": m.get("authors") or "", "journal": m.get("journal") or "", "year": str(m.get("year") or ""),
                 "keywords": raw_keywords(args.kci_base, aid), "abstract": " ".join(ab[aid].split()), "url": tpl.replace("{kci_id}", aid)}
 
+    notes = json.load(open(args.notes, encoding="utf-8")) if args.notes else {}
+    ko = notes.get("ko", {}); skip = {int(k): v for k, v in notes.get("skip", {}).items()}
     pairs, key = [], []
     for no, (group, (q, a, rank, _, kw, co)) in enumerate(chosen, 1):
-        pairs.append({"no": no, "a": paper(q), "b": paper(a)})
+        pa, pb = paper(q), paper(a)
+        for pp, i in ((pa, q), (pb, a)):
+            if D.k_ids[i] in ko: pp["ko"] = ko[D.k_ids[i]]
+        pairs.append({"no": no, "a": pa, "b": pb, **({"skip": skip[no]} if no in skip else {})})
         key.append({"no": no, "group": group, "citing": D.k_ids[q], "cited": D.k_ids[a], "rank": rank, "shares_keyword": kw, "shares_concept": co,
-                    "year_gap": abs(int(D.k_year[q]) - int(D.k_year[a]))})
+                    "year_gap": abs(int(D.k_year[q]) - int(D.k_year[a])), **({"skip": True} if no in skip else {})})
     sid = hashlib.sha1(json.dumps([(k["citing"], k["cited"]) for k in key]).encode()).hexdigest()[:10]
+    kp = os.path.join(args.out, "private", "key.json")
+    if args.notes and os.path.exists(kp): assert json.load(open(kp, encoding="utf-8"))["sheet_id"] == sid, "쌍이 달라졌다 — 같은 씨앗·모델로 다시 만들 것"
     stats = {"인용 쌍(test 질의)": len(cand), "인물이 겹치지 않는 쌍": len(nope), f"그중 {args.beyond}위 밖": len(miss), "그중 두 논문 모두 초록 있음": len(miss_ok),
              "그중 10위 안": len(found), "10위 안 · 두 논문 모두 초록 있음": len(found_ok),
              "뽑은 쌍": {"못 찾는 정답": sum(k["group"] == "miss" for k in key), "견줌(10위 안)": sum(k["group"] == "found" for k in key)},
@@ -173,12 +180,19 @@ main{max-width:1240px;margin:0 auto;padding:18px 20px 80px}
 .why{font-size:13px;color:var(--sub);margin:2px 0 4px}
 textarea{width:100%;font:inherit;font-size:14px;border:1px solid var(--line);border-radius:6px;padding:6px 10px;resize:vertical;min-height:36px}
 body.todo .pair.done{display:none}
+body.hideskip .pair.skip{display:none}
+.pair.skip>h2{background:#fff8e5}
+.pair>h2 em{font-style:normal;font-weight:400;color:var(--mid);margin-left:10px}
+.ko{margin:8px 0 0;padding:8px 12px;background:#f3f7fc;border-radius:6px;text-align:justify;word-break:keep-all;overflow-wrap:anywhere}
+.ko b{display:block;font-size:12.5px;font-weight:600;color:var(--sub);margin-bottom:2px}
+.abs.orig{color:var(--sub);font-size:13.5px}
 #msg{font-size:13px;color:var(--sub)}
 @media (max-width:820px){.cols{grid-template-columns:1fr}.cols>div+div{border-left:0;border-top:1px solid var(--line)}}
 @media print{header{position:static}button,.btn{display:none}}
 </style></head><body>
 <header><b>판정표</b><span id="prog"></span><div id="bar"><i></i></div>
 <label class="btn"><input type="checkbox" id="todo" style="vertical-align:-2px"> 안 한 것만 보기</label>
+<label class="btn" id="skipbox" hidden><input type="checkbox" id="hideskip" checked style="vertical-align:-2px"> 현대문학 아닌 쌍 숨기기</label>
 <button id="next">다음 안 한 쌍으로</button>
 <button id="save" class="primary">판정 내려받기</button>
 <label class="btn">불러오기<input type="file" id="load" accept=".csv" hidden></label><span id="msg"></span></header>
@@ -188,6 +202,7 @@ body.todo .pair.done{display:none}
 <li>모든 쌍은 왼쪽 논문이 오른쪽 논문을 참고문헌에 올린 사이입니다. 인용했다는 사실은 접어 두고, 초록만 보고 판단해 주십시오.</li>
 <li>「추천할 만하다」는 왼쪽 글의 화면 옆에 오른쪽 글이 「함께 읽을 글」로 떠 있어도 어색하지 않다는 뜻입니다.</li>
 <li>이유는 「두 글이 무엇으로 이어져 있는가」입니다. 여러 개를 골라도 되고, 「아니다」일 때는 비워 두셔도 됩니다.</li>
+<li>현대문학 연구가 아닌 것으로 보이는 쌍은 숨겨 두었습니다(위의 「현대문학 아닌 쌍 숨기기」를 끄면 보입니다). 초록이 영문뿐인 논문에는 AI가 옮긴 한글 번역을 원문 위에 붙였습니다.</li>
 <li>고른 것은 이 브라우저에 바로 저장됩니다. 중간에 닫았다가 같은 파일을 같은 브라우저로 다시 열면 이어집니다.</li>
 <li>다 하셨거나 중간에 보관하고 싶으면 위의 「판정 내려받기」를 눌러 CSV 파일을 받아 두십시오. 그 파일을 주시면 집계합니다.</li>
 </ul></div>
@@ -204,11 +219,12 @@ function paper(p,role){
   const b=el("div","bib",[p.authors,p.journal,p.year].filter(Boolean).join(" · "));
   const a=el("a",null,"KCI에서 보기"); a.href=p.url; a.target="_blank"; a.rel="noopener"; b.append(a); d.append(b);
   if(p.keywords.length){const k=el("div","kw"); k.append(el("span",null,"저자 키워드  "), document.createTextNode(p.keywords.join(", "))); d.append(k)}
-  d.append(el("p","abs",p.abstract)); return d;
+  if(p.ko){const k=el("div","ko"); k.append(el("b",null,"한글 번역 (AI가 옮김 · 원문은 아래)"), document.createTextNode(p.ko)); d.append(k); d.append(el("p","abs orig",p.abstract))}
+  else d.append(el("p","abs",p.abstract)); return d;
 }
 function card(p){
   const s=state[p.no]||(state[p.no]={v:"",r:[],m:""});
-  const c=el("section","pair"); c.id="p"+p.no; c.append(el("h2",null,p.no+" / "+PAIRS.length));
+  const c=el("section","pair"); c.id="p"+p.no; const h=el("h2",null,p.no+" / "+PAIRS.length); if(p.skip){c.classList.add("skip"); h.append(el("em",null,"현대문학 연구가 아닌 것으로 보여 뺐습니다 — "+p.skip))} c.append(h);
   const cols=el("div","cols"); cols.append(paper(p.a,"읽고 있는 논문"), paper(p.b,"함께 읽을 글 후보")); c.append(cols);
   const ask=el("div","ask"); ask.append(el("div","q","함께 읽을 글로 권할 만한가"));
   const o=el("div","opts");
@@ -222,7 +238,9 @@ function card(p){
   ask.append(r,t); c.append(ask); paint(c,s); return c;
 }
 function paint(c,s){c.classList.remove("v0","v1","v2","v3","done"); const i=VERDICTS.indexOf(s.v); if(i>=0)c.classList.add("v"+i,"done"); progress()}
-function progress(){const n=PAIRS.filter(p=>state[p.no]&&state[p.no].v).length; $("#prog").textContent=n+" / "+PAIRS.length+"쌍"; $("#bar i").style.width=(100*n/PAIRS.length)+"%"}
+const hidden=()=>document.body.classList.contains("hideskip");
+function progress(){const L=PAIRS.filter(p=>!(p.skip&&hidden())); const n=L.filter(p=>state[p.no]&&state[p.no].v).length; const k=PAIRS.length-L.length;
+  $("#prog").textContent=n+" / "+L.length+"쌍"+(k?" (현대문학 아닌 "+k+"쌍 숨김)":""); $("#bar i").style.width=(100*n/L.length)+"%"}
 let timer; function keep(){clearTimeout(timer); timer=setTimeout(()=>{try{localStorage.setItem(KEY,JSON.stringify(state)); $("#msg").textContent="저장됨"}catch(e){$("#msg").textContent="브라우저 저장 실패 — 「판정 내려받기」로 보관하십시오"}},200)}
 function render(){const L=$("#list"); L.textContent=""; PAIRS.forEach(p=>L.append(card(p))); progress()}
 const q=x=>'"'+String(x==null?"":x).replace(/"/g,'""')+'"';
@@ -242,7 +260,8 @@ $("#load").onchange=e=>{const f=e.target.files[0]; if(!f)return; const rd=new Fi
     rows.forEach(r=>{const no=+r[1]; if(!no)return; state[no]={v:VERDICTS.includes(r[2])?r[2]:"",r:(r[3]||"").split("; ").filter(x=>REASONS.includes(x)),m:r[4]||""}; n++});
     keep(); render(); $("#msg").textContent=n+"쌍 불러옴"}; rd.readAsText(f,"utf-8"); e.target.value=""};
 $("#todo").onchange=e=>document.body.classList.toggle("todo",e.target.checked);
-$("#next").onclick=()=>{const p=PAIRS.find(p=>!(state[p.no]&&state[p.no].v)); if(p)$("#p"+p.no).scrollIntoView({behavior:"smooth"}); else $("#msg").textContent="모두 판정했습니다"};
+if(PAIRS.some(p=>p.skip)){$("#skipbox").hidden=false; document.body.classList.add("hideskip"); $("#hideskip").onchange=e=>{document.body.classList.toggle("hideskip",e.target.checked); progress()}}
+$("#next").onclick=()=>{const p=PAIRS.find(p=>!(state[p.no]&&state[p.no].v)&&!(p.skip&&hidden())); if(p)$("#p"+p.no).scrollIntoView({behavior:"smooth"}); else $("#msg").textContent="모두 판정했습니다"};
 render();
 </script></body></html>
 """
@@ -259,12 +278,13 @@ def write_xlsx(path, sid, pairs):
     from openpyxl.styles import Alignment, Font, PatternFill
     from openpyxl.worksheet.datavalidation import DataValidation
     wb = Workbook(); ws = wb.active; ws.title = "판정표"
-    head = ["번호", "읽고 있는 논문", "초록", "함께 읽을 글 후보", "초록", "판정", "이유 1", "이유 2", "메모"]
+    head = ["번호", "읽고 있는 논문", "초록", "함께 읽을 글 후보", "초록", "판정", "이유 1", "이유 2", "메모", "비고"]
     ws.append(head)
     for c in ws[1]: c.font = Font(bold=True); c.fill = PatternFill("solid", fgColor="E8EDF2"); c.alignment = Alignment(vertical="center", wrap_text=True)
     bib = lambda p: p["title"] + "\n" + " · ".join(x for x in (p["authors"], p["journal"], p["year"]) if x) + ("\n키워드: " + ", ".join(p["keywords"]) if p["keywords"] else "")
-    for p in pairs: ws.append([p["no"], bib(p["a"]), p["a"]["abstract"], bib(p["b"]), p["b"]["abstract"], "", "", "", ""])
-    for col, w in zip("ABCDEFGHI", (6, 34, 90, 34, 90, 16, 26, 26, 36)): ws.column_dimensions[col].width = w
+    ab = lambda p: ("[한글 번역 · AI가 옮김]\n" + p["ko"] + "\n\n[원문]\n" if p.get("ko") else "") + p["abstract"]
+    for p in pairs: ws.append([p["no"], bib(p["a"]), ab(p["a"]), bib(p["b"]), ab(p["b"]), "", "", "", "", ("현대문학 아님(뺌): " + p["skip"]) if p.get("skip") else ""])
+    for col, w in zip("ABCDEFGHIJ", (6, 34, 90, 34, 90, 16, 26, 26, 36, 30)): ws.column_dimensions[col].width = w
     for row in ws.iter_rows(min_row=2):
         for c in row: c.alignment = Alignment(vertical="top", wrap_text=True)
         row[2].font = row[4].font = Font(size=10)
@@ -300,8 +320,9 @@ def read_judgments(path):
 
 def summarize(args):
     key = json.load(open(os.path.join(args.out, "private", "key.json"), encoding="utf-8")); J = read_judgments(args.summarize)
-    rows = [dict(k, **J[k["no"]]) for k in key["pairs"] if k["no"] in J and J[k["no"]]["v"] in VERDICTS]
-    res = {"판정표": key["sheet_id"], "판정한 쌍": len(rows), "전체 쌍": len(key["pairs"])}
+    rows = [dict(k, **J[k["no"]]) for k in key["pairs"] if k["no"] in J and J[k["no"]]["v"] in VERDICTS and not k.get("skip")]
+    res = {"판정표": key["sheet_id"], "판정한 쌍": len(rows), "전체 쌍": len(key["pairs"]), "현대문학이 아니라 뺀 쌍": sum(bool(k.get("skip")) for k in key["pairs"]),
+           "남은 쌍": {"못 찾는 정답": sum(k["group"] == "miss" and not k.get("skip") for k in key["pairs"]), "견줌(10위 안)": sum(k["group"] == "found" and not k.get("skip") for k in key["pairs"])}}
 
     def share(sub):
         c = collections.Counter(r["v"] for r in sub); n = sum(c[v] for v in VERDICTS[:3])
@@ -324,6 +345,6 @@ if __name__ == "__main__":
     ap.add_argument("--priv"); ap.add_argument("--kci-base"); ap.add_argument("--thesis-docvec"); ap.add_argument("--model")
     ap.add_argument("--out", required=True); ap.add_argument("--n", type=int, default=100); ap.add_argument("--anchors", type=int, default=20)
     ap.add_argument("--beyond", type=int, default=100); ap.add_argument("--min-abstract", type=int, default=200); ap.add_argument("--seed", type=int, default=0)
-    ap.add_argument("--summarize")
+    ap.add_argument("--summarize"); ap.add_argument("--notes", help="덧붙일 것: {\"ko\": {논문 id: 한글 번역}, \"skip\": {쌍 번호: 까닭}} — 쌍과 판정표 번호는 그대로")
     args = ap.parse_args()
     summarize(args) if args.summarize else build(args)
