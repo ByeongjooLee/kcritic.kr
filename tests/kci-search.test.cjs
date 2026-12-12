@@ -189,7 +189,8 @@ test('Worker: /api/kci 는 공개 서지와 점수만 돌려주고 /api/find 응
   const src = T('worker/index.js')
     .replace('import ADMIN_HTML from "./admin.html";', 'const ADMIN_HTML = "";')
     .replace('import SHARDS from "./private/shards.js";', 'const SHARDS = [""];')
-    .replace('"./kci.mjs"', JSON.stringify(pathToFileURL(path.join(root, 'worker/kci.mjs')).href));
+    .replace('"./kci.mjs"', JSON.stringify(pathToFileURL(path.join(root, 'worker/kci.mjs')).href))
+    .replace('"./ai.mjs"', JSON.stringify(pathToFileURL(path.join(root, 'worker/ai.mjs')).href));
   assert.ok(!src.includes('./private/') && !src.includes('./admin.html'));
   const tmp = path.join(os.tmpdir(), `kc-worker-${process.pid}.mjs`);
   fs.writeFileSync(tmp, src);
