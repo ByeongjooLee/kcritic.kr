@@ -25,6 +25,7 @@ const SIM_MIN = 2, SIM_FULL = 4;   // 닮은 교수 잇기: z 가 이만큼 이�
 let clusterFocus = null, CL = new Map();
 let simPairs = [];   // 서로 상위 3명 안에 드는 교수 쌍 [a, b, z]
 const svgNS = 'http://www.w3.org/2000/svg';
+const VER = ((document.currentScript && document.currentScript.src || '').match(/[?&]v=([\w-]+)/) || [])[1];   // 자료도 이 스크립트의 판 번호로 받는다 — 다시 들른 브라우저가 캐시의 옛 자료를 새 화면에 붙이지 않게(2026-12-12)
 const svg = el('map'), g = document.createElementNS(svgNS, 'g'); svg.append(g);
 const adviseeG = document.createElementNS(svgNS, 'g'); adviseeG.setAttribute('class', 'sc-advisee-lines');   // 선택한 교수 → 그 제자 논문 선 (지도교수 효과가 '평균적 쏠림'임을 보이기 위해)
 const simG = document.createElementNS(svgNS, 'g'); simG.setAttribute('class', 'sc-sim-lines');
@@ -345,7 +346,7 @@ function setTopicFocus(k) {
 }
 
 // ── 시작
-fetch('/site/data/school-style-public.json').then(r => { if (!r.ok) throw Error(r.status); return r.json(); }).then(d => {
+fetch('/site/data/school-style-public.json' + (VER ? '?v=' + VER : '')).then(r => { if (!r.ok) throw Error(r.status); return r.json(); }).then(d => {
   D = d; P = new Map(D.professors.map(p => [p.id, p])); T = new Map(D.theses.map(t => [t.id, t])); L = new Map(D.lineages.map(l => [l.root, l])); TP = new Map(D.topics.map(t => [t.id, t])); CL = new Map((D.clusters || []).map(c => [c.i, c]));
   D.theses.forEach(t => { if (!byAdv.has(t.advisor)) byAdv.set(t.advisor, []); byAdv.get(t.advisor).push(t); });
   topRoots = D.lineages.slice(0, 7).map(l => l.root); topRoots.forEach((r, i) => rootColor.set(r, PALETTE[i]));

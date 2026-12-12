@@ -108,6 +108,8 @@ test('research-field clusters: stable, described by topic words and lineage coun
  assert(page.includes('<option value="cluster">')&&page.includes('id="clusters"')&&page.includes('id="clusterNote"'));
  assert(page.indexOf('<option value="root">')<page.indexOf('<option value="cluster">'),'lineage stays the default colour');
  assert(js.includes("colorBy === 'cluster'")&&js.includes('clusterLabel(')&&js.includes('renderClusters()'));
+ // 자료 파일은 스크립트의 판 번호로 받는다: 새 화면이 브라우저 캐시의 옛 자료(군집·유사도 없음)를 쓰지 않게
+ assert(js.includes("'/site/data/school-style-public.json' + (VER ? '?v=' + VER : '')")&&js.includes('document.currentScript'));
 });
 test('school page ships its local dependencies and is linked from the lineage tab; the theses tab bar links the chapter',()=>{
  const page=fs.readFileSync(path.join(root,'school.html'),'utf8');
