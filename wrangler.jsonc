@@ -13,6 +13,10 @@
   "vectorize": [
     { "binding": "KCI_INDEX", "index_name": "kcritic-kci-abstracts-v1" }
   ],
+  // AI 기반 검색(/api/ai, 통합검색의 스위치) — 하루 상한. 키는 여기 적지 않는다: 비밀값 ANTHROPIC_API_KEY (npx wrangler secret put ANTHROPIC_API_KEY)
+  "vars": { "AI_DAILY_TOKENS": "1500000", "AI_DAILY_QUESTIONS": "300" },
+  // Worker 버전 번호 — 키가 거절됐다는 표시를 버전마다 따로 두려는 것(비밀값을 다시 넣으면 새 버전이라 표시가 풀린다)
+  "version_metadata": { "binding": "CF_VERSION" },
   "observability": {
     "enabled": true
   },

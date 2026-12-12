@@ -25,6 +25,7 @@
 import ADMIN_HTML from "./admin.html";
 import SHARDS from "./private/shards.js";
 import { kciSearch } from "./kci.mjs";
+import { handleAi, aiStatus, IP_PER_MIN, MAX_BODY } from "./ai.mjs";
 
 const MODEL = "@cf/baai/bge-m3";
 const MAX_Q = 200, MAX_WORDS = 40, MAX_W_LEN = 30;
@@ -275,6 +276,72 @@ async function handleKci(request, env, ctx, url) {
 const json = (obj, status = 200, extra = {}) => new Response(JSON.stringify(obj), {
   status, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", ...extra } });
 
+// ── AI 기반 검색 (/api/ai, 2026-12-12) — 통합검색의 스위치가 켜져 있을 때만 화면이 부른다. 규칙은 worker/ai.mjs 머리말.
+// GET  → { on, why }  지금 쓸 수 있는가(키가 있고 하루 상한 아래인가) — 화면이 스위치를 보일지 정한다
+// POST → { op: "parse" | "rerank", q, … } → { ai: true, … } 또는 { ai: false, why }
+// 키는 Worker 비밀값 ANTHROPIC_API_KEY 로만 읽는다(코드·설정 파일·로그에 적지 않는다). 상한은 변수 AI_DAILY_TOKENS · AI_DAILY_QUESTIONS.
+// 세는 값은 D1 tally 표의 who='ai' 줄(k = tok 토큰 · q 질문 · call 호출)에 날짜별 숫자로만 둔다 — IP·질문 글은 저장하지 않는다.
+const AI_CACHE = 2;                    // 결과 캐시의 판 번호 — 프롬프트나 응답 꼴을 바꾸면 올린다
+const aiHits = new Map();
+// Anthropic 이 키를 받지 않으면(401·403) 10분 동안 키가 없는 것처럼 군다 — 스위치가 숨고, 부르지도 세지도 않는다.
+// 인스턴스가 여럿이라 메모리만으로는 모자라(2026-12-12 라이브에서 확인) 표시를 Cache API 에도 둔다. 표시의 주소에는 Worker 버전 번호를 넣는다 —
+// 비밀값을 다시 넣으면 새 버전이 되므로 바로 풀린다. 키에서 만든 값은 어디에도 쓰지 않는다.
+const AI_AUTH_HOLD = 600000;
+let aiAuthFailed = 0;
+const aiAuthFlag = env => new Request(`https://kcritic.kr/api/ai-cache/auth/${String(env.CF_VERSION && env.CF_VERSION.id || "v").replace(/[^0-9a-zA-Z-]/g, "")}`);
+// 거절된 키가 어떤 꼴인지만 로그에 남긴다(길이와 머리 꼴의 종류) — 키 글자는 적지 않는다
+function keyShape(k) {
+  k = String(k || "");
+  const kind = /^sk-ant-api/.test(k) ? "API 키 꼴" : /^sk-ant-oat/.test(k) ? "OAuth 토큰 꼴(API 키 아님)" : /^sk-ant-/.test(k) ? "sk-ant- 로 시작" : /^apikey_/.test(k) ? "키 ID 꼴(키 아님)" : "알 수 없는 꼴";
+  return `${kind}, ${k.length}자${/\s/.test(k) ? ", 공백 포함" : ""}${/["\u0027]/.test(k) ? ", 따옴표 포함" : ""}`;
+}
+async function aiKeyRejected(env) {
+  if (Date.now() - aiAuthFailed < AI_AUTH_HOLD) return true;
+  try { if (await caches.default.match(aiAuthFlag(env))) { aiAuthFailed = Date.now(); return true; } } catch {}
+  return false;
+}
+function aiLimited(ip) {               // 같은 IP 분당 호출 상한(인스턴스 메모리에서만 센다)
+  const now = Date.now(), arr = (aiHits.get(ip) || []).filter(t => now - t < 60000);
+  arr.push(now); aiHits.set(ip, arr);
+  if (aiHits.size > 5000) aiHits.clear();
+  return arr.length > IP_PER_MIN;
+}
+function aiDeps(env, rejected) {
+  const counters = env.DB ? {
+    get: async () => Object.fromEntries((await env.DB.prepare("SELECT k, n FROM tally WHERE day = ?1 AND who = 'ai' AND kind = 'ai'").bind(DAY()).all()).results.map(r => [r.k, r.n])),
+    add: async o => {
+      const rows = Object.entries(o).filter(([, n]) => n > 0); if (!rows.length) return;
+      const d = DAY(), st = env.DB.prepare("INSERT INTO tally (day, who, kind, k, n) VALUES (?1, 'ai', 'ai', ?2, ?3) ON CONFLICT (day, who, kind, k) DO UPDATE SET n = n + excluded.n");
+      await env.DB.batch(rows.map(([k, n]) => st.bind(d, k, n)));
+    },
+  } : null;
+  const at = key => new Request(`https://kcritic.kr/api/ai-cache/${AI_CACHE}/${key}`);
+  const cache = {
+    get: async key => { const r = await caches.default.match(at(key)); return r ? r.json() : null; },
+    put: (key, value) => caches.default.put(at(key), json(value, 200, { "cache-control": "public, max-age=86400" })),
+  };
+  return { apiKey: rejected ? undefined : env.ANTHROPIC_API_KEY, counters, cache, limited: aiLimited,
+    limits: { tokens: Number(env.AI_DAILY_TOKENS) || 0, questions: Number(env.AI_DAILY_QUESTIONS) || 0 } };
+}
+async function handleAiRoute(request, env, url) {
+  const rejected = env.ANTHROPIC_API_KEY ? await aiKeyRejected(env) : false;
+  if (request.method === "GET") return json(await aiStatus(aiDeps(env, rejected)));
+  if (request.method !== "POST") return json({ ai: false, why: "bad" }, 405);
+  // 다른 사이트가 방문자의 브라우저로 이 주소를 불러 사용료를 떠넘기지 못하게, 같은 사이트의 화면에서 온 요청만 받는다
+  const origin = request.headers.get("origin");
+  if (origin && origin !== url.origin) return json({ ai: false, why: "bad" }, 403);
+  if (botOf(request.headers.get("user-agent") || "")) return json({ ai: false, why: "off" });
+  let body;
+  try { const t = await request.text(); if (t.length > MAX_BODY) throw 0; body = JSON.parse(t); } catch { return json({ ai: false, why: "bad" }, 400); }
+  const out = await handleAi(body, request.headers.get("cf-connecting-ip") || "?", aiDeps(env, rejected));
+  if (out.why === "error" && (out.status === 401 || out.status === 403)) {
+    aiAuthFailed = Date.now();
+    console.warn("ai key rejected:", out.status, keyShape(env.ANTHROPIC_API_KEY));
+    try { await caches.default.put(aiAuthFlag(env), new Response("1", { headers: { "cache-control": `public, max-age=${AI_AUTH_HOLD / 1000}` } })); } catch {}
+  }
+  return json(out);
+}
+
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
@@ -282,6 +349,7 @@ export default {
     if (url.pathname === "/api/stats") return request.method === "OPTIONS" ? new Response(null, { status: 204, headers: CORS }) : handleStats(request, env, ctx, url);
     if (url.pathname === "/api/admin" || url.pathname.startsWith("/api/admin/")) return handleAdmin(request, env, url);
     if (url.pathname === "/api/kci") return handleKci(request, env, ctx, url);
+    if (url.pathname === "/api/ai") return handleAiRoute(request, env, url);
     if (url.pathname !== "/api/find") {
       if (!env.ASSETS) return new Response("not found", { status: 404 });
       const res = await env.ASSETS.fetch(request);

@@ -115,6 +115,10 @@ test('화면: 통합검색과 인물 화면이 띠를 그리고, 판 번호를 �
   // 자료 주소에 스크립트의 판 번호를 붙인다(묶음을 다시 만들면 화면의 판 번호를 올려 브라우저가 옛 자료를 다시 쓰지 않게) — 두 화면이 같은 판을 부른다
   assert.ok(tr.includes('document.currentScript.src') && tr.includes('.json${VER ? `?v=${VER}` : ""}'));
   assert.strictEqual(ent.match(/kc-trend\.js\?v=(\w+)/)[1], v[1]);
+  // 첫 화면에도 같은 판의 스크립트로 김수영 예시를 띄운다(통합검색의 빈 화면과 같은 것)
+  const home = T('index.html');
+  assert.strictEqual(home.match(/kc-trend\.js\?v=(\w+)/)[1], v[1]);
+  assert.ok(home.includes('<section id="trend"') && home.includes('KcTrend?.render("김수영", document.getElementById("trend"), () => false, { example: true })'));
   // 띠의 구성: 머리(한 줄 요약·세 갈래 편수) → 연표 → 키워드의 변화 표 · 함께 다뤄진 인물 · 많이 인용된 논문(접힌 채 시작). 요약은 틀에 숫자를 넣은 것이라고 밝힌다
   for (const w of ['tr-lead', 'tr-stats', '연도별 편수', '키워드의 변화', '함께 다뤄진 인물', '많이 인용된 학술지 논문', '정해 둔 틀', 'fold.open = saved === "open"']) assert.ok(tr.includes(w), w);
   assert.strictEqual((tr.match(/innerHTML/g) || []).length, 0, '자료의 글자는 textContent 로만 넣는다');

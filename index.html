@@ -6,7 +6,7 @@
   <title>kcritic — 한국 비평사 온톨로지</title>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
   <link rel="stylesheet" href="kc.css">
-<style>.data-overview{display:grid;grid-template-columns:1fr 1fr;gap:20px}.data-overview h3{font-size:22px;margin:0 0 8px}.data-overview .stats{margin-bottom:16px}.data-overview .stats b{font-size:26px}@media(max-width:760px){.data-overview{grid-template-columns:1fr}}</style>
+<style>.ai-switch{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;margin:14px 0 0}.ai-switch[hidden]{display:none}.ai-switch label{display:inline-flex;align-items:center;gap:9px;cursor:pointer;white-space:nowrap;font-size:14px}.ai-switch input{position:absolute;opacity:0;width:0;height:0}.ai-switch .knob{position:relative;width:38px;height:22px;border-radius:999px;background:var(--line-2);transition:background .15s;flex:none}.ai-switch .knob::after{content:"";position:absolute;left:2px;top:2px;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(15,17,21,.25);transition:transform .15s}.ai-switch input:checked+.knob{background:var(--accent)}.ai-switch input:checked+.knob::after{transform:translateX(16px)}.ai-switch input:focus-visible+.knob{outline:2px solid var(--ink);outline-offset:2px}.ai-switch input:disabled+.knob{opacity:.45}.ai-switch input:disabled~b{color:var(--muted)}.ai-switch small{flex:1 1 320px;font-size:12.5px;line-height:1.6;color:var(--muted)}.ai-switch small a{color:var(--ink);text-decoration:underline}@media(prefers-reduced-motion:reduce){.ai-switch .knob,.ai-switch .knob::after{transition:none}}.hero .ai-switch{max-width:720px}.data-overview{display:grid;grid-template-columns:1fr 1fr;gap:20px}.data-overview h3{font-size:22px;margin:0 0 8px}.data-overview .stats{margin-bottom:16px}.data-overview .stats b{font-size:26px}@media(max-width:760px){.data-overview{grid-template-columns:1fr}}</style>
 <!-- JSONLD-START -->
 <script type="application/ld+json">
 {
@@ -60,6 +60,7 @@
       <input name="q" type="search" placeholder="작가·개념으로 비평과 연구 찾기 — 예: 김기림 모더니티" autocomplete="off">
       <button>함께 찾기</button>
     </form>
+    <div class="ai-switch" id="ai-switch" hidden><label><input type="checkbox" id="ai-toggle" role="switch"><span class="knob" aria-hidden="true"></span><b>AI 기반 검색 켜기</b></label><small id="ai-note">켜면 질문과 후보 목록(제목·필자·연도 같은 이미 공개된 서지)이 미국 Anthropic 의 Claude API 로 전송되어, 질문을 해석해 답변을 쓰고 세 칸의 결과를 갈래마다 다시 줄 세웁니다. 글의 원문과 논문 초록·본문은 보내지 않습니다. <a href="/data.html#privacy">자세히</a></small></div>
     <div class="examples">이렇게 물어보세요
       <a href="explore.html?p=find&q=전쟁 체험과 분단을 다룬 소설에 관한 글">전쟁 체험과 분단을 다룬 소설에 관한 글</a>
       <a href="explore.html?p=find&q=시의 언어와 침묵에 대한 비평">시의 언어와 침묵에 대한 비평</a>
@@ -70,6 +71,7 @@
       <a href="entity.html?t=person&id=p-00116">김수영을 다룬 비평가들</a>
       <a href="explore.html?p=essays&from=1980&to=1989&view=stats">1980년대 비평의 개념어</a>
     </div>
+    <section id="trend" aria-label="연구 동향 예시" style="margin-top:32px" hidden></section>
     <section aria-label="제공 중인 데이터" style="margin-top:36px"><h2 style="font-size:20px;margin-bottom:18px">제공 중인 데이터</h2><div class="data-overview"><div class="panel"><h3>현장비평</h3><p class="note">비평 글과 비평가·작가·이론가·개념어의 관계</p><div class="stats" id="stats" style="margin-top:16px;gap:22px"></div><a href="/explore.html?p=find">현장비평 검색 ↗</a></div><div class="panel"><h3>학술연구</h3><p class="note">박사학위논문의 문장 검색과 선행·후속연구 연결</p><div class="stats" id="research-stats" style="margin-top:16px;gap:22px"><p>학술연구 현황을 불러오고 있습니다.</p></div><p id="research-scope" class="note"></p><a href="/theses/">학술연구 검색 ↗</a></div><div class="panel wide"><h3>학맥·학풍</h3><p class="note">박사논문 지도교수에서 제자로 이어지는 계보와, 그 계보를 따라 이어지는 연구 주제</p><div class="more-links" style="margin-top:16px"><a href="/lineage.html"><b>학맥(學脈)</b><span>지도교수–제자 계보를 세대별로 펼쳐 봅니다. 교수와 제자를 이름으로 찾을 수 있습니다.</span></a><a href="/school.html"><b>학풍(學風)</b><span>제자의 연구 주제가 누구와 닮았는지 주제와 지도로 봅니다.</span></a><a href="/academic-network.html"><b>학교·소속</b><span>학위 수여 대학, 교수 소속, 일반 사제관계를 구분해 봅니다.</span></a></div></div></div><p class="note" style="margin-top:14px">학술연구의 원문·평가·내부 검토 자료는 비공개입니다. 인용 연결은 보유 자료 내 집계입니다.</p></section>
   </div></section>
 
@@ -94,8 +96,22 @@
   </div></section>
 </main>
 <script src="kc.js"></script>
+<script src="kc-trend.js?v=20261212b"></script>
 <script>
 shell("home");
+
+// 연구 동향 띠의 예시(김수영) — 통합검색의 빈 화면에 띄우는 것과 같은 묶음·같은 그림(kc-trend.js). 「김수영으로 찾아보기」는 통합검색으로 간다.
+globalThis.KcTrend?.render("김수영", document.getElementById("trend"), () => false, { example: true }).catch(() => {});
+
+// AI 기반 검색 스위치 — 통합검색(search.html)의 것과 같다. 서버에 키가 있을 때만 보이고 기본은 꺼짐. 켠 것은 이 탭에서만 기억해(sessionStorage) 「함께 찾기」로 넘어간 통합검색이 켜진 채 열린다.
+// 이 화면은 Claude 를 부르지 않는다(상태 확인 GET 뿐).
+fetch('/api/ai').then(r=>r.ok?r.json():null).then(s=>{
+ if(!s||(!s.on&&s.why!=='cap'))return;
+ const box=document.getElementById('ai-switch'),t=document.getElementById('ai-toggle');box.hidden=false;
+ if(!s.on){t.disabled=true;document.getElementById('ai-note').textContent='오늘의 AI 사용 한도가 다 찼습니다. 내일 다시 켤 수 있습니다.';return;}
+ try{t.checked=sessionStorage.getItem('kc-ai')==='1';}catch{}
+ t.addEventListener('change',()=>{try{sessionStorage.setItem('kc-ai',t.checked?'1':'0');}catch{}});
+}).catch(()=>{});
 
 Promise.all(['/site/data/research-public.json','/site/data/thesis-citations-public.json'].map(url=>fetch(url).then(r=>{if(!r.ok)throw Error('unavailable');return r.json();}))).then(([research,citations])=>{
  const links=citations.citing_by_thesis,edges=Object.values(links).reduce((n,ids)=>n+new Set(ids).size,0),years=research.theses.map(d=>Number(d.year)).filter(Number.isFinite);
