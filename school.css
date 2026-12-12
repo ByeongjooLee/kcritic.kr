@@ -56,6 +56,12 @@
 .sc-edge.dim { opacity: .08; }
 .sc-advisee { stroke: var(--accent); stroke-width: .9; stroke-opacity: .55; fill: none; pointer-events: none; }
 .sc-advisee.all { stroke-width: .5; stroke-opacity: .16; }   /* 지도교수→논문 선 모두 보이기 (굵기 가중치를 끈 때의 기본 모양) */
+.sc-leg { display: inline-flex; align-items: center; gap: 6px; border: 0; background: none; padding: 0; font: inherit; color: inherit; cursor: pointer; }
+.sc-leg i { width: 10px; height: 10px; border-radius: 50%; display: inline-block; } .sc-leg small { color: var(--muted); } .sc-leg.off { opacity: .4; } .sc-leg.on { font-weight: 700; }
+.sc-leg:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.sc-cl thead th { cursor: pointer; } .sc-cl thead th i { display: block; width: 10px; height: 10px; border-radius: 50%; margin: 0 auto 4px; } .sc-cl thead th.on { background: var(--panel); }
+.sc-heat.sc-cl td { color: var(--ink); } .sc-heat.sc-cl td.dark { color: #fff; } .sc-heat.sc-cl tr:not([data-root]) th.row { cursor: default; color: var(--muted); font-weight: 500; } .sc-heat.sc-cl thead th:first-child { max-width: none; }
+.sc-cl tr.tot td, .sc-cl tr.tot th { border-top: 2px solid var(--line-2); font-weight: 600; }
 .sc-sim { stroke: var(--ink); stroke-dasharray: 2 3; fill: none; pointer-events: none; }   /* 닮은 교수 (교수 묶음 유사도) */
 .sc-near { list-style: none; margin: 6px 0 0; padding: 0; }
 .sc-near li { display: grid; grid-template-columns: 72px 34px 1fr; gap: 8px; align-items: center; padding: 5px 0; border-top: 1px solid var(--line); font-size: 13.5px; }
