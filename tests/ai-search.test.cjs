@@ -208,6 +208,12 @@ test('화면: 스위치는 기본 꺼짐이고, 꺼져 있으면 AI 코드는 �
   for (const w of ['cand:r=>r[7]', 'cand:r=>({t:r.title,a:r.author,y:r.year,v:"박사학위논문",c:(r.keywords||[]).slice(0,6)})', 'cand:r=>({t:r[1],a:r[2],y:r[4],v:r[3]})']) assert.ok(js.includes(w), w);
   assert.ok(js.includes('c.pg.reorder(') && js.includes('aiNote("e")') && js.includes('aiNote("t")') && js.includes('aiNote("k")'));
   for (const k of ['off', 'cap', 'busy', 'scope', 'error']) assert.ok(new RegExp(`${k}:"[^"]*기본 검색 결과를 보입니다`).test(js), k);
+  // 첫 화면의 검색에도 같은 스위치 — 숨긴 채·꺼진 채 시작하고, 상태 확인(GET)만 한다. 켠 것은 같은 열쇠로 그 탭에서만 기억해 통합검색이 이어받는다
+  const home = T('index.html');
+  assert.ok(home.includes('<form class="bigsearch" action="/search.html">') && home.includes('id="ai-switch" hidden') && home.includes('id="ai-toggle" role="switch"') && !/id="ai-toggle"[^>]*checked/.test(home));
+  assert.ok(home.includes('AI 기반 검색 켜기') && home.includes('Anthropic') && home.includes('Claude API') && home.includes('미국') && home.includes('href="/data.html#privacy"'));
+  assert.ok(home.includes("fetch('/api/ai')") && home.includes("sessionStorage.setItem('kc-ai'") && !home.includes('method:"POST"') && !home.includes("method:'POST'"));
+  assert.ok(home.includes('.ai-switch .knob') && T('search.css').includes('.ai-switch .knob'), '스위치 모양은 두 화면이 같다');
   // 자료 안내의 고지
   assert.ok(data.includes('AI 기반 검색') && data.includes('Anthropic') && data.includes('Claude') && data.includes('미국'));
   // 설정: 상한은 변수, 키는 설정 파일에 없다
