@@ -161,7 +161,8 @@ test('Worker: /api/ai 는 키·상한·출처를 지키고, 세는 값은 날짜
     .replace('import ADMIN_HTML from "./admin.html";', 'const ADMIN_HTML = "";')
     .replace('import SHARDS from "./private/shards.js";', 'const SHARDS = [""];')
     .replace('"./kci.mjs"', JSON.stringify(pathToFileURL(path.join(root, 'worker/kci.mjs')).href))
-    .replace('"./ai.mjs"', JSON.stringify(pathToFileURL(path.join(root, 'worker/ai.mjs')).href));
+    .replace('"./ai.mjs"', JSON.stringify(pathToFileURL(path.join(root, 'worker/ai.mjs')).href))
+    .replace('"./human.mjs"', JSON.stringify(pathToFileURL(path.join(root, 'worker/human.mjs')).href));
   const tmp = path.join(os.tmpdir(), `kc-worker-ai-${process.pid}.mjs`);
   fs.writeFileSync(tmp, src);
   const realFetch = globalThis.fetch;
@@ -243,6 +244,40 @@ test('Worker: /api/ai 는 키·상한·출처를 지키고, 세는 값은 날짜
     const rl = { DB, ANTHROPIC_API_KEY: KEY, AI_RATE: { limit: async o => { asked.push(o.key); return { success: false }; } } };
     assert.deepStrictEqual(await (await call('POST', { op: 'parse', q: '이청준 소설의 언어 의식' }, rl, { 'cf-connecting-ip': '7.7.7.7' })).json(), { ai: false, why: 'busy' });
     assert.deepStrictEqual(asked, ['7.7.7.7']); assert.strictEqual(outbound.length, 3);
+    // 사람 확인(Turnstile)이 켜진 서버: 통행증 없이는 해석·답변을 하지 않고, 통행증은 토큰을 Cloudflare 에 확인받아야 나온다
+    tally.clear(); outbound.length = 0;
+    const TS_SECRET = 'ts-secret-not-real', verified = [];
+    let verdict = { success: true, action: 'ai-search', hostname: 'kcritic.kr' };
+    const anthropicOk = globalThis.fetch;
+    globalThis.fetch = async (url, init) => {
+      if (String(url) === 'https://challenges.cloudflare.com/turnstile/v0/siteverify') { verified.push(Object.fromEntries(init.body)); return new Response(JSON.stringify(verdict)); }
+      return anthropicOk(url, init); };
+    const hum = { DB, ANTHROPIC_API_KEY: KEY, TURNSTILE_SECRET: TS_SECRET, TURNSTILE_SITEKEY: '0x4AAAAAAA-site-key', TURNSTILE_HOSTNAMES: 'kcritic.kr' };
+    assert.deepStrictEqual(await (await call('GET', null, hum)).json(), { on: true, why: null, ts: '0x4AAAAAAA-site-key' });
+    assert.deepStrictEqual(await (await call('POST', { op: 'parse', q: '오정희 소설의 여성 인물' }, hum)).json(), { ai: false, why: 'human' });
+    assert.deepStrictEqual(await (await call('POST', { op: 'parse', q: '오정희 소설의 여성 인물', pass: '9999999999.' + 'a'.repeat(40) }, hum)).json(), { ai: false, why: 'human' });
+    assert.strictEqual(outbound.length, 0, '통행증이 없으면 모델을 부르지 않는다');
+    const v = await call('POST', { op: 'verify', token: 'tok-1' }, hum), vj = await v.json();
+    assert.strictEqual(v.status, 200); assert.ok(vj.ok && /^\d{10}\.[0-9a-f]{40}$/.test(vj.pass) && vj.exp * 1000 > Date.now());
+    assert.deepStrictEqual(verified[0], { secret: TS_SECRET, response: 'tok-1', remoteip: '9.9.9.9' });
+    assert.ok(!JSON.stringify(vj).includes(TS_SECRET), '비밀값이 응답에 섞이지 않는다');
+    assert.strictEqual((await (await call('POST', { op: 'parse', q: '오정희 소설의 여성 인물', pass: vj.pass }, hum)).json()).ai, true);
+    assert.strictEqual(outbound.length, 1);
+    // 통행증은 받은 사람(그날의 같은 IP)에게만 통한다
+    assert.deepStrictEqual(await (await call('POST', { op: 'parse', q: '신경숙 소설의 기억', pass: vj.pass }, hum, { 'cf-connecting-ip': '5.5.5.5' })).json(), { ai: false, why: 'human' });
+    // Cloudflare 가 실패라고 하거나, 다른 action·다른 호스트 이름의 토큰이면 통행증을 주지 않는다. 허용 호스트 목록이 비어도 마찬가지
+    for (const bad of [{ success: false, 'error-codes': ['timeout-or-duplicate'] }, { success: true, action: 'signup', hostname: 'kcritic.kr' }, { success: true, action: 'ai-search', hostname: 'evil.example' }]) {
+      verdict = bad; const r = await call('POST', { op: 'verify', token: 'tok-2' }, hum);
+      assert.strictEqual(r.status, 403); assert.deepStrictEqual(await r.json(), { ok: false, why: 'human' });
+    }
+    verdict = { success: true, action: 'ai-search', hostname: 'kcritic.kr' };
+    assert.strictEqual((await call('POST', { op: 'verify', token: 'tok-3' }, { ...hum, TURNSTILE_HOSTNAMES: '' })).status, 403);
+    assert.strictEqual((await call('POST', { op: 'verify', token: '' }, hum)).status, 403);
+    assert.strictEqual((await call('POST', { op: 'verify', token: 'x'.repeat(3000) }, hum)).status, 403);
+    // 사람 확인이 꺼진 서버(사이트 키나 비밀값이 없음)는 예전 그대로
+    assert.deepStrictEqual(await (await call('GET', null, { DB, ANTHROPIC_API_KEY: KEY, TURNSTILE_SECRET: TS_SECRET })).json(), { on: true, why: null });
+    assert.deepStrictEqual(await (await call('POST', { op: 'verify', token: 'tok' }, { DB, ANTHROPIC_API_KEY: KEY })).json(), { ok: true, pass: '', exp: 0 });
+    globalThis.fetch = anthropicOk;
     // Anthropic 이 키를 받지 않으면(401): 그 요청은 error 로 답하고, 그 뒤 10분은 키가 없는 것처럼 — 스위치가 숨고 부르지도 세지도 않는다
     tally.clear(); outbound.length = 0;
     globalThis.fetch = async (url, init) => { outbound.push([String(url), init]); return new Response(JSON.stringify({ type: 'error', error: { type: 'authentication_error', message: 'invalid x-api-key' } }), { status: 401 }); };
@@ -269,8 +304,12 @@ test('화면: 스위치는 기본 꺼짐이고, 꺼져 있으면 AI 코드는 �
   assert.ok(html.includes('id="ai-status"') && html.includes('href="/data.html#privacy"'));
   // AI 흐름은 스위치가 켜졌을 때만 만들어진다
   assert.ok(js.includes('const aiFlow=ai?(async()=>{') && js.includes('const ai=aiOn()') && js.includes('!ui("ai-switch").hidden&&!t.disabled&&t.checked'));
-  assert.strictEqual((js.match(/\/api\/ai/g) || []).length, 2, '상태 확인(GET) 한 곳과 aiFlow 의 POST 한 곳');
-  assert.ok(js.indexOf('"/api/ai",{method:"POST"') > js.indexOf('const aiFlow=ai?'), 'POST 는 aiFlow 안에만 있다');
+  assert.strictEqual((js.match(/\/api\/ai/g) || []).length, 3, '상태 확인(GET) 한 곳, aiFlow 의 POST 한 곳, 사람 확인(aiPass)의 POST 한 곳');
+  assert.ok(js.indexOf('const send=body=>getJson("/api/ai",{method:"POST"') > js.indexOf('const aiFlow=ai?'), '해석·답변 POST 는 aiFlow 안에만 있다');
+  // 사람 확인(aiPass)은 aiFlow 의 post 에서만 부른다 — 스위치가 꺼져 있으면 Turnstile 도 불러오지 않는다
+  const flow = js.slice(js.indexOf('const aiFlow=ai?'), js.indexOf('await Promise.allSettled([field,research,references,kci,aiFlow])'));
+  assert.strictEqual((js.match(/aiPass\(/g) || []).length, 3); assert.strictEqual((flow.match(/aiPass\(/g) || []).length, 2);
+  assert.strictEqual((js.match(/aiTurnstile\(/g) || []).length, 2, 'Turnstile 스크립트는 aiPass 안에서만 불러온다');
   assert.ok(js.includes('sessionStorage.setItem("kc-ai"') && !js.includes('localStorage.setItem("kc-ai"'), '켠 것은 그 탭에서만 기억한다');
   // AI 답변 칸: 세 칸 위에 숨긴 채 있고, 스위치가 켜졌을 때만(aiFlow 안에서만) 채운다. 글자는 textContent 로만 넣는다
   assert.ok(html.indexOf('id="ai-answer"') > 0 && html.indexOf('id="ai-answer"') < html.indexOf('class="search-columns"') && /id="ai-answer"[^>]*hidden/.test(html));
@@ -290,6 +329,13 @@ test('화면: 스위치는 기본 꺼짐이고, 꺼져 있으면 AI 코드는 �
   assert.ok(home.includes('AI 기반 검색 켜기') && home.includes('Anthropic') && home.includes('Claude API') && home.includes('미국') && home.includes('href="/data.html#privacy"'));
   assert.ok(home.includes("fetch('/api/ai')") && home.includes("sessionStorage.setItem('kc-ai'") && !home.includes('method:"POST"') && !home.includes("method:'POST'"));
   assert.ok(home.includes('.ai-switch .knob') && T('search.css').includes('.ai-switch .knob'), '스위치 모양은 두 화면이 같다');
+  // 사람 확인: 서버가 사이트 키를 알려 줄 때만, 스위치를 켠 뒤(aiFlow 안에서만) Turnstile 을 불러온다. 토큰은 서버로만 보낸다
+  assert.ok(html.includes('id="ai-human"') && html.includes('Cloudflare Turnstile') && T('index.html').includes('Cloudflare Turnstile') && !html.includes('challenges.cloudflare.com'), 'Turnstile 스크립트는 화면에 미리 넣지 않는다');
+  assert.ok(js.includes('https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit') && js.includes('action:"ai-search"') && js.includes('{op:"verify",token}') && js.includes('if(!AI_TS)return send(body)'));
+  assert.ok(!js.includes('siteverify') && !T('index.html').includes('challenges.cloudflare.com'), '브라우저는 siteverify 를 부르지 않는다');
+  assert.ok(js.includes('sessionStorage.setItem("kc-ai-pass"') && /human:"[^"]*기본 검색 결과를 보입니다/.test(js));
+  assert.ok(wr.includes('"TURNSTILE_SITEKEY"') && wr.includes('"TURNSTILE_HOSTNAMES": "kcritic.kr"') && !/TURNSTILE_SECRET"\s*:/.test(wr), '비밀값은 설정 파일에 없다');
+  assert.ok(data.includes('Cloudflare Turnstile') && data.includes('스위치를 켜지 않으면 이 스크립트는 불러오지 않습니다'));
   // 자료 안내의 고지
   assert.ok(data.includes('AI 기반 검색') && data.includes('Anthropic') && data.includes('Claude') && data.includes('미국'));
   // 설정: 상한은 변수, 키는 설정 파일에 없다
@@ -301,4 +347,32 @@ test('화면: 스위치는 기본 꺼짐이고, 꺼져 있으면 AI 코드는 �
   assert.ok(/Disallow: \/api\//.test(T('robots.txt')));
   for (const f of ['wrangler.jsonc', 'worker/ai.mjs', 'worker/index.js', 'search.js', 'recommend/dev_server.mjs']) assert.ok(!/sk-ant-[A-Za-z0-9_-]{8,}/.test(T(f)), `${f} 에 키가 없다`);
   assert.ok(T('.gitignore').includes('.dev.vars*') && T('.assetsignore').includes('.dev.vars*') && T('.assetsignore').includes('/worker'));
+});
+
+test('사람 확인(worker/human.mjs): siteverify 는 성공·action·호스트 이름을 모두 보고, 통행증은 그 사람에게 2시간만 통한다', async () => {
+  const H = await import(pathToFileURL(path.join(root, 'worker/human.mjs')).href);
+  const seen = [];
+  const reply = (body, status = 200) => async (url, init) => { seen.push([url, init]); return new Response(typeof body === 'string' ? body : JSON.stringify(body), { status }); };
+  const ok = { success: true, action: 'ai-search', hostname: 'kcritic.kr' }, base = { secret: 's', hostnames: 'kcritic.kr, www.kcritic.kr', token: 't', ip: '1.2.3.4' };
+  assert.strictEqual(await H.siteverify({ ...base, fetchImpl: reply(ok) }), true);
+  assert.strictEqual(seen[0][0], 'https://challenges.cloudflare.com/turnstile/v0/siteverify');
+  assert.deepStrictEqual(Object.fromEntries(seen[0][1].body), { secret: 's', response: 't', remoteip: '1.2.3.4' });
+  assert.strictEqual(await H.siteverify({ ...base, hostnames: 'kcritic.kr', fetchImpl: reply({ ...ok, hostname: 'www.kcritic.kr' }) }), false);
+  for (const bad of [{ ...ok, success: false }, { ...ok, success: 'true' }, { ...ok, action: 'login' }, { ...ok, hostname: 'localhost' }, 'not json'])
+    assert.strictEqual(await H.siteverify({ ...base, fetchImpl: reply(bad) }), false, JSON.stringify(bad));
+  assert.strictEqual(await H.siteverify({ ...base, fetchImpl: reply(ok, 500) }), false, '2xx 가 아니면 실패로 닫는다');
+  assert.strictEqual(await H.siteverify({ ...base, fetchImpl: async () => { throw Error('network'); } }), false);
+  const n = seen.length;
+  for (const o of [{ token: '' }, { token: 'x'.repeat(2049) }, { token: 5 }, { hostnames: '' }, { secret: '' }]) assert.strictEqual(await H.siteverify({ ...base, ...o, fetchImpl: reply(ok) }), false);
+  assert.strictEqual(seen.length, n, '꼴이 틀리면 Cloudflare 를 부르지도 않는다');
+  // 통행증
+  const now = Date.UTC(2026, 11, 12, 6), { pass, exp } = await H.passIssue('secret-a', 'user-1', now);
+  assert.ok(/^\d{10}\.[0-9a-f]{40}$/.test(pass) && exp === Math.floor(now / 1000) + H.PASS_TTL && H.PASS_TTL === 7200);
+  assert.strictEqual(await H.passOk('secret-a', pass, 'user-1', now + 60000), true);
+  assert.strictEqual(await H.passOk('secret-a', pass, 'user-2', now + 60000), false, '다른 사람');
+  assert.strictEqual(await H.passOk('secret-b', pass, 'user-1', now + 60000), false, '비밀값을 바꾸면 무효');
+  assert.strictEqual(await H.passOk('secret-a', pass, 'user-1', now + (H.PASS_TTL + 1) * 1000), false, '만료');
+  assert.strictEqual(await H.passOk('secret-a', `${exp + 99999}.${pass.split('.')[1]}`, 'user-1', now), false, '만료 시각을 고치면 서명이 맞지 않는다');
+  for (const junk of ['', null, 'abc', pass.slice(0, -1), pass + '0']) assert.strictEqual(await H.passOk('secret-a', junk, 'user-1', now), false);
+  assert.ok(!pass.includes('secret-a') && !pass.includes('user-1'));
 });

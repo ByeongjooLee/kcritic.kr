@@ -11,12 +11,14 @@
 // · /api/ai (AI 기반 검색)  기본은 「키 없음」으로 답한다(스위치가 안 보인다). --ai mock 이면 worker/ai.mjs 를 모의 응답으로 돌린다(Claude 를 부르지 않는다 —
 //                  화면의 흐름·상한·캐시를 보려는 것). --ai live 는 환경변수 ANTHROPIC_API_KEY 로 실제 Claude 를 부른다(비용이 든다; 연구자가 직접 켤 때만).
 //                  --ai-tokens N 으로 하루 토큰 상한을 바꿔 상한에 닿았을 때의 화면을 볼 수 있다.
+//                  --turnstile test 는 사람 확인을 Cloudflare 가 공개한 시험용 키(언제나 통과)로 켠다 — 실제 위젯·비밀값은 쓰지 않는다.
 // 벡터 파일은 저장소 밖에서 읽기만 한다.
 import http from "node:http";
 import fs from "node:fs";
 import path from "node:path";
 import { kciSearch } from "../worker/kci.mjs";
 import { handleAi, aiStatus, claudeCall, COLS } from "../worker/ai.mjs";
+import { passIssue, passOk, SITEVERIFY } from "../worker/human.mjs";
 import { pathToFileURL } from "node:url";
 import { REPO, localIndex, readJson } from "./kci_local.mjs";
 
@@ -50,6 +52,8 @@ const aiDeps = () => ({
   cache: { get: async k => aiCache.get(k) || null, put: async (k, v) => { aiCache.set(k, v); } },
   limited: () => false, limits: { tokens: +arg("--ai-tokens", 0), questions: 0 }, call: AI === "live" ? claudeCall : mockCall,
 });
+// 사람 확인 미리보기: Cloudflare 문서의 시험용 사이트 키·비밀값(언제나 통과). 시험용 응답은 action·hostname 이 실제와 달라 성공 여부만 본다(미리보기 전용).
+const TS = arg("--turnstile", "") === "test" ? { sitekey: "1x00000000000000000000AA", secret: "1x0000000000000000000000000000000AA" } : null;
 if (AI) console.log("AI 기반 검색:", AI === "mock" ? "모의 응답(Claude 를 부르지 않음)" : "실제 Claude 호출(ANTHROPIC_API_KEY)");
 const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".mjs": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8",
   ".json": "application/json; charset=utf-8", ".svg": "image/svg+xml", ".png": "image/png", ".ico": "image/x-icon", ".bin": "application/octet-stream", ".ttl": "text/turtle; charset=utf-8" };
@@ -76,9 +80,16 @@ http.createServer(async (req, res) => {
       return send(res, r.status, await r.text());
     }
     if (url.pathname === "/api/ai") {
-      if (req.method === "GET") return send(res, 200, JSON.stringify(await aiStatus(aiDeps())));
+      if (req.method === "GET") { const st = await aiStatus(aiDeps()); return send(res, 200, JSON.stringify(st.on && TS ? { ...st, ts: TS.sitekey } : st)); }
       const chunks = []; for await (const c of req) chunks.push(c);
       let body = null; try { body = JSON.parse(Buffer.concat(chunks).toString("utf8")); } catch {}
+      if (TS) {
+        if (body && body.op === "verify") {
+          const r = await fetch(SITEVERIFY, { method: "POST", body: new URLSearchParams({ secret: TS.secret, response: String(body.token || "") }) }).then(x => x.json()).catch(() => ({}));
+          return send(res, r.success === true ? 200 : 403, JSON.stringify(r.success === true ? { ok: true, ...(await passIssue(TS.secret, "local")) } : { ok: false, why: "human" }));
+        }
+        if (!(await passOk(TS.secret, body && body.pass, "local"))) return send(res, 200, JSON.stringify({ ai: false, why: "human" }));
+      } else if (body && body.op === "verify") return send(res, 200, JSON.stringify({ ok: true, pass: "", exp: 0 }));
       return send(res, 200, JSON.stringify(await handleAi(body, "local", aiDeps())));
     }
     if (url.pathname.startsWith("/api/")) return send(res, 204, "");
