@@ -283,17 +283,24 @@ const json = (obj, status = 200, extra = {}) => new Response(JSON.stringify(obj)
 // 세는 값은 D1 tally 표의 who='ai' 줄(k = tok 토큰 · q 질문 · call 호출)에 날짜별 숫자로만 둔다 — IP·질문 글은 저장하지 않는다.
 const AI_CACHE = 1;                    // 결과 캐시의 판 번호 — 프롬프트나 응답 꼴을 바꾸면 올린다
 const aiHits = new Map();
-// Anthropic 이 키를 받지 않으면(401·403) 이 인스턴스는 10분 동안 키가 없는 것처럼 군다 — 스위치가 숨고, 부르지도 세지도 않는다.
-// 비밀값을 다시 넣으면 새 버전이 되어 인스턴스가 새로 뜨므로 바로 풀린다.
+// Anthropic 이 키를 받지 않으면(401·403) 10분 동안 키가 없는 것처럼 군다 — 스위치가 숨고, 부르지도 세지도 않는다.
+// 인스턴스가 여럿이라 메모리만으로는 모자라(2026-12-12 라이브에서 확인) 표시를 Cache API 에도 둔다. 표시의 주소에는 Worker 버전 번호를 넣는다 —
+// 비밀값을 다시 넣으면 새 버전이 되므로 바로 풀린다. 키에서 만든 값은 어디에도 쓰지 않는다.
 const AI_AUTH_HOLD = 600000;
 let aiAuthFailed = 0;
+const aiAuthFlag = env => new Request(`https://kcritic.kr/api/ai-cache/auth/${String(env.CF_VERSION && env.CF_VERSION.id || "v").replace(/[^0-9a-zA-Z-]/g, "")}`);
+async function aiKeyRejected(env) {
+  if (Date.now() - aiAuthFailed < AI_AUTH_HOLD) return true;
+  try { if (await caches.default.match(aiAuthFlag(env))) { aiAuthFailed = Date.now(); return true; } } catch {}
+  return false;
+}
 function aiLimited(ip) {               // 같은 IP 분당 호출 상한(인스턴스 메모리에서만 센다)
   const now = Date.now(), arr = (aiHits.get(ip) || []).filter(t => now - t < 60000);
   arr.push(now); aiHits.set(ip, arr);
   if (aiHits.size > 5000) aiHits.clear();
   return arr.length > IP_PER_MIN;
 }
-function aiDeps(env) {
+function aiDeps(env, rejected) {
   const counters = env.DB ? {
     get: async () => Object.fromEntries((await env.DB.prepare("SELECT k, n FROM tally WHERE day = ?1 AND who = 'ai' AND kind = 'ai'").bind(DAY()).all()).results.map(r => [r.k, r.n])),
     add: async o => {
@@ -307,11 +314,12 @@ function aiDeps(env) {
     get: async key => { const r = await caches.default.match(at(key)); return r ? r.json() : null; },
     put: (key, value) => caches.default.put(at(key), json(value, 200, { "cache-control": "public, max-age=86400" })),
   };
-  return { apiKey: Date.now() - aiAuthFailed < AI_AUTH_HOLD ? undefined : env.ANTHROPIC_API_KEY, counters, cache, limited: aiLimited,
+  return { apiKey: rejected ? undefined : env.ANTHROPIC_API_KEY, counters, cache, limited: aiLimited,
     limits: { tokens: Number(env.AI_DAILY_TOKENS) || 0, questions: Number(env.AI_DAILY_QUESTIONS) || 0 } };
 }
 async function handleAiRoute(request, env, url) {
-  if (request.method === "GET") return json(await aiStatus(aiDeps(env)));
+  const rejected = env.ANTHROPIC_API_KEY ? await aiKeyRejected(env) : false;
+  if (request.method === "GET") return json(await aiStatus(aiDeps(env, rejected)));
   if (request.method !== "POST") return json({ ai: false, why: "bad" }, 405);
   // 다른 사이트가 방문자의 브라우저로 이 주소를 불러 사용료를 떠넘기지 못하게, 같은 사이트의 화면에서 온 요청만 받는다
   const origin = request.headers.get("origin");
@@ -319,8 +327,11 @@ async function handleAiRoute(request, env, url) {
   if (botOf(request.headers.get("user-agent") || "")) return json({ ai: false, why: "off" });
   let body;
   try { const t = await request.text(); if (t.length > MAX_BODY) throw 0; body = JSON.parse(t); } catch { return json({ ai: false, why: "bad" }, 400); }
-  const out = await handleAi(body, request.headers.get("cf-connecting-ip") || "?", aiDeps(env));
-  if (out.why === "error" && (out.status === 401 || out.status === 403)) aiAuthFailed = Date.now();
+  const out = await handleAi(body, request.headers.get("cf-connecting-ip") || "?", aiDeps(env, rejected));
+  if (out.why === "error" && (out.status === 401 || out.status === 403)) {
+    aiAuthFailed = Date.now();
+    try { await caches.default.put(aiAuthFlag(env), new Response("1", { headers: { "cache-control": `public, max-age=${AI_AUTH_HOLD / 1000}` } })); } catch {}
+  }
   return json(out);
 }
 

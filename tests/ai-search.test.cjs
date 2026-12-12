@@ -181,7 +181,7 @@ test('Worker: /api/ai 는 키·상한·출처를 지키고, 세는 값은 날짜
     // Anthropic 이 키를 받지 않으면(401): 그 요청은 error 로 답하고, 그 뒤 10분은 키가 없는 것처럼 — 스위치가 숨고 부르지도 세지도 않는다
     tally.clear(); outbound.length = 0;
     globalThis.fetch = async (url, init) => { outbound.push([String(url), init]); return new Response(JSON.stringify({ type: 'error', error: { type: 'authentication_error', message: 'invalid x-api-key' } }), { status: 401 }); };
-    const open = { DB, ANTHROPIC_API_KEY: KEY };
+    const open = { DB, ANTHROPIC_API_KEY: KEY, CF_VERSION: { id: 'ver-1' } };
     const warned = [], realWarn = console.warn; console.warn = (...a) => { warned.push(a.join(' ')); };
     try {
       assert.deepStrictEqual(await (await call('POST', { op: 'parse', q: '채만식 소설의 풍자' }, open)).json(), { ai: false, why: 'error', status: 401 });
@@ -189,6 +189,8 @@ test('Worker: /api/ai 는 키·상한·출처를 지키고, 세는 값은 날짜
       assert.deepStrictEqual(await (await call('POST', { op: 'parse', q: '이태준 단편의 서정' }, open)).json(), { ai: false, why: 'off' });
     } finally { console.warn = realWarn; }
     assert.strictEqual(outbound.length, 1, '키가 거절된 뒤에는 다시 부르지 않는다');
+    assert.ok(cache.has('https://kcritic.kr/api/ai-cache/auth/ver-1') && !JSON.stringify([...cache]).includes(KEY), '거절 표시는 버전 번호로 — 키에서 만든 값이 없다');
+    assert.ok(T('worker/index.js').includes('caches.default.match(aiAuthFlag(env))') && T('wrangler.jsonc').includes('"version_metadata": { "binding": "CF_VERSION" }'), '다른 인스턴스도 Cache API 의 표시를 본다');
     assert.deepStrictEqual([...tally.values()].reduce((a, b) => a + b, 0), 2, '거절된 한 번(q·call)만 센다');
     assert.ok(warned.length === 1 && /anthropic 401 authentication_error/.test(warned[0]) && !warned[0].includes(KEY) && !warned[0].includes('채만식'), '실패 기록에는 코드·오류 종류만 — 키와 질문이 없다');
   } finally { fs.unlinkSync(tmp); globalThis.fetch = realFetch; }
