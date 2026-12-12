@@ -243,14 +243,14 @@ function answerBox(text,find){
    li.append(make("b",String(i+1)),make("span",label),ref);ol.append(li);});box.append(ol);}
  const c=make("p","AI(Claude)가 아래 후보의 서지·태그·공개 요지만 보고 쓴 답입니다. 글과 논문의 본문을 읽고 쓴 것이 아니어서 실제 내용과 다를 수 있습니다. 번호를 눌러 자료에서 확인해 주세요.");c.className="caveat";box.append(c);
 }
-const AI_PER=20,AI_WHY={off:"AI 기반 검색이 아직 준비되지 않아 기본 검색 결과를 보입니다.",cap:"오늘의 AI 사용 한도가 다 차서 기본 검색 결과를 보입니다. 내일 다시 쓸 수 있습니다.",
+const AI_PER=20,AI_WHY={off:"AI 기반 검색이 아직 준비되지 않아 기본 검색 결과를 보입니다.",cap:"오늘의 AI 사용 한도가 다 차서 기본 검색 결과를 보입니다. 내일 다시 쓸 수 있습니다.",limit:"오늘 쓸 수 있는 AI 질문(한 사람 하루 20개)을 다 써서 기본 검색 결과를 보입니다. 내일 다시 쓸 수 있습니다.",
  busy:"요청이 잦아 AI 단계를 건너뛰고 기본 검색 결과를 보입니다. 잠시 뒤 다시 찾아 주세요.",scope:"자료 찾기에 맞는 질문이 아니어서 AI 단계를 건너뛰고 기본 검색 결과를 보입니다.",
  bad:"AI 응답을 받지 못해 기본 검색 결과를 보입니다.",error:"AI 응답을 받지 못해 기본 검색 결과를 보입니다."};
 const aiOn=()=>{const t=ui("ai-toggle");return !!t&&!ui("ai-switch").hidden&&!t.disabled&&t.checked;};
 getJson("/api/ai").then(s=>{
- if(!s||(!s.on&&s.why!=="cap"))return;   // 키가 없는 서버: 스위치를 보이지 않는다
+ if(!s||(!s.on&&s.why!=="cap"&&s.why!=="limit"))return;   // 키가 없는 서버: 스위치를 보이지 않는다
  const box=ui("ai-switch"),t=ui("ai-toggle");box.hidden=false;
- if(!s.on){t.disabled=true;ui("ai-note").textContent="오늘의 AI 사용 한도가 다 찼습니다. 내일 다시 켤 수 있습니다.";return;}
+ if(!s.on){t.disabled=true;ui("ai-note").textContent=s.why==="limit"?"오늘 쓸 수 있는 AI 질문(한 사람 하루 20개)을 다 썼습니다. 내일 다시 켤 수 있습니다.":"오늘의 AI 사용 한도가 다 찼습니다. 내일 다시 켤 수 있습니다.";return;}
  let saved=null;try{saved=sessionStorage.getItem("kc-ai");}catch{}
  if(saved==="1"){t.checked=true;if(ui("unified-query").value.trim())run();}
  t.addEventListener("change",()=>{try{sessionStorage.setItem("kc-ai",t.checked?"1":"0");}catch{}if(ui("unified-query").value.trim())run();});
