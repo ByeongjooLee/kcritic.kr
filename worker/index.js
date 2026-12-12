@@ -281,7 +281,7 @@ const json = (obj, status = 200, extra = {}) => new Response(JSON.stringify(obj)
 // POST → { op: "parse" | "rerank", q, … } → { ai: true, … } 또는 { ai: false, why }
 // 키는 Worker 비밀값 ANTHROPIC_API_KEY 로만 읽는다(코드·설정 파일·로그에 적지 않는다). 상한은 변수 AI_DAILY_TOKENS · AI_DAILY_QUESTIONS.
 // 세는 값은 D1 tally 표의 who='ai' 줄(k = tok 토큰 · q 질문 · call 호출)에 날짜별 숫자로만 둔다 — IP·질문 글은 저장하지 않는다.
-const AI_CACHE = 1;                    // 결과 캐시의 판 번호 — 프롬프트나 응답 꼴을 바꾸면 올린다
+const AI_CACHE = 2;                    // 결과 캐시의 판 번호 — 프롬프트나 응답 꼴을 바꾸면 올린다
 const aiHits = new Map();
 // Anthropic 이 키를 받지 않으면(401·403) 10분 동안 키가 없는 것처럼 군다 — 스위치가 숨고, 부르지도 세지도 않는다.
 // 인스턴스가 여럿이라 메모리만으로는 모자라(2026-12-12 라이브에서 확인) 표시를 Cache API 에도 둔다. 표시의 주소에는 Worker 버전 번호를 넣는다 —
@@ -289,6 +289,12 @@ const aiHits = new Map();
 const AI_AUTH_HOLD = 600000;
 let aiAuthFailed = 0;
 const aiAuthFlag = env => new Request(`https://kcritic.kr/api/ai-cache/auth/${String(env.CF_VERSION && env.CF_VERSION.id || "v").replace(/[^0-9a-zA-Z-]/g, "")}`);
+// 거절된 키가 어떤 꼴인지만 로그에 남긴다(길이와 머리 꼴의 종류) — 키 글자는 적지 않는다
+function keyShape(k) {
+  k = String(k || "");
+  const kind = /^sk-ant-api/.test(k) ? "API 키 꼴" : /^sk-ant-oat/.test(k) ? "OAuth 토큰 꼴(API 키 아님)" : /^sk-ant-/.test(k) ? "sk-ant- 로 시작" : /^apikey_/.test(k) ? "키 ID 꼴(키 아님)" : "알 수 없는 꼴";
+  return `${kind}, ${k.length}자${/\s/.test(k) ? ", 공백 포함" : ""}${/["\u0027]/.test(k) ? ", 따옴표 포함" : ""}`;
+}
 async function aiKeyRejected(env) {
   if (Date.now() - aiAuthFailed < AI_AUTH_HOLD) return true;
   try { if (await caches.default.match(aiAuthFlag(env))) { aiAuthFailed = Date.now(); return true; } } catch {}
@@ -330,6 +336,7 @@ async function handleAiRoute(request, env, url) {
   const out = await handleAi(body, request.headers.get("cf-connecting-ip") || "?", aiDeps(env, rejected));
   if (out.why === "error" && (out.status === 401 || out.status === 403)) {
     aiAuthFailed = Date.now();
+    console.warn("ai key rejected:", out.status, keyShape(env.ANTHROPIC_API_KEY));
     try { await caches.default.put(aiAuthFlag(env), new Response("1", { headers: { "cache-control": `public, max-age=${AI_AUTH_HOLD / 1000}` } })); } catch {}
   }
   return json(out);

@@ -64,7 +64,7 @@ async function run(event){
  ui("common-references").hidden=!/김\s*기\s*림|金起林|金基林/.test(q);
  ui("references-results").replaceChildren();ui("references-status").textContent="참고문헌 인용 빈도를 불러오고 있습니다…";
  ui("trend").hidden=true;ui("trend").replaceChildren();
- ui("ai-status").hidden=true;ui("ai-status").textContent="";
+ ui("ai-status").hidden=true;ui("ai-status").textContent="";ui("ai-answer").hidden=true;ui("ai-answer").replaceChildren();
  // AI 기반 검색(2026-12-12): 스위치가 켜져 있을 때만 쓴다. 칸마다 제 목록(pg)·후보 서지 만드는 법(cand)·이유 붙이는 법(mark)·보강 검색(extra)을 여기 올려 두고,
  // 세 칸이 다 그려진 뒤 aiFlow 가 앞쪽을 다시 줄 세운다. 꺼져 있으면 cols 는 쓰이지 않고 note 도 비어 있어 화면이 예전과 같다.
  const ai=aiOn(),cols={},aiNote=k=>cols[k]&&cols[k].note||"";
@@ -138,7 +138,7 @@ async function run(event){
   const only=names.length?` · ${quoted(names)} 이름이 필자·다룬 인물·제목·본문에서 확인된 글만`:"";
   const pg=pager("criticism",id,(list,[t,m,u,ext,rec,why,tags,,aiWhy])=>card(list,t,m,u,ext,rec,why,tags,aiWhy),st=>{
    ui("criticism-status").textContent=merged.length?`${st.shown<merged.length?`${names.length?"":"관련도순 "}${merged.length}편 가운데 ${st.shown}편 표시`:`${merged.length}편`} · 『문학과사회』·전집 ${a.length}편, 『창작과비평』 ${b.length}편${only}${slow?" · 일부 검색 기능 지연":""}${aiNote("e")}`:names.length?`${quoted(names)} 이름이 필자·다룬 인물·제목·본문에서 확인되는 비평 글이 없습니다.`:"관련 비평이 없습니다.";});
-  cols.e={pg,key:r=>r[2],cand:r=>r[7],mark:(r,w)=>{r[8]=w;},
+  cols.e={pg,key:r=>r[2],cand:r=>r[7],mark:(r,w)=>{r[8]=w;},link:r=>[r[0],r[2],r[3]],
    extra:!names.length&&D0?async q2=>(await FIND.find(q2,D0,20,async(query,words)=>getJson(`/api/find?q=${encodeURIComponent(query)}&w=${encodeURIComponent(words.join(","))}`))).results.map(r=>{const e=E.get(r.id);return e&&essayRow(e,grounds(r));}).filter(Boolean):null};
   pg.rows=merged;pg.show(first.length);
  })().catch(()=>{if(id===generation)ui("criticism-status").textContent="현장비평 검색을 불러오지 못했습니다. 다시 검색해 주세요.";});
@@ -157,7 +157,7 @@ async function run(event){
    ui("research-status").textContent=byName?(data.total?`${data.total.toLocaleString()}편 · 이름이 본문·제목·저자로 확인된 논문만 · ${st.shown}편 표시`:"그 이름이 확인되는 박사논문이 없습니다.")
     :strict?(st.rows.length?`${st.shown}편 표시 · ${quoted(names)} 이름이 제목·저자·주요 인물로 확인된 논문만`:`${quoted(names)} 이름이 제목·저자·주요 인물로 확인되는 박사논문이 없습니다.`)
     :data.total?`${data.total.toLocaleString()}편 후보 · ${data.mode==="semantic"?"관련도순":data.mode==="filtered"?"조건 일치":"낱말 검색 (의미 검색 지연)"} ${st.shown}편 표시`:"일치하는 학술연구가 없습니다.";ui("research-status").textContent+=via+aiNote("t");});
-  cols.t={pg,key:r=>ResearchPublic.thesisId(r)||r.title,cand:r=>({t:r.title,a:r.author,y:r.year,v:"박사학위논문",c:(r.keywords||[]).slice(0,6)}),mark:(r,w)=>{r.aiWhy=w;},
+  cols.t={pg,key:r=>ResearchPublic.thesisId(r)||r.title,cand:r=>({t:r.title,a:r.author,y:r.year,v:"박사학위논문",c:(r.keywords||[]).slice(0,6)}),mark:(r,w)=>{r.aiWhy=w;},link:r=>{const sid=ResearchPublic.thesisId(r);return [r.title,sid?ResearchPublic.link("thesis",sid):null,false];},
    extra:!byName&&!strict?async q2=>(await getJson("/theses/api/search",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({query:q2})})).results||[]:null};
   const chain=offset=>Number.isInteger(offset)&&offset>0?async st=>{const d=await ask(offset);if(id!==generation)return;st.rows.push(...keep(d.results||[]));st.next=chain(d.nextOffset);}:null;
   pg.rows=keep(data.results||[]);pg.next=chain(data.nextOffset);if(!strict&&Number.isInteger(data.total))pg.total=data.total;pg.show(STEP);
@@ -178,7 +178,7 @@ async function run(event){
   const pg=pager("kci",id,(list,r)=>card(list,r[1],[r[2],r[3]?`『${r[3]}』`:"",r[4],"학술지 논문"].filter(Boolean).join(" · "),/^ART\d{6,12}$/.test(r[0])?KCI_URL+r[0]:null,true,null,[r[7]&&r[7].length?`제목에 ${r[7].slice(0,3).join("·")}`:"",r[8]&&r[8].length?`저자 ${r[8].slice(0,2).join("·")}`:""].filter(Boolean).join(" · "),null,r.aiWhy),st=>{
    ui("kci-status").textContent=names.length?(st.rows.length?`상위 ${st.shown}편 · ${quoted(names)} 이름이 제목에 그대로 있거나 저자인 논문만`:`${quoted(names)} 이름이 제목에 있거나 저자인 학술지 논문이 없습니다.`)
     :st.rows.length?`상위 ${st.shown}편 · ${data.sem?"관련도순(뜻 + 제목·저자 낱말)":"제목·저자 낱말 일치만 (뜻 검색 지연)"}`:(data.sem?"관련 학술지 논문이 없습니다.":"제목·저자에 질문 낱말이 든 논문이 없습니다. (뜻 검색 지연)");ui("kci-status").textContent+=via+aiNote("k");});
-  cols.k={pg,key:r=>r[0],cand:r=>({t:r[1],a:r[2],y:r[4],v:r[3]}),mark:(r,w)=>{r.aiWhy=w;},
+  cols.k={pg,key:r=>r[0],cand:r=>({t:r[1],a:r[2],y:r[4],v:r[3]}),mark:(r,w)=>{r.aiWhy=w;},link:r=>[r[1],/^ART\d{6,12}$/.test(r[0])?KCI_URL+r[0]:null,true],
    extra:!names.length?async q2=>(await getJson(`/api/kci?v=${KCI_API}&q=${encodeURIComponent(q2)}`)).rows||[]:null};
   // 처음에는 20편만 받는다. 더 있으면(more) 「더 보기」를 누를 때 100편까지 한 번 더 받아 이미 보인 것을 빼고 잇는다.
   // 뜻이 가까운 후보는 서버 색인이 한 번에 50편까지만 주므로, 그 뒤는 제목·저자 낱말이 맞은 논문이 잇는다.
@@ -195,7 +195,7 @@ async function run(event){
   const p=await post({op:"parse",q});if(id!==generation)return;
   if(!p.ai){say(AI_WHY[p.why]||AI_WHY.error);return;}
   const head=`AI 해석: ${p.topic}`+[(p.persons||[]).length?` · 인물 ${p.persons.join(", ")}`:"",(p.concepts||[]).length?` · 개념 ${p.concepts.join(", ")}`:"",p.years?` · 시기 ${p.years[0]}–${p.years[1]}`:""].join("");
-  say(`${head} — 결과를 다시 줄 세우고 있습니다…`);
+  say(`${head} — 답변을 쓰고 결과를 다시 줄 세우고 있습니다…`);answerBox(null);
   await Promise.allSettled([field,research,kci]);if(id!==generation)return;
   const flat=x=>String(x||"").replace(/\s/g,"").toLowerCase(),q2=(p.queries||[]).find(x=>flat(x)&&flat(x)!==flat(q)&&flat(x)!==flat(qn));
   const picked={},body={op:"rerank",q,topic:p.topic,c:{}};
@@ -204,19 +204,42 @@ async function run(event){
    if(q2&&c.extra){const have=new Set(c.pg.rows.map(c.key));more=(await c.extra(q2).catch(()=>[])).filter(r=>!have.has(c.key(r))&&have.add(c.key(r))).slice(0,8);}
    picked[k]=[...c.pg.rows.slice(0,AI_PER-more.length),...more];body.c[k]=picked[k].map(c.cand);}));
   if(id!==generation)return;
-  if(!Object.values(picked).some(x=>x.length)){say(head);return;}
+  if(!Object.values(picked).some(x=>x.length)){say(head);answerBox("");return;}
   const r=await post(body);if(id!==generation)return;
-  if(!r.ai){say(`${head} — ${AI_WHY[r.why]||AI_WHY.error}`);return;}
+  if(!r.ai){say(`${head} — ${AI_WHY[r.why]||AI_WHY.error}`);answerBox("");return;}
+  answerBox(r.answer||"",(k,n)=>{const c=cols[k],row=c&&picked[k]&&picked[k][n-1];return row?c.link(row):null;});
   for(const [k,c] of Object.entries(cols)){
    const top=(r[k]||[]).map(([i,why])=>{const row=picked[k]&&picked[k][i];if(row)c.mark(row,why);return row;}).filter(Boolean),on=new Set(top);
    if(!top.length)continue;
    c.note=` · AI가 ${top.length}편을 앞에 세움`;c.pg.reorder([...top,...c.pg.rows.filter(x=>!on.has(x))]);}
   say(r.intro?`${head} — ${r.intro}`:head);
- })().catch(()=>{if(id===generation){ui("ai-status").hidden=false;ui("ai-status").textContent=AI_WHY.error;}}):null;
+ })().catch(()=>{if(id===generation){ui("ai-status").hidden=false;ui("ai-status").textContent=AI_WHY.error;answerBox("");}}):null;
  await Promise.allSettled([field,research,references,kci,aiFlow]);
 }
 // ── AI 기반 검색 스위치(기본 꺼짐). 서버에 키가 없으면 스위치를 아예 보이지 않고, 하루 상한에 닿았으면 꺼 둔 채로 알린다.
 // 켠 것은 이 탭에서만 기억한다(sessionStorage) — 다음에 다시 들르면 꺼진 채로 시작한다.
+// AI 답변 칸(세 칸 위) — 스위치가 켜졌을 때만 쓰인다. text 가 null 이면 「쓰는 중」, 빈 문자열이면 감춘다.
+// 답 속의 [비평 2]·[박사 1]·[학술지 3](번호 = 보낸 후보의 순서)을 나온 순서대로 1, 2, 3… 번호 단추로 바꾸고 아래에 그 자료를 적는다. 글자는 모두 textContent 로만 넣는다.
+const AI_COL={"비평":["e","현장비평"],"박사":["t","박사논문"],"학술지":["k","학술지 논문"]};
+function answerBox(text,find){
+ const box=ui("ai-answer");box.replaceChildren();
+ if(text===""||(text!==null&&!String(text).trim())){box.hidden=true;return;}
+ box.hidden=false;box.append(make("h2","AI 답변"));
+ if(text===null){const w=make("p","답변을 쓰고 있습니다…");w.className="body wait";box.append(w);return;}
+ const body=make("p",""),cited=[],seen=new Map();body.className="body";
+ let last=0;const re=/\[(비평|박사|학술지) (\d{1,3})\]/g;
+ for(const m of String(text).matchAll(re)){
+  body.append(String(text).slice(last,m.index).replace(/\s+$/,""));last=m.index+m[0].length;
+  const hit=find&&find(AI_COL[m[1]][0],+m[2]);if(!hit||!hit[0])continue;
+  const key=m[1]+m[2];if(!seen.has(key)){seen.set(key,cited.length+1);cited.push([AI_COL[m[1]][1],...hit]);}
+  const a=make(hit[1]?"a":"span",String(seen.get(key)));a.className="cite";a.title=hit[0];
+  if(hit[1]){a.href=hit[1];if(hit[2]){a.target="_blank";a.rel="noopener noreferrer";}}
+  body.append(a);}
+ body.append(String(text).slice(last));box.append(body);
+ if(cited.length){const ol=make("ol","");ol.setAttribute("aria-label","답변이 근거로 든 자료");
+  cited.forEach(([label,title,url,ext],i)=>{const li=make("li",""),t=make(url?"a":"em",title);if(url){t.href=url;if(ext){t.target="_blank";t.rel="noopener noreferrer";}}li.append(make("b",String(i+1)),make("span",label),t);ol.append(li);});box.append(ol);}
+ const c=make("p","AI(Claude)가 아래 후보의 서지·태그·공개 요지만 보고 쓴 답입니다. 글과 논문의 본문을 읽고 쓴 것이 아니어서 실제 내용과 다를 수 있습니다. 번호를 눌러 자료에서 확인해 주세요.");c.className="caveat";box.append(c);
+}
 const AI_PER=20,AI_WHY={off:"AI 기반 검색이 아직 준비되지 않아 기본 검색 결과를 보입니다.",cap:"오늘의 AI 사용 한도가 다 차서 기본 검색 결과를 보입니다. 내일 다시 쓸 수 있습니다.",
  busy:"요청이 잦아 AI 단계를 건너뛰고 기본 검색 결과를 보입니다. 잠시 뒤 다시 찾아 주세요.",scope:"자료 찾기에 맞는 질문이 아니어서 AI 단계를 건너뛰고 기본 검색 결과를 보입니다.",
  bad:"AI 응답을 받지 못해 기본 검색 결과를 보입니다.",error:"AI 응답을 받지 못해 기본 검색 결과를 보입니다."};

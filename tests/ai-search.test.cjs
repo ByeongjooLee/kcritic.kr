@@ -23,7 +23,7 @@ const deps = (over = {}) => {
     cache: { get: async k => store.get(k) || null, put: async (k, v) => { store.set(k, v); } },
     call: async a => { calls.push(a); return a.system.includes('질의 해석기')
       ? { tokens: 600, data: { topic: '김수영 시에서 자유가 뜻하는 것', queries: ['김수영 자유', '김수영 시 자유 의식', 'x', '넷째는 버린다'], persons: ['김수영'], concepts: ['자유'], years: [1950, 1969], extra: '버림' } }
-      : { tokens: 9000, data: { intro: '김수영의 자유를 다룬 글부터 보시기 바랍니다.', e: [{ n: 2, why: '제목이 김수영 시의 자유를 직접 다룹니다' }, { n: 2, why: '겹침' }, { n: 99, why: '없는 번호' }, { n: 1, why: 'x'.repeat(300) }], t: [{ n: 1, why: '자유 개념 태그' }], k: 'not a list', leak: '버림' } }; },
+      : { tokens: 9000, data: { answer: '김수영의 자유는 비평에서 일찍 다뤄졌습니다 [비평 2] . 박사논문도 있습니다 [박사 1, 학술지 4] [비평 77]. ' + '가'.repeat(900), intro: '김수영의 자유를 다룬 글부터 보시기 바랍니다.', e: [{ n: 2, why: '제목이 김수영 시의 자유를 직접 다룹니다' }, { n: 2, why: '겹침' }, { n: 99, why: '없는 번호' }, { n: 1, why: 'x'.repeat(300) }], t: [{ n: 1, why: '자유 개념 태그' }], k: 'not a list', leak: '버림' } }; },
     ...over } };
 };
 const cands = { e: [{ t: '첫 글', a: '김현', y: '1975', v: '전집', p: ['김수영'], c: ['자유'], body: '원문 문장은 받지 않는다', abstract: '초록도 받지 않는다' }, { t: '시의 자유와 관습의 굴레', a: '유종호', y: 1981, v: '전집' }], t: [{ t: '김수영 시 연구', a: '아무개', y: 2010, c: ['자유', '참여시'] }], k: [] };
@@ -59,7 +59,13 @@ test('질문 해석: 정해진 칸만 돌려주고, 자료 찾기가 아닌 질�
 test('재순위: 공개 서지의 정해진 칸만 보내고, 후보 번호와 짧은 이유만 돌려준다', async () => {
   const A = await ai(), x = deps();
   const r = await A.handleAi({ op: 'rerank', q: '김수영 시의 자유', topic: '김수영 시에서 자유가 뜻하는 것', c: cands }, 'ip', x.d);
-  assert.deepStrictEqual(Object.keys(r).sort(), ['ai', 'e', 'intro', 'k', 't']);
+  assert.deepStrictEqual(Object.keys(r).sort(), ['ai', 'answer', 'e', 'intro', 'k', 't']);
+  // 답: 근거 표시는 [갈래 번호] 꼴로만, 보낸 후보에 없는 번호(학술지 4·비평 77)는 지운다. 길이 상한
+  assert.ok(r.answer.startsWith('김수영의 자유는 비평에서 일찍 다뤄졌습니다 [비평 2]. 박사논문도 있습니다 [박사 1].'), r.answer.slice(0, 80));
+  assert.ok(r.answer.length <= A.LIM.answer && !r.answer.includes('학술지 4') && !r.answer.includes('비평 77'));
+  assert.strictEqual(A.shapeAnswer('', cands), '');
+  for (const w of ['[비평 2], [박사 1], [학술지 3]', '옮겨 적지 않는다', '지어내지 않는다', '만들어 내지 않는다', '모자라면']) assert.ok(A.RERANK_SYS.includes(w), w);
+  assert.ok(A.PARSE_SYS.includes('"김수영 시에서 자유는 어떻게 다뤄졌나" → 범위 안') && A.PARSE_SYS.includes('"오늘 날씨 어때" → 범위 밖'));
   assert.deepStrictEqual(r.e.map(x => x[0]), [1, 0], '번호는 0부터, 겹친 번호·없는 번호는 버린다');
   assert.ok(r.e[1][1].length <= A.LIM.why && r.intro.length <= A.LIM.intro); assert.deepStrictEqual(r.t, [[0, '자유 개념 태그']]); assert.deepStrictEqual(r.k, []);
   const sent = x.calls[0].user;
@@ -119,6 +125,15 @@ test('Claude 요청의 꼴: 모델·생각 깊이·거절 때 대체, 키는 머
   assert.ok(body.max_tokens >= 8000 && body.system.startsWith('S') && body.system.includes('JSON 객체 하나'));
   assert.deepStrictEqual(body.messages, [{ role: 'user', content: 'U' }]);
   assert.ok(!init.body.includes(KEY), '키는 본문에 넣지 않는다');
+  // x-api-key 로 401 이면 같은 요청을 Authorization: Bearer 로 한 번 더 — 통하면 그 뒤로는 Bearer 로 보낸다
+  const styles = [];
+  const bearerOnly = async (url, init) => { styles.push(init.headers.authorization ? 'bearer' : 'x-api-key'); return init.headers.authorization === `Bearer ${KEY}` && !init.headers['x-api-key']
+    ? new Response(JSON.stringify({ stop_reason: 'end_turn', usage: { input_tokens: 10, output_tokens: 5 }, content: [{ type: 'text', text: '{"topic":"t"}' }] }), { status: 200 })
+    : new Response(JSON.stringify({ type: 'error', error: { type: 'authentication_error' } }), { status: 401 }); };
+  const B = await import(pathToFileURL(path.join(root, 'worker/ai.mjs')).href + '?bearer');   // 기억하는 값이 다른 테스트에 번지지 않게 따로 읽는다
+  assert.deepStrictEqual(await B.claudeCall({ apiKey: KEY, system: 'S', user: 'U', fetchImpl: bearerOnly }), { data: { topic: 't' }, tokens: 15 });
+  await B.claudeCall({ apiKey: KEY, system: 'S', user: 'U', fetchImpl: bearerOnly });
+  assert.deepStrictEqual(styles, ['x-api-key', 'bearer', 'bearer']);
   // 거절·잘림·HTTP 오류·JSON 아님 → 던진다(쓴 토큰은 실어 보낸다)
   await assert.rejects(A.claudeCall({ apiKey: KEY, system: 'S', user: 'U', fetchImpl: ok({ stop_reason: 'refusal', usage: { input_tokens: 50, output_tokens: 0 }, content: [] }) }), e => e.tokens === 50);
   await assert.rejects(A.claudeCall({ apiKey: KEY, system: 'S', user: 'U', fetchImpl: ok({ stop_reason: 'end_turn', usage: {}, content: [{ type: 'text', text: '죄송합니다' }] }) }), /no json/);
@@ -188,11 +203,12 @@ test('Worker: /api/ai 는 키·상한·출처를 지키고, 세는 값은 날짜
       assert.deepStrictEqual(await (await call('GET', null, open)).json(), { on: false, why: 'off' });
       assert.deepStrictEqual(await (await call('POST', { op: 'parse', q: '이태준 단편의 서정' }, open)).json(), { ai: false, why: 'off' });
     } finally { console.warn = realWarn; }
-    assert.strictEqual(outbound.length, 1, '키가 거절된 뒤에는 다시 부르지 않는다');
+    assert.strictEqual(outbound.length, 2, '거절된 질문 하나에서 두 머리말(x-api-key, Bearer)로 한 번씩만 — 그 뒤에는 다시 부르지 않는다');
+    assert.ok(outbound[0][1].headers['x-api-key'] === KEY && outbound[1][1].headers.authorization === `Bearer ${KEY}` && !outbound[1][1].headers['x-api-key']);
     assert.ok(cache.has('https://kcritic.kr/api/ai-cache/auth/ver-1') && !JSON.stringify([...cache]).includes(KEY), '거절 표시는 버전 번호로 — 키에서 만든 값이 없다');
     assert.ok(T('worker/index.js').includes('caches.default.match(aiAuthFlag(env))') && T('wrangler.jsonc').includes('"version_metadata": { "binding": "CF_VERSION" }'), '다른 인스턴스도 Cache API 의 표시를 본다');
     assert.deepStrictEqual([...tally.values()].reduce((a, b) => a + b, 0), 2, '거절된 한 번(q·call)만 센다');
-    assert.ok(warned.length === 1 && /anthropic 401 authentication_error/.test(warned[0]) && !warned[0].includes(KEY) && !warned[0].includes('채만식'), '실패 기록에는 코드·오류 종류만 — 키와 질문이 없다');
+    assert.ok(warned.length === 2 && /anthropic 401 authentication_error/.test(warned[0]) && /ai key rejected: 401 알 수 없는 꼴, 22자$/.test(warned[1]) && warned.every(w => !w.includes(KEY) && !w.includes('채만식')), '실패 기록에는 코드·오류 종류와 키의 꼴(종류·길이)만 — 키와 질문이 없다');
   } finally { fs.unlinkSync(tmp); globalThis.fetch = realFetch; }
 });
 
@@ -206,6 +222,12 @@ test('화면: 스위치는 기본 꺼짐이고, 꺼져 있으면 AI 코드는 �
   assert.strictEqual((js.match(/\/api\/ai/g) || []).length, 2, '상태 확인(GET) 한 곳과 aiFlow 의 POST 한 곳');
   assert.ok(js.indexOf('"/api/ai",{method:"POST"') > js.indexOf('const aiFlow=ai?'), 'POST 는 aiFlow 안에만 있다');
   assert.ok(js.includes('sessionStorage.setItem("kc-ai"') && !js.includes('localStorage.setItem("kc-ai"'), '켠 것은 그 탭에서만 기억한다');
+  // AI 답변 칸: 세 칸 위에 숨긴 채 있고, 스위치가 켜졌을 때만(aiFlow 안에서만) 채운다. 글자는 textContent 로만 넣는다
+  assert.ok(html.indexOf('id="ai-answer"') > 0 && html.indexOf('id="ai-answer"') < html.indexOf('class="search-columns"') && /id="ai-answer"[^>]*hidden/.test(html));
+  const box = js.slice(js.indexOf('function answerBox('), js.indexOf('const AI_PER='));
+  assert.ok(box.includes('AI 답변') && box.includes('본문을 읽고 쓴 것이 아니어서') && !/innerHTML|insertAdjacentHTML/.test(box));
+  assert.ok(js.indexOf('answerBox(r.answer') > js.indexOf('const aiFlow=ai?') && js.includes('ui("ai-answer").hidden=true'));
+  assert.ok(html.includes('답변을 쓰고') && T('index.html').includes('답변을 쓰고') && data.includes('「AI 답변」'));
   // 보내는 것은 줄의 후보 서지(cand)뿐 — 정해진 칸
   for (const w of ['cand:r=>r[7]', 'cand:r=>({t:r.title,a:r.author,y:r.year,v:"박사학위논문",c:(r.keywords||[]).slice(0,6)})', 'cand:r=>({t:r[1],a:r[2],y:r[4],v:r[3]})']) assert.ok(js.includes(w), w);
   assert.ok(js.includes('c.pg.reorder(') && js.includes('aiNote("e")') && js.includes('aiNote("t")') && js.includes('aiNote("k")'));

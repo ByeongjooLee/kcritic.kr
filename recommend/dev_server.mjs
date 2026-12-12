@@ -39,7 +39,7 @@ if (THESES) {
 const AI = arg("--ai", ""), aiUsed = { tok: 0, q: 0, call: 0 }, aiCache = new Map();
 const mockCall = async ({ user, system }) => {          // Claude 를 부르지 않는 모의 응답: 해석은 질문 앞 두 낱말, 재순위는 후보 앞 다섯 편을 거꾸로
   if (system.includes("질의 해석기")) return { tokens: 700, data: { topic: `「${user}」에 관한 글·논문(모의 해석)`, queries: [user.split(/\s+/).slice(0, 2).join(" ")], persons: [], concepts: [], years: null } };
-  const data = { intro: "모의 응답입니다 — 실제 Claude 를 부르지 않았습니다." };
+  const data = { intro: "모의 응답입니다 — 실제 Claude 를 부르지 않았습니다.", answer: "모의 답변입니다. 이 질문은 현장비평에서 먼저 다뤄졌고 [비평 1], 박사논문에서는 주제별로 나뉘어 연구되었습니다 [박사 1][박사 2]. 학술지 논문은 최근의 관점을 보여 줍니다 [학술지 2]. 없는 번호는 지워집니다 [학술지 99]." };
   for (const [k, label] of COLS) { const sec = (user.split(`[${label}]`)[1] || "").split("\n[")[0], n = (sec.match(/^\d+\. /gm) || []).length;
     data[k] = Array.from({ length: Math.min(5, n) }, (_, i) => ({ n: Math.min(5, n) - i, why: "모의 이유: 서지가 질문과 맞닿아 있습니다" })); }
   return { tokens: 9000, data };
