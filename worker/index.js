@@ -26,6 +26,7 @@ import ADMIN_HTML from "./admin.html";
 import SHARDS from "./private/shards.js";
 import { kciSearch } from "./kci.mjs";
 import { handleAi, aiStatus, IP_PER_MIN, MAX_BODY } from "./ai.mjs";
+import { siteverify, passIssue, passOk } from "./human.mjs";
 
 const MODEL = "@cf/baai/bge-m3";
 const MAX_Q = 200, MAX_WORDS = 40, MAX_W_LEN = 30;
@@ -351,10 +352,17 @@ function aiDeps(env, rejected, uk) {
   return { apiKey: rejected || !user ? undefined : env.ANTHROPIC_API_KEY, counters, cache, limited, user,
     limits: { tokens: Number(env.AI_DAILY_TOKENS) || 0, questions: Number(env.AI_DAILY_QUESTIONS) || 0, user: Number(env.AI_USER_DAILY) || 0 } };
 }
+// 사람 확인(Turnstile, worker/human.mjs): 사이트 키(변수 TURNSTILE_SITEKEY)와 비밀값(TURNSTILE_SECRET)이 둘 다 있을 때만 켜진다.
+// 켜져 있으면 해석·답변 요청은 통행증이 있어야 하고, 통행증은 {op:"verify", token} 으로 토큰을 확인받아 얻는다.
+const humanOn = env => !!(env.TURNSTILE_SECRET && env.TURNSTILE_SITEKEY);
 async function handleAiRoute(request, env, url) {
   // 봇·자동화 도구는 받지 않는다: 알려진 봇 UA, 브라우저 꼴이 아닌 UA. 상태 확인에도 「꺼짐」으로 답해 스위치가 보이지 않게 한다.
   const ua = request.headers.get("user-agent") || "", bot = !!botOf(ua) || !/^Mozilla\/5\.0 /.test(ua);
-  if (request.method === "GET") return bot ? json({ on: false, why: "off" }) : json(await aiStatus(aiDeps(env, env.ANTHROPIC_API_KEY ? await aiKeyRejected(env) : false, await aiUserKey(env, request.headers.get("cf-connecting-ip")))));
+  if (request.method === "GET") {
+    if (bot) return json({ on: false, why: "off" });
+    const st = await aiStatus(aiDeps(env, env.ANTHROPIC_API_KEY ? await aiKeyRejected(env) : false, await aiUserKey(env, request.headers.get("cf-connecting-ip"))));
+    return json(st.on && humanOn(env) ? { ...st, ts: String(env.TURNSTILE_SITEKEY) } : st);   // 사이트 키는 공개 값이다
+  }
   if (request.method !== "POST") return json({ ai: false, why: "bad" }, 405);
   // 이 사이트의 화면이 보낸 요청만 받는다: 브라우저는 POST 에 Origin 을 반드시 붙이고(없으면 브라우저가 아니다), 요즘 브라우저는 Sec-Fetch-Site 도 붙인다.
   // 다른 사이트가 방문자의 브라우저로 이 주소를 불러 사용료를 떠넘기는 것도 여기서 막힌다.
@@ -363,8 +371,16 @@ async function handleAiRoute(request, env, url) {
   const rejected = env.ANTHROPIC_API_KEY ? await aiKeyRejected(env) : false;
   let body;
   try { const t = await request.text(); if (t.length > MAX_BODY) throw 0; body = JSON.parse(t); } catch { return json({ ai: false, why: "bad" }, 400); }
-  const ip = request.headers.get("cf-connecting-ip") || "";
-  const out = await handleAi(body, ip || "?", aiDeps(env, rejected, await aiUserKey(env, ip)));
+  const ip = request.headers.get("cf-connecting-ip") || "", uk = await aiUserKey(env, ip);
+  if (humanOn(env)) {
+    if (body && body.op === "verify") {                     // Turnstile 토큰 확인 → 통행증. 토큰은 한 번만 쓸 수 있다
+      if (env.AI_RATE) { try { if (!(await env.AI_RATE.limit({ key: String(ip || "?") })).success) return json({ ok: false, why: "busy" }, 429); } catch {} }
+      const ok = uk && await siteverify({ secret: env.TURNSTILE_SECRET, hostnames: env.TURNSTILE_HOSTNAMES, token: body.token, ip });
+      return ok ? json({ ok: true, ...(await passIssue(env.TURNSTILE_SECRET, uk)) }) : json({ ok: false, why: "human" }, 403);
+    }
+    if (!(await passOk(env.TURNSTILE_SECRET, body && body.pass, uk))) return json({ ai: false, why: "human" });   // 화면이 사람 확인을 거쳐 다시 보낸다
+  } else if (body && body.op === "verify") return json({ ok: true, pass: "", exp: 0 });
+  const out = await handleAi(body, ip || "?", aiDeps(env, rejected, uk));
   if (out.why === "error" && (out.status === 401 || out.status === 403)) {
     aiAuthFailed = Date.now();
     console.warn("ai key rejected:", out.status, keyShape(env.ANTHROPIC_API_KEY));

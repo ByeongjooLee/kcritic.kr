@@ -14,7 +14,9 @@
     { "binding": "KCI_INDEX", "index_name": "kcritic-kci-abstracts-v1" }
   ],
   // AI 기반 검색(/api/ai, 통합검색의 스위치) — 하루 상한. 키는 여기 적지 않는다: 비밀값 ANTHROPIC_API_KEY (npx wrangler secret put ANTHROPIC_API_KEY)
-  "vars": { "AI_DAILY_TOKENS": "1500000", "AI_DAILY_QUESTIONS": "300", "AI_USER_DAILY": "20" },
+  // 사람 확인(Turnstile): 사이트 키는 공개 값이라 여기 적는다. 비밀값은 TURNSTILE_SECRET (npx wrangler secret put) — 둘 다 있어야 켜진다.
+  // TURNSTILE_HOSTNAMES 는 siteverify 가 돌려주는 호스트 이름의 허용 목록(운영 값에 localhost 를 넣지 않는다)
+  "vars": { "AI_DAILY_TOKENS": "1500000", "AI_DAILY_QUESTIONS": "300", "AI_USER_DAILY": "20", "TURNSTILE_SITEKEY": "0x4AAAAAAGr88n-x_i4AoVyX", "TURNSTILE_HOSTNAMES": "kcritic.kr" },
   // AI 기반 검색의 분당 상한(같은 IP 60초에 8번 — 질문 하나가 두 번 부른다). Cloudflare 가 세고 우리 쪽에는 저장하지 않는다
   "ratelimits": [{ "name": "AI_RATE", "namespace_id": "1001", "simple": { "limit": 8, "period": 60 } }],
   // Worker 버전 번호 — 키가 거절됐다는 표시를 버전마다 따로 두려는 것(비밀값을 다시 넣으면 새 버전이라 표시가 풀린다)

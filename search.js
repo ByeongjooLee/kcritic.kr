@@ -190,7 +190,15 @@ async function run(event){
  // Claude 로 가는 것은 질문과 줄의 후보 서지(cand)뿐이다. 실패·상한·키 없음이면 한 줄로 알리고 위에서 그린 기본 결과를 그대로 둔다.
  const aiFlow=ai?(async()=>{
   const bar=ui("ai-status"),say=t=>{if(id===generation){bar.hidden=false;bar.textContent=t;}};
-  const post=body=>getJson("/api/ai",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)}).catch(()=>({ai:false,why:"error"}));
+  const send=body=>getJson("/api/ai",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)}).catch(()=>({ai:false,why:"error"}));
+  // 사람 확인이 켜진 서버(상태 응답에 사이트 키가 있다): 통행증을 붙여 보내고, 서버가 통행증을 받지 않으면(만료·IP 바뀜) 한 번 다시 확인받아 보낸다
+  const post=async body=>{
+   if(!AI_TS)return send(body);
+   let pass=await aiPass(()=>say("사람인지 확인하고 있습니다…")).catch(()=>"");if(id!==generation)return {ai:false,why:"bad"};
+   if(!pass)return {ai:false,why:"human"};
+   let r=await send({...body,pass});
+   if(r&&r.why==="human"){aiPassClear();pass=await aiPass(()=>say("사람인지 다시 확인하고 있습니다…")).catch(()=>"");if(!pass||id!==generation)return {ai:false,why:"human"};r=await send({...body,pass});}
+   return r;};
   say("AI가 질문을 해석하고 있습니다…");
   const p=await post({op:"parse",q});if(id!==generation)return;
   if(!p.ai){say(AI_WHY[p.why]||AI_WHY.error);return;}
@@ -243,13 +251,37 @@ function answerBox(text,find){
    li.append(make("b",String(i+1)),make("span",label),ref);ol.append(li);});box.append(ol);}
  const c=make("p","AI(Claude)가 아래 후보의 서지·태그·공개 요지만 보고 쓴 답입니다. 글과 논문의 본문을 읽고 쓴 것이 아니어서 실제 내용과 다를 수 있습니다. 번호를 눌러 자료에서 확인해 주세요.");c.className="caveat";box.append(c);
 }
+// 사람 확인(Cloudflare Turnstile) — 서버가 사이트 키를 알려 줄 때만 쓴다. 스위치를 켠 뒤 첫 질문에서 한 번 확인하고, 서버가 내준 통행증을 이 탭에 2시간 기억한다.
+// Turnstile 스크립트는 그때 처음 불러온다(AI 를 켜지 않는 방문자는 받지 않는다). 토큰은 서버로만 보내고 서버가 Cloudflare 에 확인한다.
+let AI_TS="",aiTsLoad=null;
+const aiPassClear=()=>{try{sessionStorage.removeItem("kc-ai-pass");}catch{}};
+function aiPassSaved(){try{const v=JSON.parse(sessionStorage.getItem("kc-ai-pass")||"null");if(v&&v.pass&&v.exp*1000>Date.now()+60000)return v.pass;}catch{}return "";}
+function aiTurnstile(){
+ if(globalThis.turnstile)return Promise.resolve(globalThis.turnstile);
+ return aiTsLoad||(aiTsLoad=new Promise((ok,no)=>{const s=document.createElement("script");s.src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";s.async=true;
+  s.onload=()=>globalThis.turnstile?ok(globalThis.turnstile):no(Error("turnstile"));s.onerror=()=>{aiTsLoad=null;no(Error("turnstile"));};document.head.append(s);}));
+}
+async function aiPass(onWait){
+ const have=aiPassSaved();if(have)return have;
+ if(onWait)onWait();
+ const ts=await aiTurnstile(),box=ui("ai-human");box.hidden=false;box.replaceChildren();
+ let wid;
+ try{
+  const token=await new Promise((ok,no)=>{const timer=setTimeout(()=>no(Error("timeout")),90000);
+   wid=ts.render(box,{sitekey:AI_TS,action:"ai-search",appearance:"interaction-only",language:"ko",callback:t=>{clearTimeout(timer);ok(t);},"error-callback":()=>{clearTimeout(timer);no(Error("challenge"));},"timeout-callback":()=>{clearTimeout(timer);no(Error("timeout"));}});});
+  const r=await getJson("/api/ai",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({op:"verify",token})});
+  if(!r||!r.ok||!r.pass)return "";
+  try{sessionStorage.setItem("kc-ai-pass",JSON.stringify({pass:r.pass,exp:r.exp}));}catch{}
+  return r.pass;
+ }finally{try{if(wid!==undefined)ts.remove(wid);}catch{}box.hidden=true;box.replaceChildren();}
+}
 const AI_PER=20,AI_WHY={off:"AI 기반 검색이 아직 준비되지 않아 기본 검색 결과를 보입니다.",cap:"오늘의 AI 사용 한도가 다 차서 기본 검색 결과를 보입니다. 내일 다시 쓸 수 있습니다.",limit:"오늘 쓸 수 있는 AI 질문(한 사람 하루 20개)을 다 써서 기본 검색 결과를 보입니다. 내일 다시 쓸 수 있습니다.",
  busy:"요청이 잦아 AI 단계를 건너뛰고 기본 검색 결과를 보입니다. 잠시 뒤 다시 찾아 주세요.",scope:"자료 찾기에 맞는 질문이 아니어서 AI 단계를 건너뛰고 기본 검색 결과를 보입니다.",
- bad:"AI 응답을 받지 못해 기본 검색 결과를 보입니다.",error:"AI 응답을 받지 못해 기본 검색 결과를 보입니다."};
+ bad:"AI 응답을 받지 못해 기본 검색 결과를 보입니다.",error:"AI 응답을 받지 못해 기본 검색 결과를 보입니다.",human:"사람 확인을 마치지 못해 기본 검색 결과를 보입니다. 잠시 뒤 다시 찾아 주세요."};
 const aiOn=()=>{const t=ui("ai-toggle");return !!t&&!ui("ai-switch").hidden&&!t.disabled&&t.checked;};
 getJson("/api/ai").then(s=>{
  if(!s||(!s.on&&s.why!=="cap"&&s.why!=="limit"))return;   // 키가 없는 서버: 스위치를 보이지 않는다
- const box=ui("ai-switch"),t=ui("ai-toggle");box.hidden=false;
+ const box=ui("ai-switch"),t=ui("ai-toggle");box.hidden=false;AI_TS=typeof s.ts==="string"?s.ts:"";
  if(!s.on){t.disabled=true;ui("ai-note").textContent=s.why==="limit"?"오늘 쓸 수 있는 AI 질문(한 사람 하루 20개)을 다 썼습니다. 내일 다시 켤 수 있습니다.":"오늘의 AI 사용 한도가 다 찼습니다. 내일 다시 켤 수 있습니다.";return;}
  let saved=null;try{saved=sessionStorage.getItem("kc-ai");}catch{}
  if(saved==="1"){t.checked=true;if(ui("unified-query").value.trim())run();}
