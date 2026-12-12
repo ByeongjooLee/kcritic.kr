@@ -5,6 +5,8 @@
 // 보기는 ?view=topic|map 과 localStorage kc-school-view 로 기억한다. ?prof= · ?root= · ?tw= 로 들어오면 지도 보기를 연다.
 // 지도의 가중치(2026-12-12): 교수 점 크기 기준(sizeBy) · 고른 주제의 비중만큼 점 크기·진하기(topicFocus + topicGrade, 주소 ?tw=) ·
 // 지도교수→논문 선 굵기 = 그 논문에서 지도교수 묶음의 순위(lineWeight) · 그 선을 모두 그리기(allLines). 모두 공개 JSON 에 이미 있는 값만 쓴다.
+// 교수 사이 유사도(2026-12-12, export_school_style_profsim.py): professors[].near = 닮은 교수 8명과 z, edges[].w = 지도 간선 두 끝의 z.
+// 교수 간 지도 간선 굵기(edgeWeight) · 교수를 고르면 닮은 교수로 점선(sc-sim)과 상세의 목록 · 닮은 교수끼리 모두 잇기(simLinks: 서로 상위 3명 안, z ≥ SIM_MIN).
 (() => {
 const PALETTE = ['#2a78d6', '#eb6834', '#1baf7a', '#eda100', '#e87ba4', '#008300', '#6250d6', '#e34948'], OTHER = '#9aa6b8';
 const SEQ = ['#eef4fc', '#cde2fb', '#b7d3f6', '#9ec5f4', '#86b6ef', '#6da7ec', '#5598e7', '#3987e5', '#2a78d6', '#256abf', '#1c5cab', '#184f95', '#104281'];
@@ -16,11 +18,14 @@ const sgn = v => v == null ? '—' : (v >= 0 ? '+' : '') + v.toFixed(4);
 let D, P = new Map(), T = new Map(), L = new Map(), byAdv = new Map(), colorBy = 'root', lineageFocus = null, selected = null, showTheses = true, showEdges = true, query = '';
 let topRoots = [], topUnis = [], rootColor = new Map(), uniColor = new Map();
 let view = 'topic', topicSel = null, topicLin = null, topicShown = PAGE, showSmall = false, topicFocus = null, mapShown = false, TP = new Map();
-let sizeBy = 'advisees', topicGrade = true, lineWeight = true, allLines = false;   // 가중치: 교수 점 크기 기준 · 주제 비중만큼 크고 진하게 · 선 굵기 = 닮음 순위 · 지도교수→논문 선 모두
+let sizeBy = 'advisees', topicGrade = true, lineWeight = true, allLines = false, edgeWeight = true, simLinks = false;   // 가중치: 교수 점 크기 기준 · 주제 비중만큼 크고 진하게 · 선 굵기 = 닮음 순위 · 지도교수→논문 선 모두
 const FULL = .5;   // 주제 비중이 이만큼이면 가장 크고 진하게
+const SIM_MIN = 2, SIM_FULL = 4;   // 닮은 교수 잇기: z 가 이만큼 이상인 쌍만 · 이만큼이면 가장 굵게
+let simPairs = [];   // 서로 상위 3명 안에 드는 교수 쌍 [a, b, z]
 const svgNS = 'http://www.w3.org/2000/svg';
 const svg = el('map'), g = document.createElementNS(svgNS, 'g'); svg.append(g);
 const adviseeG = document.createElementNS(svgNS, 'g'); adviseeG.setAttribute('class', 'sc-advisee-lines');   // 선택한 교수 → 그 제자 논문 선 (지도교수 효과가 '평균적 쏠림'임을 보이기 위해)
+const simG = document.createElementNS(svgNS, 'g'); simG.setAttribute('class', 'sc-sim-lines');
 let k = 1, tx = 0, ty = 0;   // 확대 배율·이동
 
 function colorOf(n) {
@@ -67,7 +72,9 @@ function draw() {
   if (showEdges) for (const e of D.edges) {
     const s = P.get(e.s), t = P.get(e.t); if (!s || !t) continue;
     const ln = document.createElementNS(svgNS, 'line'); ln.setAttribute('x1', s.x); ln.setAttribute('y1', s.y); ln.setAttribute('x2', t.x); ln.setAttribute('y2', t.y);
-    ln.setAttribute('class', 'sc-edge ' + (e.status === '확정' ? 'confirmed' : e.status === '추론' ? 'inferred' : 'unconfirmed')); ln.dataset.s = e.s; ln.dataset.t = e.t; g.append(ln);
+    ln.setAttribute('class', 'sc-edge ' + (e.status === '확정' ? 'confirmed' : e.status === '추론' ? 'inferred' : 'unconfirmed')); ln.dataset.s = e.s; ln.dataset.t = e.t;
+    if (edgeWeight && e.w != null) { const w = Math.max(0, Math.min(1, e.w / SIM_FULL)); ln.style.strokeWidth = (.6 + 3 * w).toFixed(2); ln.style.strokeOpacity = (.35 + .65 * w).toFixed(2); ln.dataset.w = e.w; }
+    g.append(ln);
   }
   if (showTheses) for (const t of D.theses) {
     const w = topicW(t), gr = node(t, 'thesis', w == null ? 2.6 : 1.8 + 4.2 * w); g.append(gr);
@@ -93,7 +100,7 @@ function paint() {
   const sel = selected ? (P.get(selected.id) || T.get(selected.id)) : null;
   const related = new Set();
   if (sel) {
-    if (selected.kind === 'prof') { related.add(sel.id); for (const t of byAdv.get(sel.id) || []) related.add(t.id); for (const e of D.edges) { if (e.s === sel.id) related.add(e.t); if (e.t === sel.id) related.add(e.s); } }
+    if (selected.kind === 'prof') { related.add(sel.id); for (const t of byAdv.get(sel.id) || []) related.add(t.id); for (const e of D.edges) { if (e.s === sel.id) related.add(e.t); if (e.t === sel.id) related.add(e.s); } for (const [id] of sel.near || []) related.add(id); }
     else { related.add(sel.id); related.add(sel.advisor); }
   }
   g.querySelectorAll('.sc-node').forEach(x => {
@@ -104,6 +111,11 @@ function paint() {
     x.querySelector('circle').setAttribute('fill', x.classList.contains('virtual') ? '#fff' : colorOf(n)); if (x.classList.contains('virtual')) x.querySelector('circle').setAttribute('stroke', colorOf(n));
   });
   g.querySelectorAll('.sc-edge').forEach(x => { const s = P.get(x.dataset.s), t = P.get(x.dataset.t); const vis = visible(s, 'prof') || visible(t, 'prof'); const hi = sel && (x.dataset.s === sel.id || x.dataset.t === sel.id); x.classList.toggle('dim', !vis || (sel && !hi)); x.classList.toggle('hi', !!hi); });
+  simG.innerHTML = '';
+  const simLine = (a, b, z) => { const ln = document.createElementNS(svgNS, 'line'), w = Math.max(0, Math.min(1, (z - 1) / (SIM_FULL - 1))); ln.setAttribute('x1', a.x); ln.setAttribute('y1', a.y); ln.setAttribute('x2', b.x); ln.setAttribute('y2', b.y); ln.setAttribute('class', 'sc-sim'); ln.style.strokeWidth = (.6 + 2.6 * w).toFixed(2); ln.style.strokeOpacity = (.3 + .7 * w).toFixed(2); ln.dataset.z = z; simG.append(ln); };
+  if (sel && selected.kind === 'prof') { for (const [id, z] of sel.near || []) { const b = P.get(id); if (b) simLine(sel, b, z); } }
+  else if (!sel && simLinks) { for (const [a, b, z] of simPairs) { const pa = P.get(a), pb = P.get(b); if (visible(pa, 'prof') && visible(pb, 'prof')) simLine(pa, pb, z); } }
+  if (simG.childNodes.length) g.prepend(simG);
   adviseeG.innerHTML = '';
   const link = (a, t, faint) => {   // 지도교수 → 논문 선. 굵기·진하기 = 그 논문에서 지도교수 묶음의 순위(lineWeight), 주제 가중치가 켜져 있으면 논문의 주제 비중을 곱한다
     const ln = document.createElementNS(svgNS, 'line'); ln.setAttribute('x1', a.x); ln.setAttribute('y1', a.y); ln.setAttribute('x2', t.x); ln.setAttribute('y2', t.y); ln.setAttribute('class', 'sc-advisee' + (faint ? ' all' : ''));
@@ -145,6 +157,12 @@ function bars(topics, color) {
   const max = Math.max(...topics.map(([, v]) => v), .01);
   return `<div class="sc-bars">${topics.map(([kk, v]) => `<span>${esc(topicLabel(kk, 3))}</span><div class="bar"><i style="width:${(v / max * 100).toFixed(0)}%;background:${color}"></i></div><span class="v">${pct(v)}</span>`).join('')}</div>`;
 }
+function relOf(a, b) {   // 두 교수의 관계 (닮은 교수 목록의 꼬리표)
+  if (a.advisor === b.id) return '지도교수'; if (b.advisor === a.id) return '제자';
+  if (a.advisor && a.advisor === b.advisor) return '동문';
+  if (a.root && a.root === b.root) return '같은 계보';
+  const u = new Set(a.unis || []); return (b.unis || []).some(x => u.has(x)) ? '같은 대학' : '';
+}
 function tile(v, label, sub) { return `<div class="sc-tile"><b>${v}</b><span>${label}</span>${sub ? `<small>${sub}</small>` : ''}</div>`; }
 function select(id, kind) { selected = { id, kind }; showDetail(); paint(); }
 function showDetail() {
@@ -159,7 +177,8 @@ function showDetail() {
 ${p.source === 'descendants' ? `<p class="muted">이 교수는 KCI 수집 범위(2000년 이후) 안에 본인 논문 묶음이 없어, 토픽은 ${esc(rootName(p.root))} 계보 박사논문의 평균이고 위치는 표본 안 제자 교수 ${p.n_student_profs}명의 평균입니다.</p>` : `
 <h3>학풍 지표 (bge-m3, 수집 범위 안)</h3><div class="sc-tiles">${tile(fmt(p.n_advisees), '표본 안 지도논문', '본인이 지도한 박사논문')}${tile(p.top1_uni == null ? '—' : pct(p.top1_uni), '지도교수 묶음 1위 비율', `같은 대학 교수 묶음 중 · ${p.n_ranked}편 기준`)}${tile(sgn(rs?.advisees), '제자 논문과의 잔차', '지도한 논문 평균 (양수 = 더 닮음)')}${tile(sgn(rs?.sibling), '동문 교수 제자와의 잔차', '같은 지도교수에게서 배운 다른 교수의 제자')}${tile(sgn(rs?.same_uni), '계보 밖 같은 대학과의 잔차', '학위 대학만 같은 논문')}</div>`}
 ${adv.length ? `<h3>표본 안 지도논문 ${adv.length}편</h3><ol>${adv.map(t => `<li><a href="#" data-thesis="${esc(t.id)}">${esc(t.title)}</a> <span class="muted">${esc(t.year)} · ${esc(t.uni)}${t.rank_uni ? ` · 지도교수 묶음 순위 ${t.rank_uni}/${t.n_uni}` : ''}</span></li>`).join('')}</ol>` : ''}
-${edgesIn.length || edgesOut.length ? `<h3>교수 간 지도 간선</h3><p>${edgesIn.map(e => `${esc(nameOf(e.s))} → <b>${esc(p.name)}</b> (${esc(e.year || '연도 미상')}, ${esc(e.status)})`).concat(edgesOut.map(e => `<b>${esc(p.name)}</b> → ${esc(nameOf(e.t))} (${esc(e.year || '연도 미상')}, ${esc(e.status)})`)).join('<br>')}</p>` : ''}
+${p.near ? `<h3>연구 주제가 닮은 교수 ${p.near.length}명</h3><p class="muted">KCI 논문 묶음끼리 견준 값입니다. 숫자는 교수 쌍 전체의 흩어짐(표준편차)을 1로 둔 닮음이고, 지도에서는 점선으로 이어집니다.</p><ol class="sc-near">${p.near.map(([id, z]) => { const q = P.get(id); if (!q) return ''; const r = relOf(p, q); return `<li><span class="w"><i style="width:${Math.round(Math.max(0, Math.min(1, z / SIM_FULL)) * 100)}%"></i></span><span class="pv">${z.toFixed(1)}</span><span class="tt"><a href="#" data-prof="${esc(id)}">${esc(q.name)}</a> <span class="muted">${esc((q.unis || []).join(' · ') || '소속 미확인')} · ${esc(rootName(q.root))} 계보</span>${r ? ` <span class="sc-badge">${r}</span>` : ''}</span></li>`; }).join('')}</ol>` : ''}
+${edgesIn.length || edgesOut.length ? `<h3>교수 간 지도 간선</h3><p>${edgesIn.map(e => `${esc(nameOf(e.s))} → <b>${esc(p.name)}</b> (${esc(e.year || '연도 미상')}, ${esc(e.status)}${e.w != null ? `, 닮음 ${e.w.toFixed(1)}` : ''})`).concat(edgesOut.map(e => `<b>${esc(p.name)}</b> → ${esc(nameOf(e.t))} (${esc(e.year || '연도 미상')}, ${esc(e.status)}${e.w != null ? `, 닮음 ${e.w.toFixed(1)}` : ''})`)).join('<br>')}</p>` : ''}
 <div class="callout">잔차 유사도는 논문×교수 코사인에서 논문 평균과 교수 평균을 뺀 값이라 교수 묶음의 '일반성' 차이를 걷어낸 것입니다. 모두 수집 자료 안의 연결만 센 값입니다.</div>`;
     el('flyBtn').onclick = () => flyTo(p);
   } else {
@@ -207,12 +226,14 @@ el('topicWeight').onchange = e => setTopicFocus(e.target.value === '' ? null : +
 el('topicGrade').onchange = e => { topicGrade = e.target.checked; setTopicFocus(topicFocus); };
 el('lineWeight').onchange = e => { lineWeight = e.target.checked; paint(); };
 el('allLines').onchange = e => { allLines = e.target.checked; paint(); };
+el('edgeWeight').onchange = e => { edgeWeight = e.target.checked; draw(); };
+el('simLinks').onchange = e => { simLinks = e.target.checked; paint(); };
 el('search').oninput = e => { query = e.target.value.trim(); paint(); };
 el('clearFocus').onclick = () => { lineageFocus = null; renderLineages(); paint(); markHeatRow(); el('clearFocus').disabled = true; };
 el('clearSel').onclick = () => { selected = null; showDetail(); paint(); };
 el('csv').onclick = () => {
-  const rows = [['id', 'name', 'universities', 'lineage_root', 'source', 'n_kci_articles', 'n_advisees_in_sample', 'top1_share_same_uni', 'resid_advisees', 'resid_sibling', 'resid_uncle', 'resid_same_uni', 'top_topics', 'x', 'y']];
-  for (const p of D.professors) rows.push([p.id, p.name, (p.unis || []).join(';'), rootName(p.root), p.source, p.n_articles, p.n_advisees, p.top1_uni ?? '', p.resid?.advisees ?? '', p.resid?.sibling ?? '', p.resid?.uncle ?? '', p.resid?.same_uni ?? '', (p.topics || []).map(([kk, v]) => `t${kk}:${v}`).join(' '), p.x, p.y]);
+  const rows = [['id', 'name', 'universities', 'lineage_root', 'source', 'n_kci_articles', 'n_advisees_in_sample', 'top1_share_same_uni', 'resid_advisees', 'resid_sibling', 'resid_uncle', 'resid_same_uni', 'top_topics', 'similar_professors', 'x', 'y']];
+  for (const p of D.professors) rows.push([p.id, p.name, (p.unis || []).join(';'), rootName(p.root), p.source, p.n_articles, p.n_advisees, p.top1_uni ?? '', p.resid?.advisees ?? '', p.resid?.sibling ?? '', p.resid?.uncle ?? '', p.resid?.same_uni ?? '', (p.topics || []).map(([kk, v]) => `t${kk}:${v}`).join(' '), (p.near || []).map(([id, z]) => `${nameOf(id)}:${z}`).join(' '), p.x, p.y]);
   const blob = new Blob(['﻿' + rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n')], { type: 'text/csv;charset=utf-8' });
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `학풍_교수_${D.as_of}.csv`; a.click(); URL.revokeObjectURL(a.href);
 };
@@ -303,6 +324,11 @@ fetch('/site/data/school-style-public.json').then(r => { if (!r.ok) throw Error(
   D.theses.forEach(t => { if (!byAdv.has(t.advisor)) byAdv.set(t.advisor, []); byAdv.get(t.advisor).push(t); });
   topRoots = D.lineages.slice(0, 7).map(l => l.root); topRoots.forEach((r, i) => rootColor.set(r, PALETTE[i]));
   const uc = new Map(); D.theses.forEach(t => uc.set(t.uni, (uc.get(t.uni) || 0) + 1)); topUnis = [...uc.entries()].sort((a, b) => b[1] - a[1]).slice(0, 7).map(([u]) => u); topUnis.forEach((u, i) => uniColor.set(u, PALETTE[i]));
+  { const top3 = new Map(D.professors.filter(p => p.near).map(p => [p.id, new Map(p.near.slice(0, 3))])); simPairs = [];
+    for (const [a, m] of top3) for (const [b, z] of m) if (a < b && z >= SIM_MIN && top3.get(b)?.has(a)) simPairs.push([a, b, z]); }
+  const ps = D.prof_sim; el('edgeWeight').disabled = el('simLinks').disabled = !ps;
+  if (ps) { const c = ps.check, f = k => c[k] && c[k].mean_z != null ? (c[k].mean_z >= 0 ? '+' : '') + c[k].mean_z.toFixed(2) : '—';
+    el('simNote').textContent = ` 교수 사이 닮음 점검(교수 ${fmt(ps.professors)}명, 쌍 ${fmt(ps.pairs)}): 지도 관계인 교수 쌍 평균 ${f('advisor')}, 동문 ${f('sibling')}, 같은 계보의 그 밖 ${f('lineage_other')}, 계보 밖 같은 대학 ${f('same_uni_outside_lineage')}, 그 밖 ${f('other')}. 닮은 교수끼리 잇기는 서로 상위 3명 안에 들고 닮음이 ${SIM_MIN} 이상인 ${fmt(simPairs.length)}쌍입니다.`; }
   el('status').hidden = true;
   el('totals').textContent = `교수 ${fmt(D.summary.professors)}명 · 박사논문 ${fmt(D.summary.theses)}편 · 토픽 ${D.topics.length}개`;
   renderLegend(); renderLineages(); draw(); renderHeat(); renderEffects();
@@ -324,6 +350,6 @@ fetch('/site/data/school-style-public.json').then(r => { if (!r.ok) throw Error(
   }
   showView(v0);
   if (v0 === 'map' && tw0 != null) setTopicFocus(tw0);
-  window.schoolState = () => ({ view, topic: topicSel, topicLineage: topicLin, topicFocus, colorBy, lineageFocus, selected, professors: D.professors.length, theses: D.theses.length, heatCols, sizeBy, topicGrade, lineWeight, allLines, lines: adviseeG.childNodes.length });
+  window.schoolState = () => ({ view, topic: topicSel, topicLineage: topicLin, topicFocus, colorBy, lineageFocus, selected, professors: D.professors.length, theses: D.theses.length, heatCols, sizeBy, topicGrade, lineWeight, allLines, lines: adviseeG.childNodes.length, edgeWeight, simLinks, simLines: simG.childNodes.length, simPairs: simPairs.length });
 }).catch(err => { console.error(err); el('status').hidden = false; el('status').textContent = '학풍 데이터를 불러오지 못했습니다. 새로고침해 주세요.'; });
 })();

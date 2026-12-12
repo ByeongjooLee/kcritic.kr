@@ -7,7 +7,7 @@ const K=20;
 test('school-style data holds only derived, non-recoverable values and public bibliography',()=>{
  const text=JSON.stringify(data);
  for(const bad of ['CRT0','KAC2','abstract','onedrive','hgohg','Codex','\\Users'])assert(!text.includes(bad),bad);
- const allowedProf=new Set(['id','name','unis','root','advisor','identity','phd_year','n_articles','source','x','y','topics','group','n_advisees','top1_uni','n_ranked','resid','n_student_profs']);
+ const allowedProf=new Set(['id','name','unis','root','advisor','identity','phd_year','n_articles','source','x','y','topics','group','n_advisees','top1_uni','n_ranked','resid','n_student_profs','near']);
  for(const p of data.professors){for(const k of Object.keys(p))assert(allowedProf.has(k),k);assert(typeof p.x==='number'&&typeof p.y==='number');if(p.topics)assert(p.topics.length<=5);}
  const allowedThesis=new Set(['id','edge','title','year','uni','advisor','root','identity','riss','x','y','sim_advisor','rank_all','rank_uni','n_uni','topics','group']);
  for(const t of data.theses){for(const k of Object.keys(t))assert(allowedThesis.has(k),k);if(t.topics)assert(t.topics.length<=5);}
@@ -63,10 +63,29 @@ test('map view offers weights built only from values already in the public data'
  // 가중치가 기대는 값: 논문마다 지도교수 묶음 순위, 교수·논문의 상위 5개 토픽 비중, 교수의 논문 수·지도논문 수·제자 잔차
  for(const t of data.theses){assert(Number.isInteger(t.rank_all)&&t.rank_all>=1&&t.rank_all<=data.summary.professors,t.id);if(t.topics){assert(t.topics.length<=5);for(const [,v] of t.topics)assert(v>=0&&v<=1);}}
  for(const p of data.professors){assert(Number.isInteger(p.n_advisees));assert(Number.isInteger(p.n_articles));if(p.resid&&p.resid.advisees!=null)assert(Math.abs(p.resid.advisees)<1);}
- for(const e of data.edges)assert.deepEqual(Object.keys(e).sort(),['s','status','t','year'],'professor edges carry no weight; the page says so');
- assert(page.includes('교수 사이의 지도 간선에는 가중치가 없습니다'));
+ for(const e of data.edges){const ks=Object.keys(e).filter(k=>k!=='w').sort();assert.deepEqual(ks,['s','status','t','year']);}
  // 검토 중인 토픽은 가중치 보기에서도 표시가 붙는다
  assert(js.includes("' · 검토 중'")&&js.includes('<em>검토 중</em>'));
+});
+test('professor-to-professor similarity: neighbours and edge weights only, no vectors or raw cosines',()=>{
+ const page=fs.readFileSync(path.join(root,'school.html'),'utf8'),js=fs.readFileSync(path.join(root,'school.js'),'utf8');
+ const ps=data.prof_sim;assert(ps&&ps.top===8&&ps.professors===data.summary.professors);
+ assert.deepEqual(Object.keys(ps).sort(),['as_of','check','edges_weighted','method','pairs','professors','sd','top']);
+ const P=new Map(data.professors.map(p=>[p.id,p]));let n=0;
+ for(const p of data.professors){
+  if(p.source!=='kci'){assert(!p.near,'no neighbours for professors without a KCI bundle');continue;}
+  n++;assert.equal(p.near.length,ps.top);let prev=Infinity;
+  for(const [id,z] of p.near){assert(P.has(id)&&P.get(id).source==='kci'&&id!==p.id,id);assert(typeof z==='number'&&z<=prev&&Math.abs(z)<20);prev=z;}
+ }
+ assert.equal(n,ps.professors);
+ // 지도 간선의 닮음은 두 끝 모두 KCI 묶음이 있을 때만
+ let w=0;for(const e of data.edges){const both=P.get(e.s).source==='kci'&&P.get(e.t).source==='kci';assert.equal('w' in e,both,e.s+'>'+e.t);if(both)w++;}
+ assert.equal(w,ps.edges_weighted);
+ // 점검 수치: 지도 관계·동문 쌍이 같은 대학 쌍보다 뚜렷이 닮아야 이 값을 '닮음'으로 보일 수 있다
+ assert(ps.check.advisor.mean_z>0.5&&ps.check.sibling.mean_z>0.5&&Math.abs(ps.check.same_uni_outside_lineage.mean_z)<0.2&&Math.abs(ps.check.other.mean_z)<0.1);
+ for(const id of ['edgeWeight','simLinks','simNote'])assert(page.includes(`id="${id}"`),id);
+ assert(js.includes('p.near')&&js.includes('relOf(')&&js.includes('simPairs'));
+ assert(fs.existsSync(path.join(root,'export_school_style_profsim.py')));
 });
 test('school page ships its local dependencies and is linked from the lineage tab; the theses tab bar links the chapter',()=>{
  const page=fs.readFileSync(path.join(root,'school.html'),'utf8');
