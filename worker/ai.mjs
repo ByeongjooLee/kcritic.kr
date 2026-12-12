@@ -23,6 +23,7 @@ export const API_VERSION = "2026-10-21";
 export const FALLBACK_BETA = "server-side-fallback-2026-07-01";
 export const DAILY_TOKENS = 1500000;     // 하루 토큰 상한(입력+출력) 기본값 — 변수 AI_DAILY_TOKENS 로 바꾼다
 export const DAILY_QUESTIONS = 300;      // 하루 질문 수 상한 기본값 — 변수 AI_DAILY_QUESTIONS
+export const USER_DAILY = 20;            // 한 사람(같은 IP)이 하루에 쓸 수 있는 질문 수 기본값 — 변수 AI_USER_DAILY
 export const IP_PER_MIN = 8;             // 같은 IP 분당 호출(질문 하나가 두 번 부른다)
 export const MAX_BODY = 40000;           // 요청 본문 글자 수
 export const LIM = { q: 200, topic: 200, per: 20, title: 160, who: 60, venue: 60, year: 12, tags: 8, tag: 30, gist: 220, why: 90, intro: 240, pick: 8, answer: 700 };
@@ -158,19 +159,25 @@ async function hash(s) {
 }
 
 // 지금 쓸 수 있는가(스위치를 보일지 정하는 데 쓴다) → { on, why }
-export async function aiStatus({ apiKey, counters, limits = {} }) {
+export async function aiStatus({ apiKey, counters, user, limits = {} }) {
   if (!apiKey || !counters) return { on: false, why: "off" };
   const c = await counters.get().catch(() => null);
   if (!c) return { on: false, why: "off" };
   const tok = limits.tokens || DAILY_TOKENS, qs = limits.questions || DAILY_QUESTIONS;
-  return (c.tok || 0) >= tok || (c.q || 0) >= qs ? { on: false, why: "cap" } : { on: true, why: null };
+  if ((c.tok || 0) >= tok || (c.q || 0) >= qs) return { on: false, why: "cap" };
+  if (user) {                                                      // 이 사람의 하루 몫
+    const u = await user.get().catch(() => null);
+    if (!u) return { on: false, why: "off" };
+    if ((u.q || 0) >= (limits.user || USER_DAILY)) return { on: false, why: "limit" };
+  }
+  return { on: true, why: null };
 }
 
 // 요청 하나 처리. deps: { apiKey, counters: { get() → {tok,q,call}, add({tok,q,call}) }, cache: { get(key), put(key, value) }, limited(ip) → 분당 상한에 걸렸는가,
 //                        limits: { tokens, questions }, call(인자) → claudeCall 과 같은 꼴(시험·모의 응답용) }
 // → { ai: true, ... } 또는 { ai: false, why: "off" 키 없음 | "cap" 하루 상한 | "busy" 분당 상한 | "scope" 자료 찾기가 아님 | "bad" 요청 꼴 | "error" 호출 실패 }
 export async function handleAi(body, ip, deps) {
-  const { apiKey, counters, cache, limited, limits = {}, call = claudeCall } = deps;
+  const { apiKey, counters, cache, limited, user, limits = {}, call = claudeCall } = deps;
   const op = body && body.op, q = clean(body && body.q, LIM.q + 1);
   if ((op !== "parse" && op !== "rerank") || !q) return { ai: false, why: "bad" };
   if (!allowed(q)) return { ai: false, why: "scope" };
@@ -186,20 +193,27 @@ export async function handleAi(body, ip, deps) {
     const passed = cache && await cache.get(await hash(JSON.stringify([MODEL, "parse", q, "", null]))).catch(() => null);
     if (!passed || !passed.ai) return { ai: false, why: "scope" };
   }
-  if (limited && limited(ip)) return { ai: false, why: "busy" };
+  if (limited && await limited(ip)) return { ai: false, why: "busy" };
   const used = await counters.get().catch(() => null);
   if (!used) return { ai: false, why: "off" };                       // 세는 곳을 못 읽으면 쓰지 않는다(상한을 지킬 수 없다)
   const tokCap = limits.tokens || DAILY_TOKENS, qCap = limits.questions || DAILY_QUESTIONS;
-  if ((used.tok || 0) >= tokCap || (used.q || 0) >= qCap || (used.call || 0) >= 2 * qCap) return { ai: false, why: "cap" };
+  // 질문 수는 해석(parse)에서만 따진다 — 그날 마지막 질문의 답변·재순위까지는 해 준다
+  if ((used.tok || 0) >= tokCap || (op === "parse" && (used.q || 0) >= qCap) || (used.call || 0) >= 2 * qCap) return { ai: false, why: "cap" };
+  if (user) {                                                      // 한 사람의 하루 몫(같은 IP): 질문 수와 호출 수
+    const u = await user.get().catch(() => null), uCap = limits.user || USER_DAILY;
+    if (!u) return { ai: false, why: "off" };
+    if ((op === "parse" && (u.q || 0) >= uCap) || (u.call || 0) >= 2 * uCap) return { ai: false, why: "limit" };
+  }
+  const count = n => Promise.all([counters.add(n).catch(() => {}), user ? user.add({ q: n.q, call: n.call }).catch(() => {}) : null]);
   let r;
   try {
     r = await call({ apiKey, system: op === "parse" ? PARSE_SYS : RERANK_SYS, user: op === "parse" ? q : rerankUser(q, topic, cand) });
   } catch (e) {
-    await counters.add({ tok: e && e.tokens || 0, q: op === "parse" ? 1 : 0, call: 1 }).catch(() => {});
+    await count({ tok: e && e.tokens || 0, q: op === "parse" ? 1 : 0, call: 1 });
     console.warn("ai call failed:", op, String(e && e.message || e).slice(0, 120));   // 실패한 까닭(HTTP 코드·오류 종류)만 — 키와 질문은 적지 않는다
     return { ai: false, why: "error", status: e && e.status || undefined };
   }
-  await counters.add({ tok: r.tokens, q: op === "parse" ? 1 : 0, call: 1 }).catch(() => {});
+  await count({ tok: r.tokens, q: op === "parse" ? 1 : 0, call: 1 });
   const out = op === "parse" ? shapeParse(r.data, q) : shapeRerank(r.data, cand);
   const res = out.out ? { ai: false, why: "scope" } : { ai: true, ...out };
   if (cache) await cache.put(key, res).catch(() => {});

@@ -110,6 +110,18 @@ test('비용 방어: 하루 상한·분당 상한·같은 질문 캐시', async 
   const e = deps({ call: async () => { const err = Error('anthropic 529'); err.status = 529; throw err; } });
   assert.deepStrictEqual(await A.handleAi({ op: 'parse', q: '김수영 시의 자유' }, 'ip', e.d), { ai: false, why: 'error', status: 529 });
   assert.strictEqual(e.store.size, 0); assert.deepStrictEqual(e.used, { tok: 0, q: 1, call: 1 });
+  // 한 사람의 하루 몫: 질문 수가 차면 새 질문(해석)은 limit, 그날 마지막 질문의 답변·재순위는 해 준다. 못 읽으면 쓰지 않는다
+  const mine = { q: 0, call: 0 };
+  const u = deps({ user: { get: async () => ({ ...mine }), add: async o => { mine.q += o.q || 0; mine.call += o.call || 0; } }, limits: { user: 1 } });
+  assert.strictEqual((await A.handleAi({ op: 'parse', q: '김수영 시의 자유' }, 'ip', u.d)).ai, true);
+  assert.deepStrictEqual(mine, { q: 1, call: 1 });
+  assert.strictEqual((await A.handleAi({ op: 'rerank', q: '김수영 시의 자유', c: cands }, 'ip', u.d)).ai, true, '마지막 질문의 답변까지는 한다');
+  assert.deepStrictEqual(await A.handleAi({ op: 'parse', q: '이상 소설의 근대성' }, 'ip', u.d), { ai: false, why: 'limit' });
+  assert.deepStrictEqual(await A.handleAi({ op: 'rerank', q: '김수영 시의 자유', c: { ...cands, k: [{ t: '다른 후보' }] } }, 'ip', u.d), { ai: false, why: 'limit' }, '호출 수도 2배까지만');
+  assert.deepStrictEqual(await A.aiStatus(u.d), { on: false, why: 'limit' });
+  assert.strictEqual(u.calls.length, 2); assert.strictEqual(A.USER_DAILY, 20);
+  const u2 = deps({ user: { get: async () => { throw Error('d1 down'); }, add: async () => {} } });
+  assert.deepStrictEqual(await A.handleAi({ op: 'parse', q: '김수영 시의 자유' }, 'ip', u2.d), { ai: false, why: 'off' });
   // 세는 곳을 못 읽으면 쓰지 않는다
   const f = deps(); f.d.counters.get = async () => { throw Error('d1 down'); };
   assert.deepStrictEqual(await A.handleAi({ op: 'parse', q: '김수영 시의 자유' }, 'ip', f.d), { ai: false, why: 'off' });
@@ -156,9 +168,14 @@ test('Worker: /api/ai 는 키·상한·출처를 지키고, 세는 값은 날짜
   try {
     const W = (await import(pathToFileURL(tmp).href)).default;
     const tally = new Map(), sql = [];
-    const DB = { prepare: q => { sql.push(q); const st = { args: [], bind(...a) { return { ...st, args: a }; },
-      async all() { return { results: [...tally].filter(([k]) => k.startsWith(this.args[0] + '|ai|ai|')).map(([k, n]) => ({ k: k.split('|')[3], n })) }; } }; return st; },
-      async batch(list) { for (const s of list) { const key = `${s.args[0]}|ai|ai|${s.args[1]}`; tally.set(key, (tally.get(key) || 0) + s.args[2]); } } };
+    // tally 표의 흉내: 열쇠 = 날짜|who|kind|k. 전체 사용량은 kind ai, 한 사람의 몫은 kind aiu
+    const DB = { prepare: q => { sql.push(q); const st = { sql: q, args: [], bind(...a) { return { ...st, args: a }; },
+      async all() { const [day, uk, ukc] = this.args; return { results: [...tally].map(([key, n]) => { const [d, , kind, k] = key.split('|'); return { d, kind, k, n }; })
+        .filter(r => r.d === day && (r.kind === 'ai' || (r.kind === 'aiu' && (r.k === uk || r.k === ukc)))).map(({ kind, k, n }) => ({ kind, k, n })) }; } }; return st; },
+      async batch(list) { for (const s of list) {
+        if (/^DELETE/.test(s.sql)) { for (const key of [...tally.keys()]) if (key.split('|')[2] === 'aiu' && key.split('|')[0] < s.args[0]) tally.delete(key); continue; }
+        const key = `${s.args[0]}|ai|${/'aiu'/.test(s.sql) ? 'aiu' : 'ai'}|${s.args[1]}`; tally.set(key, (tally.get(key) || 0) + s.args[2]); } } };
+    const kinds = kind => [...tally].filter(([k]) => k.split('|')[2] === kind);
     const cache = new Map();
     globalThis.caches = { default: { match: async k => { const v = cache.get(k.url); return v ? new Response(v) : null; }, put: async (k, r) => { cache.set(k.url, await r.text()); } } };
     const outbound = [];
@@ -166,7 +183,7 @@ test('Worker: /api/ai 는 키·상한·출처를 지키고, 세는 값은 날짜
       content: [{ type: 'text', text: '{"topic":"김수영 시의 자유","queries":["김수영 자유"],"persons":["김수영"],"concepts":["자유"],"years":null}' }] })); };
     const ctx = { waitUntil() {} };
     const call = (method, body, env, headers = {}) => W.fetch(new Request('https://kcritic.kr/api/ai', { method, body: body && JSON.stringify(body),
-      headers: { 'user-agent': 'Mozilla/5.0 test', 'cf-connecting-ip': '9.9.9.9', 'content-type': 'application/json', ...headers } }), env, ctx);
+      headers: { 'user-agent': 'Mozilla/5.0 (test)', 'cf-connecting-ip': '9.9.9.9', 'content-type': 'application/json', origin: 'https://kcritic.kr', ...headers } }), env, ctx);
     const noKey = { DB }, env = { DB, ANTHROPIC_API_KEY: KEY, AI_DAILY_TOKENS: '1000', AI_DAILY_QUESTIONS: '300' };
     // 키 없음: 스위치를 보이지 않게 off, POST 도 off — 밖으로 나가는 요청 없음
     assert.deepStrictEqual(await (await call('GET', null, noKey)).json(), { on: false, why: 'off' });
@@ -180,8 +197,10 @@ test('Worker: /api/ai 는 키·상한·출처를 지키고, 세는 값은 날짜
     assert.strictEqual(j.ai, true); assert.deepStrictEqual(j.persons, ['김수영']);
     assert.strictEqual(outbound.length, 1); assert.strictEqual(outbound[0][0], 'https://api.anthropic.com/v1/messages'); assert.strictEqual(outbound[0][1].headers['x-api-key'], KEY);
     // 세는 값: 날짜|ai|ai|tok·q·call 숫자뿐 — IP·질문 글이 없다
-    assert.deepStrictEqual([...tally.keys()].map(k => k.split('|').slice(1).join('|')).sort(), ['ai|ai|call', 'ai|ai|q', 'ai|ai|tok']);
+    assert.deepStrictEqual(kinds('ai').map(([k]) => k.split('|').slice(1).join('|')).sort(), ['ai|ai|call', 'ai|ai|q', 'ai|ai|tok']);
     assert.ok([...tally.keys()].every(k => /^\d{4}-\d{2}-\d{2}\|/.test(k)) && !JSON.stringify([...tally]).includes('9.9.9.9') && !JSON.stringify([...tally]).includes('김수영'));
+    // 한 사람의 몫: IP 를 그날 날짜와 함께 서버 비밀값으로 HMAC 한 값(16자)으로만 센다 — IP 글자가 없다
+    assert.deepStrictEqual(kinds('aiu').map(([k, n]) => [/^[0-9a-f]{16}c?$/.test(k.split('|')[3]), n]), [[true, 1], [true, 1]]);
     assert.strictEqual([...tally].find(([k]) => k.endsWith('|tok'))[1], 600);
     assert.ok(!JSON.stringify([...cache]).includes(KEY) && !JSON.stringify(j).includes(KEY), '키가 응답·캐시에 섞이지 않는다');
     assert.ok([...cache.keys()].every(u => /^https:\/\/kcritic\.kr\/api\/ai-cache\/\d+\/[0-9a-f]{64}$/.test(u)), '캐시 열쇠는 해시 — 질문 글이 주소에 없다');
@@ -192,11 +211,38 @@ test('Worker: /api/ai 는 키·상한·출처를 지키고, 세는 값은 날짜
     assert.strictEqual(outbound.length, 2);
     // 다른 사이트에서 온 요청·봇·깨진 본문·너무 큰 본문
     assert.strictEqual((await call('POST', { op: 'parse', q: '김수영 시의 자유' }, env, { origin: 'https://evil.example' })).status, 403);
-    assert.deepStrictEqual(await (await call('POST', { op: 'parse', q: '김수영 시의 자유' }, env, { 'user-agent': 'Googlebot/2.1' })).json(), { ai: false, why: 'off' });
+    // 봇·자동화 도구: 알려진 봇, 브라우저 꼴이 아닌 UA, Origin 이 없는 요청(브라우저는 POST 에 반드시 붙인다), 다른 사이트에서 왔다는 표시, JSON 이 아닌 본문 — 모두 403
+    for (const h of [{ 'user-agent': 'Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)' }, { 'user-agent': 'curl/8.5.0' }, { 'user-agent': 'python-requests/2.32' }, { 'user-agent': '' },
+      { origin: '' }, { 'sec-fetch-site': 'cross-site' }, { 'sec-fetch-site': 'none' }, { 'content-type': 'text/plain' }]) {
+      const req = new Request('https://kcritic.kr/api/ai', { method: 'POST', body: JSON.stringify({ op: 'parse', q: '김수영 시의 자유' }),
+        headers: Object.fromEntries(Object.entries({ 'user-agent': 'Mozilla/5.0 (test)', 'cf-connecting-ip': '9.9.9.9', 'content-type': 'application/json', origin: 'https://kcritic.kr', ...h }).filter(([, v]) => v)) });
+      assert.strictEqual((await W.fetch(req, env, ctx)).status, 403, JSON.stringify(h));
+    }
+    assert.strictEqual((await call('POST', { op: 'parse', q: '김수영 시의 자유' }, env, { 'sec-fetch-site': 'same-origin' })).status, 200);
+    // 봇에게는 상태 확인도 「꺼짐」 — 스위치가 보이지 않는다
+    assert.deepStrictEqual(await (await call('GET', null, { DB, ANTHROPIC_API_KEY: KEY }, { 'user-agent': 'Mozilla/5.0 (compatible; bingbot/2.0)' })).json(), { on: false, why: 'off' });
+    assert.deepStrictEqual(await (await call('GET', null, { DB, ANTHROPIC_API_KEY: KEY }, { 'user-agent': 'curl/8.5.0' })).json(), { on: false, why: 'off' });
     assert.strictEqual((await call('POST', { op: 'parse', q: '가'.repeat(50000) }, env)).status, 400);
     assert.strictEqual((await call('PUT', {}, env)).status, 405);
     assert.strictEqual(outbound.length, 2);
-    assert.ok(sql.every(q => /tally/.test(q) && /who = 'ai'|'ai', 'ai'/.test(q)), 'D1 에는 tally 표의 ai 줄만 읽고 쓴다');
+    assert.ok(sql.every(q => /tally/.test(q) && /who = 'ai'|'ai', 'ai'|'ai', 'aiu'/.test(q)), 'D1 에는 tally 표의 ai 줄만 읽고 쓴다');
+    // 한 사람 하루 한도(변수로 2개로 낮춤): 같은 IP 는 두 질문까지, 셋째는 limit — 다른 IP 는 따로 센다. 어제의 몫은 지운다
+    tally.clear(); outbound.length = 0; tally.set('2000-01-01|ai|aiu|0123456789abcdef', 20);
+    const per = { DB, ANTHROPIC_API_KEY: KEY, AI_USER_DAILY: '2' };
+    assert.strictEqual((await (await call('POST', { op: 'parse', q: '황순원 단편의 서정성' }, per)).json()).ai, true);
+    assert.ok(!tally.has('2000-01-01|ai|aiu|0123456789abcdef'), '지난 날의 한 사람 몫은 지운다');
+    assert.strictEqual((await (await call('POST', { op: 'parse', q: '최인훈 소설의 관념성' }, per)).json()).ai, true);
+    assert.deepStrictEqual(await (await call('POST', { op: 'parse', q: '박완서 소설의 전쟁 체험' }, per)).json(), { ai: false, why: 'limit' });
+    assert.deepStrictEqual(await (await call('GET', null, per)).json(), { on: false, why: 'limit' });
+    assert.strictEqual(outbound.length, 2);
+    assert.deepStrictEqual(await (await call('GET', null, per, { 'cf-connecting-ip': '8.8.4.4' })).json(), { on: true, why: null });
+    assert.strictEqual((await (await call('POST', { op: 'parse', q: '박완서 소설의 전쟁 체험' }, per, { 'cf-connecting-ip': '8.8.4.4' })).json()).ai, true);
+    assert.strictEqual(kinds('aiu').length, 4); assert.ok(!JSON.stringify([...tally]).includes('8.8.4.4'));
+    // 분당 상한은 Cloudflare 의 Rate Limiting 바인딩이 센다(열쇠 = IP, 우리 쪽에는 저장하지 않는다)
+    const asked = [];
+    const rl = { DB, ANTHROPIC_API_KEY: KEY, AI_RATE: { limit: async o => { asked.push(o.key); return { success: false }; } } };
+    assert.deepStrictEqual(await (await call('POST', { op: 'parse', q: '이청준 소설의 언어 의식' }, rl, { 'cf-connecting-ip': '7.7.7.7' })).json(), { ai: false, why: 'busy' });
+    assert.deepStrictEqual(asked, ['7.7.7.7']); assert.strictEqual(outbound.length, 3);
     // Anthropic 이 키를 받지 않으면(401): 그 요청은 error 로 답하고, 그 뒤 10분은 키가 없는 것처럼 — 스위치가 숨고 부르지도 세지도 않는다
     tally.clear(); outbound.length = 0;
     globalThis.fetch = async (url, init) => { outbound.push([String(url), init]); return new Response(JSON.stringify({ type: 'error', error: { type: 'authentication_error', message: 'invalid x-api-key' } }), { status: 401 }); };
@@ -211,7 +257,7 @@ test('Worker: /api/ai 는 키·상한·출처를 지키고, 세는 값은 날짜
     assert.ok(outbound[0][1].headers['x-api-key'] === KEY && outbound[1][1].headers.authorization === `Bearer ${KEY}` && !outbound[1][1].headers['x-api-key']);
     assert.ok(cache.has('https://kcritic.kr/api/ai-cache/auth/ver-1') && !JSON.stringify([...cache]).includes(KEY), '거절 표시는 버전 번호로 — 키에서 만든 값이 없다');
     assert.ok(T('worker/index.js').includes('caches.default.match(aiAuthFlag(env))') && T('wrangler.jsonc').includes('"version_metadata": { "binding": "CF_VERSION" }'), '다른 인스턴스도 Cache API 의 표시를 본다');
-    assert.deepStrictEqual([...tally.values()].reduce((a, b) => a + b, 0), 2, '거절된 한 번(q·call)만 센다');
+    assert.deepStrictEqual(kinds('ai').reduce((a, [, n]) => a + n, 0), 2, '거절된 한 번(q·call)만 센다');
     assert.ok(warned.length === 2 && /anthropic 401 authentication_error/.test(warned[0]) && /ai key rejected: 401 알 수 없는 꼴, 22자$/.test(warned[1]) && warned.every(w => !w.includes(KEY) && !w.includes('채만식')), '실패 기록에는 코드·오류 종류와 키의 꼴(종류·길이)만 — 키와 질문이 없다');
   } finally { fs.unlinkSync(tmp); globalThis.fetch = realFetch; }
 });
@@ -247,7 +293,12 @@ test('화면: 스위치는 기본 꺼짐이고, 꺼져 있으면 AI 코드는 �
   // 자료 안내의 고지
   assert.ok(data.includes('AI 기반 검색') && data.includes('Anthropic') && data.includes('Claude') && data.includes('미국'));
   // 설정: 상한은 변수, 키는 설정 파일에 없다
-  assert.ok(wr.includes('"AI_DAILY_TOKENS": "1500000"') && wr.includes('"AI_DAILY_QUESTIONS"'));
+  assert.ok(wr.includes('"AI_DAILY_TOKENS": "1500000"') && wr.includes('"AI_DAILY_QUESTIONS"') && wr.includes('"AI_USER_DAILY": "20"'));
+  assert.ok(wr.includes('"ratelimits": [{ "name": "AI_RATE", "namespace_id": "1001", "simple": { "limit": 8, "period": 60 } }]'));
+  // 한 사람 하루 한도와 봇 차단을 화면·자료 안내에 밝힌다
+  assert.ok(/limit:"[^"]*한 사람 하루 20개[^"]*기본 검색 결과를 보입니다/.test(js) && js.includes('s.why!=="limit"') && T('index.html').includes("s.why!=='limit'"));
+  assert.ok(data.includes('한 사람이 하루에 쓸 수 있는 AI 질문은 20개') && data.includes('IP 주소 자체는 저장하지 않으며') && data.includes('다음 날 지웁니다') && data.includes('검색 로봇과 자동화 도구는 AI 기반 검색을 쓸 수 없습니다'));
+  assert.ok(/Disallow: \/api\//.test(T('robots.txt')));
   for (const f of ['wrangler.jsonc', 'worker/ai.mjs', 'worker/index.js', 'search.js', 'recommend/dev_server.mjs']) assert.ok(!/sk-ant-[A-Za-z0-9_-]{8,}/.test(T(f)), `${f} 에 키가 없다`);
   assert.ok(T('.gitignore').includes('.dev.vars*') && T('.assetsignore').includes('.dev.vars*') && T('.assetsignore').includes('/worker'));
 });

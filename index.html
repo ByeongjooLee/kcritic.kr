@@ -96,7 +96,7 @@
   </div></section>
 </main>
 <script src="kc.js"></script>
-<script src="kc-trend.js?v=20261212c"></script>
+<script src="kc-trend.js?v=20261212d"></script>
 <script>
 shell("home");
 
@@ -106,9 +106,9 @@ globalThis.KcTrend?.render("김수영", document.getElementById("trend"), () => 
 // AI 기반 검색 스위치 — 통합검색(search.html)의 것과 같다. 서버에 키가 있을 때만 보이고 기본은 꺼짐. 켠 것은 이 탭에서만 기억해(sessionStorage) 「함께 찾기」로 넘어간 통합검색이 켜진 채 열린다.
 // 이 화면은 Claude 를 부르지 않는다(상태 확인 GET 뿐).
 fetch('/api/ai').then(r=>r.ok?r.json():null).then(s=>{
- if(!s||(!s.on&&s.why!=='cap'))return;
+ if(!s||(!s.on&&s.why!=='cap'&&s.why!=='limit'))return;
  const box=document.getElementById('ai-switch'),t=document.getElementById('ai-toggle');box.hidden=false;
- if(!s.on){t.disabled=true;document.getElementById('ai-note').textContent='오늘의 AI 사용 한도가 다 찼습니다. 내일 다시 켤 수 있습니다.';return;}
+ if(!s.on){t.disabled=true;document.getElementById('ai-note').textContent=s.why==='limit'?'오늘 쓸 수 있는 AI 질문(한 사람 하루 20개)을 다 썼습니다. 내일 다시 켤 수 있습니다.':'오늘의 AI 사용 한도가 다 찼습니다. 내일 다시 켤 수 있습니다.';return;}
  try{t.checked=sessionStorage.getItem('kc-ai')==='1';}catch{}
  t.addEventListener('change',()=>{try{sessionStorage.setItem('kc-ai',t.checked?'1':'0');}catch{}});
 }).catch(()=>{});

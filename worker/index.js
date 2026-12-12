@@ -197,7 +197,7 @@ async function handleStats(request, env, ctx, url) {
   try {
     [daily, tops] = await Promise.all([
       env.DB.prepare("SELECT day, who, kind, SUM(n) AS n FROM tally WHERE day >= ?1 AND kind IN ('view','visit','agent') GROUP BY day, who, kind ORDER BY day").bind(since).all(),
-      env.DB.prepare("SELECT who, kind, k, SUM(n) AS n FROM tally WHERE day >= ?1 AND kind <> 'visit' GROUP BY who, kind, k ORDER BY n DESC").bind(since).all(),
+      env.DB.prepare("SELECT who, kind, k, SUM(n) AS n FROM tally WHERE day >= ?1 AND kind NOT IN ('visit','aiu') GROUP BY who, kind, k ORDER BY n DESC").bind(since).all(),
     ]);
   } catch (e) {
     return json({ error: "통계 표(tally)를 읽지 못했습니다 — worker/stats.sql 을 D1 에 한 번 실행했는지 확인해 주세요", detail: String(e).slice(0, 200) }, 500, CORS);
@@ -306,9 +306,36 @@ function aiLimited(ip) {               // 같은 IP 분당 호출 상한(인스�
   if (aiHits.size > 5000) aiHits.clear();
   return arr.length > IP_PER_MIN;
 }
-function aiDeps(env, rejected) {
+// 한 사람의 하루 몫을 세는 열쇠: IP 를 그날 날짜와 함께 서버의 비밀값으로 HMAC 한 값의 앞 16자. IP 자체는 저장하지 않고, 비밀값 없이는 되돌릴 수 없으며,
+// 날짜가 들어가 다음 날에는 다른 값이 된다(다른 날의 기록·방문 통계와 이을 수 없다). 다음 날 지운다.
+async function aiUserKey(env, ip) {
+  const secret = env.STATS_TOKEN || env.ANTHROPIC_API_KEY;
+  if (!secret || !ip) return null;
+  const key = await crypto.subtle.importKey("raw", new TextEncoder().encode("kcritic-ai-user|" + secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  const sig = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(`${DAY()}|${ip}`));
+  return [...new Uint8Array(sig)].slice(0, 8).map(b => b.toString(16).padStart(2, "0")).join("");
+}
+function aiDeps(env, rejected, uk) {
+  // 그날의 전체 사용량(kind ai)과 이 사람의 사용량(kind aiu)을 한 번에 읽는다
+  let snap = null;
+  const load = () => snap || (snap = env.DB.prepare("SELECT kind, k, n FROM tally WHERE day = ?1 AND who = 'ai' AND (kind = 'ai' OR (kind = 'aiu' AND k IN (?2, ?3)))").bind(DAY(), uk || "-", (uk || "-") + "c").all()
+    .then(r => { const all = {}, me = { q: 0, call: 0 }; for (const x of r.results) { if (x.kind === "ai") all[x.k] = x.n; else if (x.k === uk) me.q = x.n; else me.call = x.n; } return { all, me }; }));
+  const user = env.DB && uk ? {
+    get: async () => (await load()).me,
+    add: async o => {
+      const d = DAY(), st = env.DB.prepare("INSERT INTO tally (day, who, kind, k, n) VALUES (?1, 'ai', 'aiu', ?2, ?3) ON CONFLICT (day, who, kind, k) DO UPDATE SET n = n + excluded.n");
+      const rows = [[uk, o.q], [uk + "c", o.call]].filter(([, n]) => n > 0).map(([k, n]) => st.bind(d, k, n));
+      if (o.q > 0) rows.push(env.DB.prepare("DELETE FROM tally WHERE who = 'ai' AND kind = 'aiu' AND day < ?1").bind(d));   // 어제까지의 것은 지운다
+      if (rows.length) await env.DB.batch(rows);
+    },
+  } : null;
+  // 분당 상한: Cloudflare 의 Rate Limiting(인스턴스와 무관하게 센다 — 우리 쪽에는 아무것도 저장하지 않는다), 없으면 인스턴스 메모리
+  const limited = async ip => {
+    if (env.AI_RATE) { try { if (!(await env.AI_RATE.limit({ key: String(ip) })).success) return true; } catch {} }
+    return aiLimited(ip);
+  };
   const counters = env.DB ? {
-    get: async () => Object.fromEntries((await env.DB.prepare("SELECT k, n FROM tally WHERE day = ?1 AND who = 'ai' AND kind = 'ai'").bind(DAY()).all()).results.map(r => [r.k, r.n])),
+    get: async () => (await load()).all,
     add: async o => {
       const rows = Object.entries(o).filter(([, n]) => n > 0); if (!rows.length) return;
       const d = DAY(), st = env.DB.prepare("INSERT INTO tally (day, who, kind, k, n) VALUES (?1, 'ai', 'ai', ?2, ?3) ON CONFLICT (day, who, kind, k) DO UPDATE SET n = n + excluded.n");
@@ -320,20 +347,24 @@ function aiDeps(env, rejected) {
     get: async key => { const r = await caches.default.match(at(key)); return r ? r.json() : null; },
     put: (key, value) => caches.default.put(at(key), json(value, 200, { "cache-control": "public, max-age=86400" })),
   };
-  return { apiKey: rejected ? undefined : env.ANTHROPIC_API_KEY, counters, cache, limited: aiLimited,
-    limits: { tokens: Number(env.AI_DAILY_TOKENS) || 0, questions: Number(env.AI_DAILY_QUESTIONS) || 0 } };
+  // 한 사람의 몫을 셀 수 없으면(열쇠를 못 만들면) AI 를 쓰지 않는다
+  return { apiKey: rejected || !user ? undefined : env.ANTHROPIC_API_KEY, counters, cache, limited, user,
+    limits: { tokens: Number(env.AI_DAILY_TOKENS) || 0, questions: Number(env.AI_DAILY_QUESTIONS) || 0, user: Number(env.AI_USER_DAILY) || 0 } };
 }
 async function handleAiRoute(request, env, url) {
-  const rejected = env.ANTHROPIC_API_KEY ? await aiKeyRejected(env) : false;
-  if (request.method === "GET") return json(await aiStatus(aiDeps(env, rejected)));
+  // 봇·자동화 도구는 받지 않는다: 알려진 봇 UA, 브라우저 꼴이 아닌 UA. 상태 확인에도 「꺼짐」으로 답해 스위치가 보이지 않게 한다.
+  const ua = request.headers.get("user-agent") || "", bot = !!botOf(ua) || !/^Mozilla\/5\.0 /.test(ua);
+  if (request.method === "GET") return bot ? json({ on: false, why: "off" }) : json(await aiStatus(aiDeps(env, env.ANTHROPIC_API_KEY ? await aiKeyRejected(env) : false, await aiUserKey(env, request.headers.get("cf-connecting-ip")))));
   if (request.method !== "POST") return json({ ai: false, why: "bad" }, 405);
-  // 다른 사이트가 방문자의 브라우저로 이 주소를 불러 사용료를 떠넘기지 못하게, 같은 사이트의 화면에서 온 요청만 받는다
-  const origin = request.headers.get("origin");
-  if (origin && origin !== url.origin) return json({ ai: false, why: "bad" }, 403);
-  if (botOf(request.headers.get("user-agent") || "")) return json({ ai: false, why: "off" });
+  // 이 사이트의 화면이 보낸 요청만 받는다: 브라우저는 POST 에 Origin 을 반드시 붙이고(없으면 브라우저가 아니다), 요즘 브라우저는 Sec-Fetch-Site 도 붙인다.
+  // 다른 사이트가 방문자의 브라우저로 이 주소를 불러 사용료를 떠넘기는 것도 여기서 막힌다.
+  const sfs = request.headers.get("sec-fetch-site");
+  if (bot || request.headers.get("origin") !== url.origin || (sfs && sfs !== "same-origin") || !/^application\/json/i.test(request.headers.get("content-type") || "")) return json({ ai: false, why: "bad" }, 403);
+  const rejected = env.ANTHROPIC_API_KEY ? await aiKeyRejected(env) : false;
   let body;
   try { const t = await request.text(); if (t.length > MAX_BODY) throw 0; body = JSON.parse(t); } catch { return json({ ai: false, why: "bad" }, 400); }
-  const out = await handleAi(body, request.headers.get("cf-connecting-ip") || "?", aiDeps(env, rejected));
+  const ip = request.headers.get("cf-connecting-ip") || "";
+  const out = await handleAi(body, ip || "?", aiDeps(env, rejected, await aiUserKey(env, ip)));
   if (out.why === "error" && (out.status === 401 || out.status === 403)) {
     aiAuthFailed = Date.now();
     console.warn("ai key rejected:", out.status, keyShape(env.ANTHROPIC_API_KEY));
