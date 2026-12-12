@@ -163,6 +163,7 @@ export async function handleAi(body, ip, deps) {
     r = await call({ apiKey, system: op === "parse" ? PARSE_SYS : RERANK_SYS, user: op === "parse" ? q : rerankUser(q, topic, cand) });
   } catch (e) {
     await counters.add({ tok: e && e.tokens || 0, q: op === "parse" ? 1 : 0, call: 1 }).catch(() => {});
+    console.warn("ai call failed:", op, String(e && e.message || e).slice(0, 120));   // 실패한 까닭(HTTP 코드·오류 종류)만 — 키와 질문은 적지 않는다
     return { ai: false, why: "error", status: e && e.status || undefined };
   }
   await counters.add({ tok: r.tokens, q: op === "parse" ? 1 : 0, call: 1 }).catch(() => {});

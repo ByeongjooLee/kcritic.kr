@@ -283,6 +283,10 @@ const json = (obj, status = 200, extra = {}) => new Response(JSON.stringify(obj)
 // 세는 값은 D1 tally 표의 who='ai' 줄(k = tok 토큰 · q 질문 · call 호출)에 날짜별 숫자로만 둔다 — IP·질문 글은 저장하지 않는다.
 const AI_CACHE = 1;                    // 결과 캐시의 판 번호 — 프롬프트나 응답 꼴을 바꾸면 올린다
 const aiHits = new Map();
+// Anthropic 이 키를 받지 않으면(401·403) 이 인스턴스는 10분 동안 키가 없는 것처럼 군다 — 스위치가 숨고, 부르지도 세지도 않는다.
+// 비밀값을 다시 넣으면 새 버전이 되어 인스턴스가 새로 뜨므로 바로 풀린다.
+const AI_AUTH_HOLD = 600000;
+let aiAuthFailed = 0;
 function aiLimited(ip) {               // 같은 IP 분당 호출 상한(인스턴스 메모리에서만 센다)
   const now = Date.now(), arr = (aiHits.get(ip) || []).filter(t => now - t < 60000);
   arr.push(now); aiHits.set(ip, arr);
@@ -303,7 +307,7 @@ function aiDeps(env) {
     get: async key => { const r = await caches.default.match(at(key)); return r ? r.json() : null; },
     put: (key, value) => caches.default.put(at(key), json(value, 200, { "cache-control": "public, max-age=86400" })),
   };
-  return { apiKey: env.ANTHROPIC_API_KEY, counters, cache, limited: aiLimited,
+  return { apiKey: Date.now() - aiAuthFailed < AI_AUTH_HOLD ? undefined : env.ANTHROPIC_API_KEY, counters, cache, limited: aiLimited,
     limits: { tokens: Number(env.AI_DAILY_TOKENS) || 0, questions: Number(env.AI_DAILY_QUESTIONS) || 0 } };
 }
 async function handleAiRoute(request, env, url) {
@@ -315,7 +319,9 @@ async function handleAiRoute(request, env, url) {
   if (botOf(request.headers.get("user-agent") || "")) return json({ ai: false, why: "off" });
   let body;
   try { const t = await request.text(); if (t.length > MAX_BODY) throw 0; body = JSON.parse(t); } catch { return json({ ai: false, why: "bad" }, 400); }
-  return json(await handleAi(body, request.headers.get("cf-connecting-ip") || "?", aiDeps(env)));
+  const out = await handleAi(body, request.headers.get("cf-connecting-ip") || "?", aiDeps(env));
+  if (out.why === "error" && (out.status === 401 || out.status === 403)) aiAuthFailed = Date.now();
+  return json(out);
 }
 
 export default {

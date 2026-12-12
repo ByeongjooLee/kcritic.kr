@@ -178,6 +178,19 @@ test('Worker: /api/ai 는 키·상한·출처를 지키고, 세는 값은 날짜
     assert.strictEqual((await call('PUT', {}, env)).status, 405);
     assert.strictEqual(outbound.length, 2);
     assert.ok(sql.every(q => /tally/.test(q) && /who = 'ai'|'ai', 'ai'/.test(q)), 'D1 에는 tally 표의 ai 줄만 읽고 쓴다');
+    // Anthropic 이 키를 받지 않으면(401): 그 요청은 error 로 답하고, 그 뒤 10분은 키가 없는 것처럼 — 스위치가 숨고 부르지도 세지도 않는다
+    tally.clear(); outbound.length = 0;
+    globalThis.fetch = async (url, init) => { outbound.push([String(url), init]); return new Response(JSON.stringify({ type: 'error', error: { type: 'authentication_error', message: 'invalid x-api-key' } }), { status: 401 }); };
+    const open = { DB, ANTHROPIC_API_KEY: KEY };
+    const warned = [], realWarn = console.warn; console.warn = (...a) => { warned.push(a.join(' ')); };
+    try {
+      assert.deepStrictEqual(await (await call('POST', { op: 'parse', q: '채만식 소설의 풍자' }, open)).json(), { ai: false, why: 'error', status: 401 });
+      assert.deepStrictEqual(await (await call('GET', null, open)).json(), { on: false, why: 'off' });
+      assert.deepStrictEqual(await (await call('POST', { op: 'parse', q: '이태준 단편의 서정' }, open)).json(), { ai: false, why: 'off' });
+    } finally { console.warn = realWarn; }
+    assert.strictEqual(outbound.length, 1, '키가 거절된 뒤에는 다시 부르지 않는다');
+    assert.deepStrictEqual([...tally.values()].reduce((a, b) => a + b, 0), 2, '거절된 한 번(q·call)만 센다');
+    assert.ok(warned.length === 1 && /anthropic 401 authentication_error/.test(warned[0]) && !warned[0].includes(KEY) && !warned[0].includes('채만식'), '실패 기록에는 코드·오류 종류만 — 키와 질문이 없다');
   } finally { fs.unlinkSync(tmp); globalThis.fetch = realFetch; }
 });
 
