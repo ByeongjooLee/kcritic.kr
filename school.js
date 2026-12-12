@@ -13,7 +13,7 @@
 (() => {
 const PALETTE = ['#2a78d6', '#eb6834', '#1baf7a', '#eda100', '#e87ba4', '#008300', '#6250d6', '#e34948'], OTHER = '#9aa6b8';
 const SEQ = ['#eef4fc', '#cde2fb', '#b7d3f6', '#9ec5f4', '#86b6ef', '#6da7ec', '#5598e7', '#3987e5', '#2a78d6', '#256abf', '#1c5cab', '#184f95', '#104281'];
-const REPS = [['bge', 'bge-m3'], ['ko_sroberta', 'ko-sroberta'], ['e5_large', 'e5-large'], ['mpnet_multilingual', 'MPNet'], ['tfidf', 'TF-IDF'], ['lsa300', 'LSA'], ['lda50', '토픽 50개(옛 모형)'], ['lda20', '토픽 20개']];
+const REPS = [['bge', 'bge-m3'], ['ko_sroberta', 'ko-sroberta'], ['e5_large', 'e5-large'], ['mpnet_multilingual', 'MPNet'], ['tfidf', 'TF-IDF'], ['lsa300', 'LSA'], ['lda50', '토픽 50개'], ['lda20', '토픽 20개']];
 const BAR = '#2a78d6', VIEWS = ['topic', 'map'], PAGE = 20, MIN_LIN = 10, SMALL = .03;   // 막대 색(크기 = 한 가지 색) · 보기 · 논문 목록 한 번에 · 계보 최소 논문 수 · '작은 주제' 기준
 const el = id => document.getElementById(id), fmt = n => Number(n).toLocaleString('ko-KR'), esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const pct = v => v == null ? '—' : (v * 100).toFixed(v * 100 >= 10 ? 0 : 1) + '%';
@@ -272,8 +272,10 @@ function renderEffects() {
   // 지금 표본에서 다시 계산한 값. 예전 판(effects_paper 없이 effects 에 여러 표현이 든 자료)도 그대로 그린다
   const paper = D.effects_paper, all = REPS.map(([rep, l]) => [rep, 'all', l]).concat([['bge', 'confirmed', 'bge-m3 확정 간선만']]);
   if (!paper) { el('effects').innerHTML = table(D.effects, all); return; }
-  const cur = [['bge', 'all', 'bge-m3 · 전체 간선'], ['bge', 'confirmed', 'bge-m3 · 확정 간선만'], ['lda20', 'all', '토픽 20개']], sp = paper.sample || {};
-  el('effects').innerHTML = table(D.effects, cur) + (paper.rows && paper.rows.length ? `<details class="sc-paper"><summary>다른 계산 방법으로 본 값 — ${esc(sp.as_of || '')} 표본(교수 ${fmt(sp.professors || 0)}명·논문 ${fmt(sp.theses || 0)}편)</summary><p class="sc-muted">임베딩 모형 넷과 낱말·토픽 표현 넷으로 계산했던 값입니다. 학맥 ${esc(sp.genealogy_as_of || '')} 기준의 예전 표본에서 나온 것이고, 지금 표본으로는 다시 계산하지 않았습니다.</p>${table(paper.rows, all)}</details>` : '');
+  // 지금 표본의 열: bge-m3(전체·확정 간선만) 다음에 다른 임베딩 모형, 낱말·토픽 표현. 자료에 있는 것만 그린다
+  const cur = [['bge', 'all', 'bge-m3'], ['bge', 'confirmed', 'bge-m3 확정 간선만']].concat(REPS.filter(([rep]) => rep !== 'bge').map(([rep, l]) => [rep, 'all', l])), sp = paper.sample || {};
+  const redone = D.effects.some(e => !['bge', 'lda20'].includes(e.rep));
+  el('effects').innerHTML = table(D.effects, cur) + (paper.rows && paper.rows.length ? `<details class="sc-paper"><summary>${redone ? '예전 표본에서 본 값' : '다른 계산 방법으로 본 값'} — ${esc(sp.as_of || '')} 표본(교수 ${fmt(sp.professors || 0)}명·논문 ${fmt(sp.theses || 0)}편)</summary><p class="sc-muted">임베딩 모형 넷과 낱말·토픽 표현 넷으로 계산했던 값입니다. 학맥 ${esc(sp.genealogy_as_of || '')} 기준의 예전 표본에서 나온 것${redone ? '으로, 위 표와 견주어 볼 수 있게 남겨 둡니다(토픽 모형은 그때의 것).' : '이고, 지금 표본으로는 다시 계산하지 않았습니다.'}</p>${table(paper.rows, all)}</details>` : '');
 }
 
 // ── 조작

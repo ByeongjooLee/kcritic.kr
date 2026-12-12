@@ -12,7 +12,7 @@ test('school-style data holds only derived, non-recoverable values and public bi
  const allowedThesis=new Set(['id','edge','title','year','uni','advisor','root','identity','riss','x','y','sim_advisor','rank_all','rank_uni','n_uni','topics','group','cluster']);
  for(const t of data.theses){for(const k of Object.keys(t))assert(allowedThesis.has(k),k);if(t.topics)assert(t.topics.length<=5);}
  // 문서별 토픽 비중은 상위 5개까지만 싣는다. 20개 전체 비중은 계보(여러 논문의 평균)에만 있다
- const allowedTopic=new Set(['id','name','words','share_thesis','share_kci','n_top','n_ge10','stable','runs_matched','runs_other','review','group']);
+ const allowedTopic=new Set(['id','name','words','share_thesis','share_kci','n_top','n_ge10','stable','runs_matched','runs_other','review','group','prev_bc']);
  for(const t of data.topics){for(const k of Object.keys(t))assert(allowedTopic.has(k),k);assert(t.words.length<=10);}
  const allowedLineage=new Set(['root','name','n_theses','n_topic','n_professors','topics','theta']);
  for(const l of data.lineages)for(const k of Object.keys(l))assert(allowedLineage.has(k),k);
@@ -40,7 +40,10 @@ test('school-style topics are the formal 20-topic model and stay internally cons
  for(const l of data.lineages){assert(l.n_topic<=l.n_theses);if(l.theta){assert.equal(l.theta.length,K);assert(Math.abs(l.theta.reduce((a,b)=>a+b,0)-1)<0.01);}else assert.equal(l.n_topic,0);}
  // 이름은 연구자가 정하기 전까지 비워 둔다. 검토 중인 토픽은 표시가 있어야 화면이 주제로 단정하지 않는다
  for(const t of data.topics)assert.equal(t.name,null);
- const review=data.topics.filter(t=>t.review);assert.equal(review.length,1);assert(review[0].words.includes('타자')&&review[0].words.includes('담론'));
+ const review=data.topics.filter(t=>t.review);assert.equal(review.length,1);assert(review[0].words.includes('근대'));
+ // 모형을 다시 맞췄으면 표시는 예전 「검토 중」 토픽과 낱말 분포가 겹치는(0.7 이상) 토픽에만 이어 붙는다
+ if(data.topics.some(t=>t.prev_bc!=null)){assert(review[0].prev_bc>=0.7);for(const t of data.topics)assert(t.prev_bc>=0&&t.prev_bc<=1);}
+ for(const t of data.topics)for(const w of t.words)assert(/^[0-9A-Za-z가-힣]+$/.test(w),'topic words are words: '+w);
  // 토픽 20개 모형의 효과 행은 표본이 다르므로 따로 표시된다
  const e20=data.effects.filter(e=>e.rep==='lda20'&&e.tier==='all');assert.equal(e20.length,7);for(const e of e20)assert.equal(e.n_theses,data.summary.theses_with_topics);
 });
@@ -62,12 +65,19 @@ test('the sample follows the current lineage data; effects are recomputed on it 
  assert.equal(data.summary.professors,kci.length);assert.equal(data.summary.theses,data.theses.length);
  assert(data.method.sample&&data.method.sample.includes(data.summary.genealogy_as_of));
  const reps=new Set(data.effects.map(e=>e.rep+'/'+e.tier));for(const k of ['bge/all','bge/confirmed','lda20/all'])assert(reps.has(k),k);
- for(const e of data.effects)assert(['bge','lda20'].includes(e.rep),'only what was recomputed on this sample');
+ const REPS=['bge','lda20','ko_sroberta','e5_large','mpnet_multilingual','tfidf','lsa300','lda50'];
+ for(const e of data.effects){assert(REPS.includes(e.rep),'a representation recomputed on this sample: '+e.rep);assert(e.n_theses<=data.summary.theses);}
  const bge=Object.fromEntries(data.effects.filter(e=>e.rep==='bge'&&e.tier==='all').map(e=>[e.relation,e]));
  assert.equal(bge.advisor.n_theses,data.summary.theses);assert.equal(bge.advisor.n_pairs,data.summary.theses);
  // 화면 머리말의 주장: 지도교수가 가장 크고, 동문이 그다음이며, 계보 밖 같은 대학은 그보다 훨씬 작다
  assert(bge.advisor.std>bge.sibling.std&&bge.sibling.std>0.3&&bge.advisor.p_holm<0.001&&bge.sibling.p_holm<0.001);
  assert(Math.abs(bge.same_uni_outside_lineage.std)<bge.sibling.std/4);
+ // 화면 문단의 주장: 어느 계산 방법에서나 지도교수 > 동문 > 3촌, 계보 밖 같은 대학은 0에 가깝다; 조부모는 TF-IDF·토픽 20개를 뺀 여섯에서 유의
+ const byRep={};for(const e of data.effects.filter(e=>e.tier==='all'))(byRep[e.rep]??={})[e.relation]=e;
+ if(Object.keys(byRep).length>2){assert.equal(Object.keys(byRep).length,8);
+  for(const [rep,m] of Object.entries(byRep)){assert(m.advisor.std>m.sibling.std&&m.sibling.std>m.uncle.std&&m.uncle.p_holm<0.001,rep);assert(Math.abs(m.same_uni_outside_lineage.std)<0.1&&m.same_uni_outside_lineage.p_holm>0.05,rep);
+   assert.equal(m.grand.p_holm<0.05,!['tfidf','lda20'].includes(rep),'grand '+rep);}
+  assert(data.caveats.some(c=>c.includes('8가지 가운데 6가지')));}
  const paper=data.effects_paper;assert(paper&&paper.rows.length>=50&&paper.sample.professors===324&&paper.sample.theses===1334);
  const page=fs.readFileSync(path.join(root,'school.html'),'utf8'),js=fs.readFileSync(path.join(root,'school.js'),'utf8');
  assert(js.includes('D.effects_paper')&&js.includes('sc-paper'));

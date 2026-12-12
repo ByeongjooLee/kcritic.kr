@@ -16,8 +16,10 @@
       --formal   정식 토픽 모형 폴더(대표 실행의 논문별 토픽 비중 cache/…prototype_theta.npz · topic_review_data_formal_k20.json)
       --index    박사논문 본문 색인의 text 폴더(RISS 제어번호 ↔ 문서 이름)   --base  KCI_현대문학_2000-2026 (서지·박사 연도 표)
 공개 원칙(예전과 같음): 벡터·초록·본문·저자 ID·전거 번호·로컬 경로는 싣지 않는다. 교수·논문마다 상위 5개 토픽과 그 비중만 싣는다.
-토픽 모형은 다시 맞추지 않는다 — 2026-11-21 대표 실행의 논문별 비중을 새 표본에 평균해 옮긴다.
-예전 표본에서 계산한 여러 표현의 관계 효과(effects)는 effects_paper 로 옮겨 둔다(논문 시점 값; 다시 계산하지 않았다).
+토픽 모형은 --formal 폴더의 대표 실행을 쓴다 — 논문별 비중을 표본에 평균해 옮긴다. 다시 맞춘 모형(topic_refit.py, formal_metrics.json 에 aligned_to 가 있음)이면
+  토픽 번호가 예전 모형에 맞춰져 있고, 「검토 중」 표시는 예전 토픽과 낱말 분포가 충분히 닮은(겹침 0.7 이상) 토픽에만 이어 붙인다.
+--extra-effects 이름=폴더 … : 다른 표현(임베딩 모형·TF-IDF·LSA·토픽 50개)을 이 표본에서 다시 계산한 폴더(<폴더>/검증/stat_review.json)의 관계 효과를 effects 에 더한다.
+예전 표본에서 계산한 여러 표현의 관계 효과는 effects_paper 에 그대로 둔다(논문 시점 값).
 두 번 돌려도 같다(--generated 를 주면 바이트까지).
 """
 import argparse, collections, csv, glob, html, io, json, re, sys, time, unicodedata
@@ -46,6 +48,7 @@ def main():
     ap.add_argument('--base', required=True); ap.add_argument('--formal', required=True); ap.add_argument('--index', required=True)
     ap.add_argument('--repo', default='.'); ap.add_argument('--as-of', default=time.strftime('%Y-%m-%d')); ap.add_argument('--generated')
     ap.add_argument('--seed', type=int, default=42); ap.add_argument('--topics-as-of', default='2026-11-21')
+    ap.add_argument('--extra-effects', nargs='*', default=[], help='이름=폴더 (폴더/검증/stat_review.json)')
     ap.add_argument('--topic-rep', action='store_true', help='토픽 20개 표현의 검정용 벡터 폴더(<prelim>/토픽20)만 만들고 끝낸다')
     a = ap.parse_args(); P0, base, repo, F = Path(a.prelim), Path(a.base), Path(a.repo), Path(a.formal)
     rd = lambda p: list(csv.DictReader(open(p, encoding='utf-8-sig', newline='')))
@@ -92,7 +95,11 @@ def main():
     doc_row = {str(x): i for i, x in enumerate(th['thesis_ids'])}; TT = th['theta_thesis'].astype(np.float64); assert TK.shape[1] == TT.shape[1] == K
     review = json.load(open(F / 'topic_review_data_formal_k20.json', encoding='utf-8')); assert review['K'] == K
     rtop = {int(t['topic']): t for t in review['topics']}
-    for k, (word, _) in REVIEW.items(): assert word in rtop[k]['top_words'][:5], (k, rtop[k]['top_words'][:5])
+    fm = json.load(open(F / 'formal_metrics.json', encoding='utf-8')); refit = fm.get('aligned_to'); review_marks = {}
+    for k, (word, why) in REVIEW.items():
+        if refit is None: assert word in rtop[k]['top_words'][:5], (k, rtop[k]['top_words'][:5]); review_marks[k] = why
+        elif refit['bc'][k] >= 0.7: review_marks[k] = why      # 낱말 분포가 예전 토픽과 닮았으면 같은 토픽으로 보고 표시를 잇는다(상위 낱말의 순서는 달라질 수 있다)
+        else: print('  [알림] 검토 중 표시를 잇지 못함: 토픽', k, '예전 모형과의 겹침', refit['bc'][k], rtop[k]['top_words'][:6])
     riss2doc = {}
     for f in sorted(glob.glob(str(Path(a.index) / '*.json'))):
         m = re.search(r'control_no=([0-9a-f]+)', open(f, encoding='utf-8').read(4000))
@@ -161,7 +168,8 @@ def main():
     def top_topics(v): idx = np.argsort(-v, kind='stable')[:TOP]; return [[int(k), round(float(v[k]), 4)] for k in idx]
     dom = collections.Counter(int(np.argmax(pr_theta[p])) for p in pids if p in pr_theta)
     groups = [k for k, _ in sorted(dom.items(), key=lambda x: (-x[1], x[0]))[:7]]
-    words = {k: rtop[k]['top_words'] for k in range(K)}
+    # 낱말이 아닌 글자(OCR 이 책 이름 낫표를 잘못 읽은 기호 등)는 보이는 낱말 목록에서 뺀다
+    words = {k: [w for w in rtop[k]['top_words'] if re.fullmatch(r'[0-9A-Za-z가-힣]+', w)] for k in range(K)}
     def group_of(v): k = int(np.argmax(v)); return groups.index(k) if k in groups else 7
 
     # ---------- 논문
@@ -225,9 +233,10 @@ def main():
     topics = []
     for k in range(K):
         r = rtop[k]
-        rec = {'id': k, 'name': None, 'words': r['top_words'][:10], 'share_thesis': round(float(share[k]), 4), 'share_kci': round(float(r['share_kci']), 4), 'n_top': int(n_top[k]), 'n_ge10': int(n_ge10[k]),
+        rec = {'id': k, 'name': None, 'words': words[k][:10], 'share_thesis': round(float(share[k]), 4), 'share_kci': round(float(r['share_kci']), 4), 'n_top': int(n_top[k]), 'n_ge10': int(n_ge10[k]),
                'stable': bool(r['stable']), 'runs_matched': int(r['n_runs_matched']), 'runs_other': int(r['n_runs_other']), 'group': groups.index(k) if k in groups else None}
-        if k in REVIEW: rec['review'] = REVIEW[k][1]
+        if k in review_marks: rec['review'] = review_marks[k]
+        if refit: rec['prev_bc'] = round(float(refit['bc'][k]), 2)
         topics.append(rec)
     n_stable = sum(1 for t in topics if t['stable'])
 
@@ -241,8 +250,21 @@ def main():
             m = s['main'].get(rel)
             if m: effects.append({'rep': rep, 'tier': tier, 'relation': rel, 'label': LAB[rel], 'std': round(float(m['std_effect']), 3), 't': round(float(m['t_twoway']), 1),
                                   'p_holm': round(float(m['p_holm']), 6), 'n_pairs': int(m['n_pairs']), 'n_theses': int(s['n_theses'])})
+    for item in a.extra_effects:
+        rep_, folder = item.split('=', 1); f = Path(folder) / '검증' / 'stat_review.json'; s = json.load(open(f, encoding='utf-8'))
+        for rel in REL:
+            m = s['main'].get(rel)
+            if m: effects.append({'rep': rep_, 'tier': 'all', 'relation': rel, 'label': LAB[rel], 'std': round(float(m['std_effect']), 3), 't': round(float(m['t_twoway']), 1),
+                                  'p_holm': round(float(m['p_holm']), 6), 'n_pairs': int(m['n_pairs']), 'n_theses': int(s['n_theses'])})
     out = repo / 'site/data/school-style-public.json'
     old = json.load(open(out, encoding='utf-8')) if out.exists() else {}
+    # 조부모 효과가 표현마다 어떻게 갈리는지는 자료에서 센다
+    g_all = [e for e in effects if e['relation'] == 'grand' and e['tier'] == 'all']
+    g_sig = [e for e in g_all if e['p_holm'] is not None and e['p_holm'] < 0.05]
+    g_pairs = max((e['n_pairs'] for e in g_all), default=0)
+    grand_note = ('조부모(3세대) 효과는 계산 방법 %d가지 가운데 %d가지에서 유의하다(Holm 보정). 쌍이 %s개뿐이라 보통 수준의 증거다'
+                  % (len(g_all), len(g_sig), f'{g_pairs:,}'))
+
     paper = old.get('effects_paper') or {'sample': {'as_of': old.get('as_of'), 'professors': (old.get('summary') or {}).get('professors'), 'theses': (old.get('summary') or {}).get('theses'),
                                                     'genealogy_as_of': (old.get('summary') or {}).get('genealogy_as_of')}, 'rows': old.get('effects') or []}
 
@@ -256,18 +278,20 @@ def main():
             'sample': '지금 학맥 자료(%s)의 교수 가운데 KCI 저자 ID 가 확정(A 등급)되고 KCI 논문이 5편 이상인 %s명, 그리고 그 가운데 지도 간선이 있는 교수가 지도한 박사논문 %s편(공동지도는 지도교수마다 한 줄)' % (gl.get('as_of'), f'{n_p:,}', f'{n_e:,}'),
             'embedding': 'bge-m3(제자 = 박사논문 제목+인물·개념어 태그, 교수 = KCI 논문 제목+키워드+국문 초록 600자 평균). 좌표는 교수 묶음·논문 벡터에서 유형별 평균을 뺀 뒤 PCA 50 → t-SNE 2차원(코사인, perplexity 30, seed %d)으로 내린 값이며 벡터 자체는 공개하지 않는다. 2차원에서 논문과 가장 가까운 교수가 지도교수인 비율 %.1f%%(우연 %.1f%%)' % (a.seed, near_adv * 100, 100 / n_p),
             'topics': ('LDA 토픽 %d개(정식 모형, %s). 박사논문 본문을 낱말 1,000개쯤의 조각으로 나눠 KCI 논문(제목+국문 초록)과 함께 맞췄고, 난수를 바꿔 %d번 맞춘 가운데 다른 실행과 가장 닮은 실행을 대표로 삼았다. '
-                       '모형은 다시 맞추지 않고 그 실행의 논문별 비중을 지금 표본에 옮겼다. 논문 토픽 = 조각별 비중의 낱말 수 가중 평균, 교수 토픽 = 그 교수 KCI 논문 비중의 평균. '
+                       + (('박사논문 본문 %s편으로 다시 맞춘 모형이며, 토픽 번호는 예전 모형(%s)의 토픽과 낱말 분포가 가장 닮은 것끼리 맞췄다(겹침 0.7 이상 %d개, 가장 낮은 겹침 %.2f). '
+                           % (f"{fm['n_thesis']:,}", '2026-11-21', refit['bc_ge_0.7'], refit['bc_min'])) if refit else '모형은 다시 맞추지 않고 그 실행의 논문별 비중을 지금 표본에 옮겼다. ')
+                       + '논문 토픽 = 조각별 비중의 낱말 수 가중 평균, 교수 토픽 = 그 교수 KCI 논문 비중의 평균. '
                        '토픽은 분야 거름을 통과한 논문이 %d편 이상인 교수 %d명과, 그 교수들이 지도했고 모형을 맞출 때 본문이 있던 박사논문 %s편에만 붙는다. '
                        '「되풀이되는 토픽」 = 다른 %d번의 실행 가운데 80%% 이상에서 낱말 분포가 닮은 토픽이 다시 나온 것(%d개). 색 묶음 = 교수 주된 토픽 상위 7개 + 기타. 교수·논문에는 상위 %d개 토픽의 비중만 싣는다'
                        ) % (K, a.topics_as_of, review['runs'], MIN_TOPIC_DOCS, len(pr_theta), f'{n_th:,}', review['runs'] - 1, n_stable, TOP),
             'resid': '잔차 유사도 = 논문×교수 코사인에서 논문 평균·교수 평균을 뺀 값(이원 고정효과). 양수 = 그 관계가 다른 쌍보다 더 닮음',
             'rank': '순위 = 그 논문에 대해 같은 대학 교수 묶음(또는 교수 전체) 가운데 지도교수 묶음의 코사인 순위',
             'virtual': 'source=descendants 교수는 KCI 묶음이 없어(2000년 이전 세대 등) 표본 안 제자 교수들의 평균 위치에 두고 토픽은 그 계보 논문 평균으로 대신한다',
-            'effects': 'effects = 지금 표본에서 다시 계산한 관계 효과(bge-m3 전체 간선·확정 간선만, 토픽 20개). effects_paper = 2026-11-01 표본(교수 %s명·논문 %s편)에서 여러 표현으로 계산한 값으로, 다시 계산하지 않았다'
-                       % (paper['sample'].get('professors'), paper['sample'].get('theses'))},
+            'effects': 'effects = 지금 표본에서 다시 계산한 관계 효과(%s). 낱말·토픽 표현은 박사논문 본문이 있는 논문에서만 계산해 표본이 조금 작다(n_theses). effects_paper = 2026-11-01 표본(교수 %s명·논문 %s편)에서 계산했던 값'
+                       % (' · '.join(sorted({e['rep'] + ('' if e['tier'] == 'all' else ' 확정 간선만') for e in effects})), paper['sample'].get('professors'), paper['sample'].get('theses'))},
         'caveats': ['수집 범위(RISS 통합목록 박사논문·교수 명단·도서관 조회·KCI 2000–2026) 안의 연결만 센 값이며 전체 학계가 아니다',
                     f'교수 묶음은 KCI 저자 ID 가 확정(A 등급)된 {n_p:,}명뿐이고, 박사논문은 그 교수들이 지도한 {n_e:,}편이다',
-                    '교수→교수 간선의 동일인 판정 상태(확정·추론·미확인)는 edges.status 에 있다', '조부모(3세대) 효과는 표현·판정 상태에 따라 유의성이 갈리는 보통 수준의 증거다',
+                    '교수→교수 간선의 동일인 판정 상태(확정·추론·미확인)는 edges.status 에 있다', grand_note,
                     '토픽은 상위 낱말로만 나타내며 연구자가 붙인 이름이나 분류가 아니다', '되풀이되지 않는 토픽은 모형을 다시 맞추면 모습이 달라질 수 있다',
                     f'토픽은 교수 {len(pr_theta)}명과 박사논문 {n_th:,}편에만 붙어 있다(분야 거름 기준을 통과하고 모형을 맞출 때 본문이 있던 표본)'],
         'groups': [{'i': i, 'topic': k, 'label': '·'.join(words[k][:3]), 'words': words[k][:6]} for i, k in enumerate(groups)] + [{'i': 7, 'topic': None, 'label': '기타', 'words': []}],
