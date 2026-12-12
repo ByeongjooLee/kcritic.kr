@@ -69,17 +69,21 @@ test('map view offers weights built only from values already in the public data'
 });
 test('professor-to-professor similarity: neighbours and edge weights only, no vectors or raw cosines',()=>{
  const page=fs.readFileSync(path.join(root,'school.html'),'utf8'),js=fs.readFileSync(path.join(root,'school.js'),'utf8');
- const ps=data.prof_sim;assert(ps&&ps.top===8&&ps.professors===data.summary.professors);
- assert.deepEqual(Object.keys(ps).sort(),['as_of','check','cluster','edges_weighted','method','pairs','professors','sd','top']);
+ const ps=data.prof_sim;assert(ps&&ps.top===8);
+ // 대상 = KCI 묶음이 있고 지금 학맥 자료에 있는 교수. 빠진 교수는 지도에는 남고 닮음·군집만 없다
+ const G=new Set(JSON.parse(fs.readFileSync(path.join(root,'site/data/genealogy-library.json'),'utf8')).nodes.map(n=>n.id));
+ assert.equal(ps.professors+ps.excluded,data.summary.professors);
+ assert.deepEqual(Object.keys(ps).sort(),['as_of','check','cluster','edges_weighted','excluded','method','pairs','professors','same_person_pairs','sd','top']);
  const P=new Map(data.professors.map(p=>[p.id,p]));let n=0;
  for(const p of data.professors){
-  if(p.source!=='kci'){assert(!p.near,'no neighbours for professors without a KCI bundle');continue;}
+  const inScope=p.source==='kci'&&G.has(p.id);
+  if(!inScope){assert(!p.near,'no neighbours outside the scope');continue;}
   n++;assert.equal(p.near.length,ps.top);let prev=Infinity;
-  for(const [id,z] of p.near){assert(P.has(id)&&P.get(id).source==='kci'&&id!==p.id,id);assert(typeof z==='number'&&z<=prev&&Math.abs(z)<20);prev=z;}
+  for(const [id,z] of p.near){assert(P.has(id)&&P.get(id).near&&id!==p.id,id);assert(P.get(id).name!==p.name||z<3,'the same person entered twice is not their own neighbour');assert(typeof z==='number'&&z<=prev&&Math.abs(z)<8,'no inflated values');prev=z;}
  }
  assert.equal(n,ps.professors);
  // 지도 간선의 닮음은 두 끝 모두 KCI 묶음이 있을 때만
- let w=0;for(const e of data.edges){const both=P.get(e.s).source==='kci'&&P.get(e.t).source==='kci';assert.equal('w' in e,both,e.s+'>'+e.t);if(both)w++;}
+ let w=0;for(const e of data.edges){const both=!!P.get(e.s).near&&!!P.get(e.t).near;assert.equal('w' in e,both,e.s+'>'+e.t);if(both)w++;}
  assert.equal(w,ps.edges_weighted);
  // 점검 수치: 지도 관계·동문 쌍이 같은 대학 쌍보다 뚜렷이 닮아야 이 값을 '닮음'으로 보일 수 있다
  assert(ps.check.advisor.mean_z>0.5&&ps.check.sibling.mean_z>0.5&&Math.abs(ps.check.same_uni_outside_lineage.mean_z)<0.2&&Math.abs(ps.check.other.mean_z)<0.1);
@@ -95,7 +99,7 @@ test('research-field clusters: stable, described by topic words and lineage coun
  assert(k.check.nmi_topic>k.check.nmi_topic_chance+0.1);assert(k.check.thesis_same_as_advisor>k.check.thesis_same_chance);
  const names=new Set(data.professors.map(p=>p.name)),L=new Set(data.lineages.map(l=>l.root)),T=new Set(data.topics.map(t=>t.id));
  const nProf=new Map(),nTh=new Map();
- for(const p of data.professors){assert.equal(p.cluster!=null,p.source==='kci',p.id);if(p.cluster!=null)nProf.set(p.cluster,(nProf.get(p.cluster)||0)+1);}
+ for(const p of data.professors){assert.equal(p.cluster!=null,!!p.near,p.id);if(p.cluster!=null)nProf.set(p.cluster,(nProf.get(p.cluster)||0)+1);}
  for(const t of data.theses){assert(Number.isInteger(t.cluster)&&t.cluster>=0&&t.cluster<k.n);nTh.set(t.cluster,(nTh.get(t.cluster)||0)+1);}
  let prev=Infinity;
  cs.forEach((c,i)=>{
@@ -110,6 +114,24 @@ test('research-field clusters: stable, described by topic words and lineage coun
  assert(js.includes("colorBy === 'cluster'")&&js.includes('clusterLabel(')&&js.includes('renderClusters()'));
  // 자료 파일은 스크립트의 판 번호로 받는다: 새 화면이 브라우저 캐시의 옛 자료(군집·유사도 없음)를 쓰지 않게
  assert(js.includes("'/site/data/school-style-public.json' + (VER ? '?v=' + VER : '')")&&js.includes('document.currentScript'));
+});
+test('lineage network: block means between lineages, checked against an advisor-level shuffle; lines keep their width when zooming',()=>{
+ const page=fs.readFileSync(path.join(root,'school.html'),'utf8'),js=fs.readFileSync(path.join(root,'school.js'),'utf8'),css=fs.readFileSync(path.join(root,'school.css'),'utf8');
+ const N=data.lineage_net;assert(N&&N.nodes.length>=5);
+ assert.deepEqual(Object.keys(N).sort(),['as_of','check','matrix','method','min_theses','nodes','unit']);
+ const L=new Map(data.lineages.map(l=>[l.root,l]));
+ N.nodes.forEach((n,i)=>{
+  assert.deepEqual(Object.keys(n).sort(),['n_advisors','n_theses','root','within','x','y']);
+  assert(L.has(n.root));assert(n.n_theses>=N.min_theses&&n.n_theses===L.get(n.root).n_theses);assert(n.x>=0&&n.x<=1000&&n.y>=0&&n.y<=600);
+  assert.equal(n.within==null,n.n_advisors<2,'within needs two advisors');
+  assert.equal(N.matrix[i].length,N.nodes.length);assert.equal(N.matrix[i][i],null);
+  N.matrix[i].forEach((v,j)=>{if(i!==j){assert(typeof v==='number'&&Math.abs(v)<3);assert.equal(v,N.matrix[j][i]);}});
+ });
+ // 화면이 「같은 계보의 논문이 더 닮는다」고 적으려면 이 순서가 지켜져야 한다
+ const c=N.check;assert(c.same_advisor>c.same_lineage_other_advisor&&c.same_lineage_other_advisor>c.other_lineage&&c.gap_p<0.05&&c.permutations>=200);
+ for(const id of ['lnet','lnetTop','lnetNote','lnetDetail'])assert(page.includes(`id="${id}"`),id);
+ assert(js.includes('renderLnet()'));
+ assert(/\.sc-edge, \.sc-advisee, \.sc-sim \{ vector-effect: non-scaling-stroke; \}/.test(css),'line widths are in screen pixels');
 });
 test('school page ships its local dependencies and is linked from the lineage tab; the theses tab bar links the chapter',()=>{
  const page=fs.readFileSync(path.join(root,'school.html'),'utf8');

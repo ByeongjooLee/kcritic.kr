@@ -62,7 +62,17 @@
 .sc-cl thead th { cursor: pointer; } .sc-cl thead th i { display: block; width: 10px; height: 10px; border-radius: 50%; margin: 0 auto 4px; } .sc-cl thead th.on { background: var(--panel); }
 .sc-heat.sc-cl td { color: var(--ink); } .sc-heat.sc-cl td.dark { color: #fff; } .sc-heat.sc-cl tr:not([data-root]) th.row { cursor: default; color: var(--muted); font-weight: 500; } .sc-heat.sc-cl thead th:first-child { max-width: none; }
 .sc-cl tr.tot td, .sc-cl tr.tot th { border-top: 2px solid var(--line-2); font-weight: 600; }
-.sc-sim { stroke: var(--ink); stroke-dasharray: 2 3; fill: none; pointer-events: none; }   /* 닮은 교수 (교수 묶음 유사도) */
+.sc-node circle, .sc-node text { transform: scale(var(--ks, 1)); }   /* 100% 넘게 확대하면 점과 이름표는 배율보다 천천히 커진다 */
+.sc-edge, .sc-advisee, .sc-sim { vector-effect: non-scaling-stroke; }   /* 선 굵기는 화면 픽셀 기준: 확대해도 굵어지지 않는다 */
+.sc-sim { stroke: #3d4f6b; stroke-dasharray: 4 3; fill: none; pointer-events: none; }
+.sc-legend s.sim { border-top: 1.5px dashed #3d4f6b; background: none; }
+.sc-lnet-wrap { border: 1px solid var(--line); border-radius: var(--r); background: #fcfcfb; overflow: hidden; }
+#lnet { display: block; width: 100%; height: auto; }
+.sc-lnet-link { stroke: #3d4f6b; stroke-linecap: round; }
+.sc-lnet-node { cursor: pointer; } .sc-lnet-node circle { stroke: #fcfcfb; stroke-width: 2; } .sc-lnet-node.on circle { stroke: var(--ink); stroke-width: 3.5; } .sc-lnet-node.dim { opacity: .25; }
+.sc-lnet-node text { font-size: 19px; fill: var(--ink); paint-order: stroke; stroke: #fcfcfb; stroke-width: 5px; } .sc-lnet-node text tspan { fill: var(--muted); font-size: 15px; }
+.sc-lnet-node:focus-visible circle { stroke: var(--ink); stroke-width: 3.5; } .sc-lnet-node:focus { outline: none; }
+.sc-lnet-detail { font-size: 13.5px; color: var(--muted); margin: 8px 0 0; } .sc-lnet-detail b { color: var(--ink); }   /* 닮은 교수 (교수 묶음 유사도) */
 .sc-near { list-style: none; margin: 6px 0 0; padding: 0; }
 .sc-near li { display: grid; grid-template-columns: 72px 34px 1fr; gap: 8px; align-items: center; padding: 5px 0; border-top: 1px solid var(--line); font-size: 13.5px; }
 .sc-near .w { height: 6px; background: var(--panel); border-radius: 3px; overflow: hidden; } .sc-near .w i { display: block; height: 100%; background: var(--sc-bar, #2a78d6); }
