@@ -64,6 +64,7 @@
 .sc-cl tr.tot td, .sc-cl tr.tot th { border-top: 2px solid var(--line-2); font-weight: 600; }
 .sc-node circle, .sc-node text { transform: scale(var(--ks, 1)); }   /* 100% 넘게 확대하면 점과 이름표는 배율보다 천천히 커진다 */
 .sc-edge, .sc-advisee, .sc-sim { vector-effect: non-scaling-stroke; }   /* 선 굵기는 화면 픽셀 기준: 확대해도 굵어지지 않는다 */
+.sc-paper { margin-top: 12px; } .sc-paper summary { cursor: pointer; font-size: 13.5px; color: var(--muted); } .sc-paper[open] summary { color: var(--ink); margin-bottom: 6px; }
 .sc-sim { stroke: #3d4f6b; stroke-dasharray: 4 3; fill: none; pointer-events: none; }
 .sc-legend s.sim { border-top: 1.5px dashed #3d4f6b; background: none; }
 .sc-lnet-wrap { border: 1px solid var(--line); border-radius: var(--r); background: #fcfcfb; overflow: hidden; }

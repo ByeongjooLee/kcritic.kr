@@ -265,9 +265,15 @@ function renderLnet() {
 // ── 관계 효과 표
 function renderEffects() {
   const rels = ['advisor', 'sibling', 'uncle', 'grand', 'lineage_other', 'same_uni_outside_lineage'];
-  const get = (rep, tier, rel) => D.effects.find(e => e.rep === rep && e.tier === tier && e.relation === rel);
   const cell = e => e ? `<td class="${e.p_holm < .05 ? '' : 'ns'}" title="t ${e.t} · Holm p ${e.p_holm < .001 ? '<0.001' : e.p_holm.toFixed(3)} · 쌍 ${fmt(e.n_pairs)}">${e.std >= 0 ? '+' : ''}${e.std.toFixed(2)}${e.p_holm < .05 ? '' : ' <small>n.s.</small>'}</td>` : '<td>—</td>';
-  el('effects').innerHTML = `<table class="sc-effects"><thead><tr><th>관계 (기준 = 다른 대학·계보 밖)</th>${REPS.map(([rep, l]) => `<th${rep === 'lda20' ? ' title="토픽이 붙은 표본(교수 295명·논문 1,115편)에서 계산"' : ''}>${l}</th>`).join('')}<th>bge-m3 확정 간선만</th></tr></thead><tbody>${rels.map(r => `<tr><td>${esc(get('bge', 'all', r)?.label || r)}</td>${REPS.map(([rep]) => cell(get(rep, 'all', r))).join('')}${cell(get('bge', 'confirmed', r))}</tr>`).join('')}</tbody></table>`;
+  const table = (rows, cols) => { const get = (rep, tier, rel) => rows.find(e => e.rep === rep && e.tier === tier && e.relation === rel);
+    const use = cols.filter(([rep, tier]) => rows.some(e => e.rep === rep && e.tier === tier)), n = ([rep, tier]) => rows.find(e => e.rep === rep && e.tier === tier)?.n_theses;
+    return `<table class="sc-effects"><thead><tr><th>관계 (기준 = 다른 대학·계보 밖)</th>${use.map(c => `<th title="박사논문 ${fmt(n(c))}편에서 계산">${c[2]}</th>`).join('')}</tr></thead><tbody>${rels.map(r => `<tr><td>${esc(use.map(c => get(c[0], c[1], r)?.label).find(Boolean) || r)}</td>${use.map(c => cell(get(c[0], c[1], r))).join('')}</tr>`).join('')}</tbody></table>`; };
+  // 지금 표본에서 다시 계산한 값. 예전 판(effects_paper 없이 effects 에 여러 표현이 든 자료)도 그대로 그린다
+  const paper = D.effects_paper, all = REPS.map(([rep, l]) => [rep, 'all', l]).concat([['bge', 'confirmed', 'bge-m3 확정 간선만']]);
+  if (!paper) { el('effects').innerHTML = table(D.effects, all); return; }
+  const cur = [['bge', 'all', 'bge-m3 · 전체 간선'], ['bge', 'confirmed', 'bge-m3 · 확정 간선만'], ['lda20', 'all', '토픽 20개']], sp = paper.sample || {};
+  el('effects').innerHTML = table(D.effects, cur) + (paper.rows && paper.rows.length ? `<details class="sc-paper"><summary>다른 계산 방법으로 본 값 — ${esc(sp.as_of || '')} 표본(교수 ${fmt(sp.professors || 0)}명·논문 ${fmt(sp.theses || 0)}편)</summary><p class="sc-muted">임베딩 모형 넷과 낱말·토픽 표현 넷으로 계산했던 값입니다. 학맥 ${esc(sp.genealogy_as_of || '')} 기준의 예전 표본에서 나온 것이고, 지금 표본으로는 다시 계산하지 않았습니다.</p>${table(paper.rows, all)}</details>` : '');
 }
 
 // ── 조작
@@ -388,7 +394,7 @@ fetch('/site/data/school-style-public.json' + (VER ? '?v=' + VER : '')).then(r =
   renderLegend(); renderLineages(); draw(); renderHeat(); renderLnet(); renderClusters(); renderEffects();
   if (!D.clusters) el('colorBy').querySelector('option[value=cluster]')?.remove();
   let rt; window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { if (view === 'map') fitAll(); else mapShown = false; }, 150); });
-  const pc = D.projection_check; if (pc) el('projNote').textContent = `투영 점검: 2차원에서 논문과 가장 가까운 교수가 지도교수인 비율 ${pct(pc.nearest_is_advisor)}(우연 ${pct(pc.chance)}), 지도교수 묶음의 2차원 순위 중앙값 ${pc.median_rank_advisor_2d}/${D.summary.professors}. 원 공간에서도 지도교수 묶음이 1위인 논문은 4%뿐이라, 지도교수 효과는 '가장 가까움'이 아니라 다른 교수보다 평균적으로 더 닮는 쏠림입니다. 교수를 누르면 그 교수의 제자 논문으로 선이 그어져 이 쏠림을 볼 수 있습니다.`;
+  const pc = D.projection_check; if (pc) el('projNote').textContent = `투영 점검: 2차원에서 논문과 가장 가까운 교수가 지도교수인 비율 ${pct(pc.nearest_is_advisor)}(우연 ${pct(pc.chance)}), 지도교수 묶음의 2차원 순위 중앙값 ${pc.median_rank_advisor_2d}/${D.summary.professors}. 원 공간에서도 지도교수 묶음이 1위인 논문은 ${pc.top1_full_space != null ? pct(pc.top1_full_space) : '4%'}뿐이라, 지도교수 효과는 '가장 가까움'이 아니라 다른 교수보다 평균적으로 더 닮는 쏠림입니다. 교수를 누르면 그 교수의 제자 논문으로 선이 그어져 이 쏠림을 볼 수 있습니다.`;
   el('coverage').innerHTML = `<p>교수 ${fmt(D.summary.professors)}명(KCI 논문 ${fmt(D.summary.kci_articles)}편 묶음) · 박사논문 ${fmt(D.summary.theses)}편 · 교수 간 지도 간선 ${fmt(D.summary.edges)}건 · ${esc(D.as_of)} 기준${D.topics_as_of ? `(토픽 모형 ${esc(D.topics_as_of)})` : ''}. ${D.caveats.map(esc).join('. ')}.</p><p>방법 — ${esc(D.method.embedding)}. ${esc(D.method.topics)}. ${esc(D.method.resid)}. <a href="/site/data/school-style-public.json">공개 데이터(JSON)</a> · 학맥 데이터 ${esc(D.summary.genealogy_as_of)} 기준.</p>`;
   { const o = topicOrder(), opt = t => `<option value="${t.id}">${esc(topicLabel(t.id, 3))} (${pct(t.share_thesis)})${t.review ? ' · 검토 중' : ''}</option>`;
     el('topicWeight').innerHTML = `<option value="">고르지 않음</option><optgroup label="되풀이되는 주제">${o.stable.map(opt).join('')}</optgroup><optgroup label="그 밖의 주제">${o.rest.map(opt).join('')}</optgroup>`; }

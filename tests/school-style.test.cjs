@@ -54,6 +54,25 @@ test('school page defaults to the topic view, keeps the map view as a choice, an
  assert(js.includes("colorBy = 'root'"),'map colours default to lineage');assert(page.indexOf('<option value="root">')<page.indexOf('<option value="group">'));
  for(const old of ['형제','삼촌','조부 '])assert(!page.includes(old)&&!js.includes(old),old);
 });
+test('the sample follows the current lineage data; effects are recomputed on it and the earlier multi-method table is kept apart',()=>{
+ const G=JSON.parse(fs.readFileSync(path.join(root,'site/data/genealogy-library.json'),'utf8')),ids=new Set(G.nodes.filter(n=>n.kind==='professor').map(n=>n.id));
+ const kci=data.professors.filter(p=>p.source==='kci'),inG=kci.filter(p=>ids.has(p.id)).length;
+ // 학맥 자료가 바뀌어 표본 교수의 5% 넘게 학맥에 없으면 학풍 표본을 다시 계산해야 한다(export_school_style_current.py 머리말의 순서)
+ assert(inG>=kci.length*0.95,`${kci.length-inG} sample professors are no longer in the lineage data — recompute the sample`);
+ assert.equal(data.summary.professors,kci.length);assert.equal(data.summary.theses,data.theses.length);
+ assert(data.method.sample&&data.method.sample.includes(data.summary.genealogy_as_of));
+ const reps=new Set(data.effects.map(e=>e.rep+'/'+e.tier));for(const k of ['bge/all','bge/confirmed','lda20/all'])assert(reps.has(k),k);
+ for(const e of data.effects)assert(['bge','lda20'].includes(e.rep),'only what was recomputed on this sample');
+ const bge=Object.fromEntries(data.effects.filter(e=>e.rep==='bge'&&e.tier==='all').map(e=>[e.relation,e]));
+ assert.equal(bge.advisor.n_theses,data.summary.theses);assert.equal(bge.advisor.n_pairs,data.summary.theses);
+ // 화면 머리말의 주장: 지도교수가 가장 크고, 동문이 그다음이며, 계보 밖 같은 대학은 그보다 훨씬 작다
+ assert(bge.advisor.std>bge.sibling.std&&bge.sibling.std>0.3&&bge.advisor.p_holm<0.001&&bge.sibling.p_holm<0.001);
+ assert(Math.abs(bge.same_uni_outside_lineage.std)<bge.sibling.std/4);
+ const paper=data.effects_paper;assert(paper&&paper.rows.length>=50&&paper.sample.professors===324&&paper.sample.theses===1334);
+ const page=fs.readFileSync(path.join(root,'school.html'),'utf8'),js=fs.readFileSync(path.join(root,'school.js'),'utf8');
+ assert(js.includes('D.effects_paper')&&js.includes('sc-paper'));
+ for(const old of ['295명','1,115편'])assert(!page.includes(old)&&!js.includes(old),'no hard-coded sample sizes: '+old);
+});
 test('map view offers weights built only from values already in the public data',()=>{
  const page=fs.readFileSync(path.join(root,'school.html'),'utf8'),js=fs.readFileSync(path.join(root,'school.js'),'utf8');
  for(const id of ['sizeBy','topicWeight','topicGrade','lineWeight','allLines'])assert(page.includes(`id="${id}"`),id);
