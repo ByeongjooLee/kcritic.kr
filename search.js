@@ -207,7 +207,7 @@ async function run(event){
   if(!Object.values(picked).some(x=>x.length)){say(head);answerBox("");return;}
   const r=await post(body);if(id!==generation)return;
   if(!r.ai){say(`${head} — ${AI_WHY[r.why]||AI_WHY.error}`);answerBox("");return;}
-  answerBox(r.answer||"",(k,n)=>{const c=cols[k],row=c&&picked[k]&&picked[k][n-1];return row?c.link(row):null;});
+  answerBox(r.answer||"",(k,n)=>{const c=cols[k],row=c&&picked[k]&&picked[k][n-1];return row?[...c.link(row),c.cand(row)]:null;});
   for(const [k,c] of Object.entries(cols)){
    const top=(r[k]||[]).map(([i,why])=>{const row=picked[k]&&picked[k][i];if(row)c.mark(row,why);return row;}).filter(Boolean),on=new Set(top);
    if(!top.length)continue;
@@ -219,7 +219,7 @@ async function run(event){
 // ── AI 기반 검색 스위치(기본 꺼짐). 서버에 키가 없으면 스위치를 아예 보이지 않고, 하루 상한에 닿았으면 꺼 둔 채로 알린다.
 // 켠 것은 이 탭에서만 기억한다(sessionStorage) — 다음에 다시 들르면 꺼진 채로 시작한다.
 // AI 답변 칸(세 칸 위) — 스위치가 켜졌을 때만 쓰인다. text 가 null 이면 「쓰는 중」, 빈 문자열이면 감춘다.
-// 답 속의 [비평 2]·[박사 1]·[학술지 3](번호 = 보낸 후보의 순서)을 나온 순서대로 1, 2, 3… 번호 단추로 바꾸고 아래에 그 자료를 적는다. 글자는 모두 textContent 로만 넣는다.
+// 답 속의 [비평 2]·[박사 1]·[학술지 3](번호 = 보낸 후보의 순서)을 나온 순서대로 1, 2, 3… 번호 단추로 바꾸고 아래에 그 자료를 저자·제목·연도(·지면)로 적는다. 글자는 모두 textContent 로만 넣는다.
 const AI_COL={"비평":["e","현장비평"],"박사":["t","박사논문"],"학술지":["k","학술지 논문"]};
 function answerBox(text,find){
  const box=ui("ai-answer");box.replaceChildren();
@@ -232,12 +232,15 @@ function answerBox(text,find){
   body.append(String(text).slice(last,m.index).replace(/\s+$/,""));last=m.index+m[0].length;
   const hit=find&&find(AI_COL[m[1]][0],+m[2]);if(!hit||!hit[0])continue;
   const key=m[1]+m[2];if(!seen.has(key)){seen.set(key,cited.length+1);cited.push([AI_COL[m[1]][1],...hit]);}
-  const a=make(hit[1]?"a":"span",String(seen.get(key)));a.className="cite";a.title=hit[0];
+  const a=make(hit[1]?"a":"span",String(seen.get(key)));a.className="cite";a.title=[hit[3]&&hit[3].a,hit[0],hit[3]&&hit[3].y].filter(Boolean).join(", ");
   if(hit[1]){a.href=hit[1];if(hit[2]){a.target="_blank";a.rel="noopener noreferrer";}}
   body.append(a);}
  body.append(String(text).slice(last));box.append(body);
  if(cited.length){const ol=make("ol","");ol.setAttribute("aria-label","답변이 근거로 든 자료");
-  cited.forEach(([label,title,url,ext],i)=>{const li=make("li",""),t=make(url?"a":"em",title);if(url){t.href=url;if(ext){t.target="_blank";t.rel="noopener noreferrer";}}li.append(make("b",String(i+1)),make("span",label),t);ol.append(li);});box.append(ol);}
+  cited.forEach(([label,title,url,ext,m],i)=>{const li=make("li",""),t=make(url?"a":"em",title);if(url){t.href=url;if(ext){t.target="_blank";t.rel="noopener noreferrer";}}
+   const who=m&&m.a?String(m.a):"",when=[m&&m.y,m&&m.v&&m.v!=="박사학위논문"?m.v:""].filter(Boolean).join(" · "),ref=make("div","");ref.className="ref";
+   if(who){const w=make("i",who);ref.append(w,", ");}ref.append(t);if(when)ref.append(", ",make("span",when));
+   li.append(make("b",String(i+1)),make("span",label),ref);ol.append(li);});box.append(ol);}
  const c=make("p","AI(Claude)가 아래 후보의 서지·태그·공개 요지만 보고 쓴 답입니다. 글과 논문의 본문을 읽고 쓴 것이 아니어서 실제 내용과 다를 수 있습니다. 번호를 눌러 자료에서 확인해 주세요.");c.className="caveat";box.append(c);
 }
 const AI_PER=20,AI_WHY={off:"AI 기반 검색이 아직 준비되지 않아 기본 검색 결과를 보입니다.",cap:"오늘의 AI 사용 한도가 다 차서 기본 검색 결과를 보입니다. 내일 다시 쓸 수 있습니다.",
