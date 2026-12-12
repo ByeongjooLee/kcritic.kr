@@ -58,6 +58,10 @@ test('질문 해석: 정해진 칸만 돌려주고, 자료 찾기가 아닌 질�
 
 test('재순위: 공개 서지의 정해진 칸만 보내고, 후보 번호와 짧은 이유만 돌려준다', async () => {
   const A = await ai(), x = deps();
+  // 해석을 거치지 않은 질문에는 답하지 않는다 — 재순위 주소를 직접 불러 아무 질문에나 답을 받아 갈 수 없다
+  assert.deepStrictEqual(await A.handleAi({ op: 'rerank', q: '김수영 시의 자유', topic: '김수영 시에서 자유가 뜻하는 것', c: cands }, 'ip', x.d), { ai: false, why: 'scope' });
+  assert.strictEqual(x.calls.length, 0);
+  await A.handleAi({ op: 'parse', q: '김수영 시의 자유' }, 'ip', x.d); x.calls.length = 0;
   const r = await A.handleAi({ op: 'rerank', q: '김수영 시의 자유', topic: '김수영 시에서 자유가 뜻하는 것', c: cands }, 'ip', x.d);
   assert.deepStrictEqual(Object.keys(r).sort(), ['ai', 'answer', 'e', 'intro', 'k', 't']);
   // 답: 근거 표시는 [갈래 번호] 꼴로만, 보낸 후보에 없는 번호(학술지 4·비평 77)는 지운다. 길이 상한
@@ -227,6 +231,8 @@ test('화면: 스위치는 기본 꺼짐이고, 꺼져 있으면 AI 코드는 �
   const box = js.slice(js.indexOf('function answerBox('), js.indexOf('const AI_PER='));
   assert.ok(box.includes('AI 답변') && box.includes('본문을 읽고 쓴 것이 아니어서') && !/innerHTML|insertAdjacentHTML/.test(box));
   assert.ok(js.indexOf('answerBox(r.answer') > js.indexOf('const aiFlow=ai?') && js.includes('ui("ai-answer").hidden=true'));
+  // 근거 목록은 저자·제목·연도(·지면)로 적는다 — 줄에 이미 보이는 서지(cand)에서
+  assert.ok(js.includes('return row?[...c.link(row),c.cand(row)]:null') && box.includes('m.a') && box.includes('m.y') && box.includes('ref.className="ref"'));
   assert.ok(html.includes('답변을 쓰고') && T('index.html').includes('답변을 쓰고') && data.includes('「AI 답변」'));
   // 보내는 것은 줄의 후보 서지(cand)뿐 — 정해진 칸
   for (const w of ['cand:r=>r[7]', 'cand:r=>({t:r.title,a:r.author,y:r.year,v:"박사학위논문",c:(r.keywords||[]).slice(0,6)})', 'cand:r=>({t:r[1],a:r[2],y:r[4],v:r[3]})']) assert.ok(js.includes(w), w);

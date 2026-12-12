@@ -180,6 +180,12 @@ export async function handleAi(body, ip, deps) {
   const key = await hash(JSON.stringify([MODEL, op, q, topic, cand]));
   const hit = cache && await cache.get(key).catch(() => null);
   if (hit) return { ...hit, cached: true };
+  // 답변·재순위는 해석 단계가 「자료 찾기 질문」이라고 판정한 질문에만 한다 — 이 주소를 직접 불러 아무 질문에나 답을 받아 가지 못하게.
+  // 판정은 해석 결과의 캐시(하루)로 확인한다. 화면은 늘 해석을 먼저 부른다.
+  if (op === "rerank") {
+    const passed = cache && await cache.get(await hash(JSON.stringify([MODEL, "parse", q, "", null]))).catch(() => null);
+    if (!passed || !passed.ai) return { ai: false, why: "scope" };
+  }
   if (limited && limited(ip)) return { ai: false, why: "busy" };
   const used = await counters.get().catch(() => null);
   if (!used) return { ai: false, why: "off" };                       // 세는 곳을 못 읽으면 쓰지 않는다(상한을 지킬 수 없다)
