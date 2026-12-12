@@ -54,6 +54,20 @@ test('school page defaults to the topic view, keeps the map view as a choice, an
  assert(js.includes("colorBy = 'root'"),'map colours default to lineage');assert(page.indexOf('<option value="root">')<page.indexOf('<option value="group">'));
  for(const old of ['형제','삼촌','조부 '])assert(!page.includes(old)&&!js.includes(old),old);
 });
+test('map view offers weights built only from values already in the public data',()=>{
+ const page=fs.readFileSync(path.join(root,'school.html'),'utf8'),js=fs.readFileSync(path.join(root,'school.js'),'utf8');
+ for(const id of ['sizeBy','topicWeight','topicGrade','lineWeight','allLines'])assert(page.includes(`id="${id}"`),id);
+ for(const v of ['advisees','articles','resid'])assert(page.includes(`<option value="${v}">`),v);
+ assert(js.includes("q.get('tw')"),'topic weight is addressable');
+ assert(js.includes('!topicGrade'),'the old top-topic-only emphasis stays as a choice');
+ // 가중치가 기대는 값: 논문마다 지도교수 묶음 순위, 교수·논문의 상위 5개 토픽 비중, 교수의 논문 수·지도논문 수·제자 잔차
+ for(const t of data.theses){assert(Number.isInteger(t.rank_all)&&t.rank_all>=1&&t.rank_all<=data.summary.professors,t.id);if(t.topics){assert(t.topics.length<=5);for(const [,v] of t.topics)assert(v>=0&&v<=1);}}
+ for(const p of data.professors){assert(Number.isInteger(p.n_advisees));assert(Number.isInteger(p.n_articles));if(p.resid&&p.resid.advisees!=null)assert(Math.abs(p.resid.advisees)<1);}
+ for(const e of data.edges)assert.deepEqual(Object.keys(e).sort(),['s','status','t','year'],'professor edges carry no weight; the page says so');
+ assert(page.includes('교수 사이의 지도 간선에는 가중치가 없습니다'));
+ // 검토 중인 토픽은 가중치 보기에서도 표시가 붙는다
+ assert(js.includes("' · 검토 중'")&&js.includes('<em>검토 중</em>'));
+});
 test('school page ships its local dependencies and is linked from the lineage tab; the theses tab bar links the chapter',()=>{
  const page=fs.readFileSync(path.join(root,'school.html'),'utf8');
  for(const [,url] of page.matchAll(/(?:src|href)="([^"?#]+\.(?:js|css))"/g)){if(/^https?:/.test(url))continue;assert.ok(fs.existsSync(path.join(root,url.replace(/^\//,''))),url);}

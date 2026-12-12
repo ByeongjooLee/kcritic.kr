@@ -2,7 +2,9 @@
 // 데이터: /site/data/school-style-public.json (export_school_style.py → export_school_style_k20.py). 벡터·초록·본문은 들어 있지 않고,
 // 2차원 좌표(t-SNE)·토픽 비중(정식 LDA 20개, 교수·논문마다 상위 5개)·잔차 유사도·지도교수 순위·공개 서지만 쓴다. 교수 간 지도 간선은 같은 파일의 edges.
 // 보기 둘: topic = 주제를 골라 그 주제의 낱말·계보·박사논문을 본다(기본) / map = 교수·논문 지도 + 계보별 주제 분포 + 관계 효과 표(처음 만든 화면).
-// 보기는 ?view=topic|map 과 localStorage kc-school-view 로 기억한다. ?prof= · ?root= 로 들어오면 지도 보기를 연다.
+// 보기는 ?view=topic|map 과 localStorage kc-school-view 로 기억한다. ?prof= · ?root= · ?tw= 로 들어오면 지도 보기를 연다.
+// 지도의 가중치(2026-12-12): 교수 점 크기 기준(sizeBy) · 고른 주제의 비중만큼 점 크기·진하기(topicFocus + topicGrade, 주소 ?tw=) ·
+// 지도교수→논문 선 굵기 = 그 논문에서 지도교수 묶음의 순위(lineWeight) · 그 선을 모두 그리기(allLines). 모두 공개 JSON 에 이미 있는 값만 쓴다.
 (() => {
 const PALETTE = ['#2a78d6', '#eb6834', '#1baf7a', '#eda100', '#e87ba4', '#008300', '#6250d6', '#e34948'], OTHER = '#9aa6b8';
 const SEQ = ['#eef4fc', '#cde2fb', '#b7d3f6', '#9ec5f4', '#86b6ef', '#6da7ec', '#5598e7', '#3987e5', '#2a78d6', '#256abf', '#1c5cab', '#184f95', '#104281'];
@@ -14,6 +16,8 @@ const sgn = v => v == null ? '—' : (v >= 0 ? '+' : '') + v.toFixed(4);
 let D, P = new Map(), T = new Map(), L = new Map(), byAdv = new Map(), colorBy = 'root', lineageFocus = null, selected = null, showTheses = true, showEdges = true, query = '';
 let topRoots = [], topUnis = [], rootColor = new Map(), uniColor = new Map();
 let view = 'topic', topicSel = null, topicLin = null, topicShown = PAGE, showSmall = false, topicFocus = null, mapShown = false, TP = new Map();
+let sizeBy = 'advisees', topicGrade = true, lineWeight = true, allLines = false;   // 가중치: 교수 점 크기 기준 · 주제 비중만큼 크고 진하게 · 선 굵기 = 닮음 순위 · 지도교수→논문 선 모두
+const FULL = .5;   // 주제 비중이 이만큼이면 가장 크고 진하게
 const svgNS = 'http://www.w3.org/2000/svg';
 const svg = el('map'), g = document.createElementNS(svgNS, 'g'); svg.append(g);
 const adviseeG = document.createElementNS(svgNS, 'g'); adviseeG.setAttribute('class', 'sc-advisee-lines');   // 선택한 교수 → 그 제자 논문 선 (지도교수 효과가 '평균적 쏠림'임을 보이기 위해)
@@ -27,6 +31,15 @@ function colorOf(n) {
 function groupLabel(i) { const gr = D.groups.find(x => x.i === i); return gr ? gr.label : '기타'; }
 function topicLabel(k, n = 3) { const t = TP.get(k); return t ? (t.name || t.words.slice(0, n).join('·')) : `t${k}`; }   // 번호(t2) 대신 상위 낱말. 연구자가 이름을 정하면 name 을 쓴다
 function nameOf(id) { return P.get(id)?.name || id; }
+function share(n, k) { const h = n.topics && n.topics.find(([kk]) => kk === k); return h ? h[1] : 0; }   // 점마다 상위 5개 토픽만 실려 있어 그 밖은 0
+function topicW(n) { return topicFocus != null && topicGrade ? Math.min(1, share(n, topicFocus) / FULL) : null; }   // 주제 비중 가중치(0~1), 가중치 보기가 아니면 null
+function lineW(t) { return Math.max(0, 1 - Math.log(t.rank_all || D.summary.professors) / Math.log(D.summary.professors)); }   // 지도교수 묶음이 교수 전체 중 1위면 1, 꼴찌면 0 (순위의 로그)
+function profR(p) {
+  if (p.source === 'descendants') return 7;
+  if (sizeBy === 'articles') return 4 + Math.min(6, Math.sqrt(p.n_articles || 0) * .65);
+  if (sizeBy === 'resid') return 4 + 6 * Math.max(0, Math.min(1, (p.resid?.advisees ?? 0) / .07));
+  return 5 + Math.min(4, Math.sqrt(p.n_advisees || 0));
+}
 function rootName(id) { return L.get(id)?.name || P.get(id)?.name || String(id ?? '').split(':').pop(); }   // 계보 이름: 뿌리 교수가 교수 목록에 없어도(표본 밖 상위 지도교수) 이름만 보인다
 
 // ── 범례와 목록
@@ -57,9 +70,9 @@ function draw() {
     ln.setAttribute('class', 'sc-edge ' + (e.status === '확정' ? 'confirmed' : e.status === '추론' ? 'inferred' : 'unconfirmed')); ln.dataset.s = e.s; ln.dataset.t = e.t; g.append(ln);
   }
   if (showTheses) for (const t of D.theses) {
-    const gr = node(t, 'thesis', 2.6); g.append(gr);
+    const w = topicW(t), gr = node(t, 'thesis', w == null ? 2.6 : 1.8 + 4.2 * w); g.append(gr);
   }
-  for (const p of D.professors) g.append(node(p, 'prof' + (p.source === 'descendants' ? ' virtual' : ''), p.source === 'descendants' ? 7 : 5 + Math.min(4, Math.sqrt(p.n_advisees || 0))));
+  for (const p of D.professors) { const w = topicW(p); g.append(node(p, 'prof' + (p.source === 'descendants' ? ' virtual' : ''), profR(p) * (w == null ? 1 : .75 + .75 * w))); }
   paint();
 }
 function node(n, cls, r) {
@@ -73,7 +86,7 @@ function node(n, cls, r) {
 function visible(n, kind) {
   if (query) { const q = query.toLowerCase(); const hit = kind === 'prof' ? n.name.toLowerCase().includes(q) : (n.title.toLowerCase().includes(q) || nameOf(n.advisor).toLowerCase().includes(q)); if (!hit) return false; }
   if (lineageFocus && n.root !== lineageFocus && !(kind === 'prof' && n.id === lineageFocus)) return false;
-  if (topicFocus != null && !(n.topics && n.topics[0][0] === topicFocus)) return false;   // 주제 강조: 그 주제가 가장 큰 교수·논문만
+  if (topicFocus != null && !topicGrade && !(n.topics && n.topics[0][0] === topicFocus)) return false;   // 주제 강조(가중치 끔): 그 주제가 가장 큰 교수·논문만
   return true;
 }
 function paint() {
@@ -85,18 +98,27 @@ function paint() {
   }
   g.querySelectorAll('.sc-node').forEach(x => {
     const n = x.dataset.kind === 'prof' ? P.get(x.dataset.id) : T.get(x.dataset.id); const vis = visible(n, x.dataset.kind);
-    x.classList.toggle('dim', !vis || (sel && !related.has(n.id)) && !(!sel && vis)); x.classList.toggle('hi', !!sel && related.has(n.id));
+    const dim = !vis || (sel && !related.has(n.id)), w = topicW(n);
+    x.classList.toggle('dim', !!dim); x.classList.toggle('hi', !!sel && related.has(n.id));
+    x.style.opacity = !dim && !sel && w != null ? (.1 + .9 * Math.pow(w, .7)).toFixed(2) : '';   // 주제 비중만큼 진하게 (선택 중에는 선택한 관계가 먼저)
     x.querySelector('circle').setAttribute('fill', x.classList.contains('virtual') ? '#fff' : colorOf(n)); if (x.classList.contains('virtual')) x.querySelector('circle').setAttribute('stroke', colorOf(n));
   });
   g.querySelectorAll('.sc-edge').forEach(x => { const s = P.get(x.dataset.s), t = P.get(x.dataset.t); const vis = visible(s, 'prof') || visible(t, 'prof'); const hi = sel && (x.dataset.s === sel.id || x.dataset.t === sel.id); x.classList.toggle('dim', !vis || (sel && !hi)); x.classList.toggle('hi', !!hi); });
   adviseeG.innerHTML = '';
-  if (sel && selected.kind === 'prof') { for (const t of byAdv.get(sel.id) || []) { const ln = document.createElementNS(svgNS, 'line'); ln.setAttribute('x1', sel.x); ln.setAttribute('y1', sel.y); ln.setAttribute('x2', t.x); ln.setAttribute('y2', t.y); ln.setAttribute('class', 'sc-advisee'); adviseeG.append(ln); } g.prepend(adviseeG); }
-  else if (sel && selected.kind === 'thesis') { const a = P.get(sel.advisor); if (a) { const ln = document.createElementNS(svgNS, 'line'); ln.setAttribute('x1', a.x); ln.setAttribute('y1', a.y); ln.setAttribute('x2', sel.x); ln.setAttribute('y2', sel.y); ln.setAttribute('class', 'sc-advisee'); adviseeG.append(ln); g.prepend(adviseeG); } }
+  const link = (a, t, faint) => {   // 지도교수 → 논문 선. 굵기·진하기 = 그 논문에서 지도교수 묶음의 순위(lineWeight), 주제 가중치가 켜져 있으면 논문의 주제 비중을 곱한다
+    const ln = document.createElementNS(svgNS, 'line'); ln.setAttribute('x1', a.x); ln.setAttribute('y1', a.y); ln.setAttribute('x2', t.x); ln.setAttribute('y2', t.y); ln.setAttribute('class', 'sc-advisee' + (faint ? ' all' : ''));
+    if (lineWeight) { const w = lineW(t), tw = faint ? (topicW(t) ?? 1) : 1; ln.style.strokeWidth = (.35 + 2.4 * w).toFixed(2); ln.style.strokeOpacity = ((faint ? .06 + .6 * w : .2 + .7 * w) * (faint ? .25 + .75 * tw : 1)).toFixed(2); ln.dataset.w = w.toFixed(3); }
+    adviseeG.append(ln);
+  };
+  if (sel && selected.kind === 'prof') { for (const t of byAdv.get(sel.id) || []) link(sel, t); g.prepend(adviseeG); }
+  else if (sel && selected.kind === 'thesis') { const a = P.get(sel.advisor); if (a) { link(a, sel); g.prepend(adviseeG); } }
+  else if (allLines && showTheses) { for (const t of D.theses) { const a = P.get(t.advisor); if (a && visible(t, 'thesis')) link(a, t, true); } g.prepend(adviseeG); }
 }
 function tip(n, kind, ev) {
   const t = el('tip');
   t.innerHTML = kind === 'prof' ? `<b>${esc(n.name)}</b><span class="k">${esc((n.unis || []).join(' · ') || '소속 미확인')}${n.source === 'descendants' ? ' · KCI 묶음 없음(제자 평균 위치)' : ` · KCI 논문 ${fmt(n.n_articles)}편`}</span><br>${esc(rootName(n.root))} 계보 · 표본 안 지도논문 ${n.n_advisees}편<br>${n.topics ? '주제 ' + esc(n.topics.slice(0, 2).map(([k, v]) => topicLabel(k, 2) + ' ' + pct(v)).join(', ')) : ''}`
     : `<b>${esc(n.title)}</b><span class="k">${esc(n.year)} · ${esc(n.uni)} · 지도 ${esc(nameOf(n.advisor))}</span><br>${n.rank_uni ? `지도교수 묶음 순위 같은 대학 ${n.rank_uni}/${n.n_uni} · 전체 ${n.rank_all}/${D.summary.professors}` : ''}${n.topics ? '<br>주제 ' + esc(n.topics.slice(0, 2).map(([k, v]) => topicLabel(k, 2) + ' ' + pct(v)).join(', ')) : ''}`;
+  if (topicFocus != null) t.innerHTML += `<br><span class="k">고른 주제(${esc(topicLabel(topicFocus, 3))}) 비중 ${n.topics ? pct(share(n, topicFocus)) + (share(n, topicFocus) ? '' : ' (상위 5개 밖)') : '— (토픽 없음)'}</span>`;
   t.style.display = 'block'; moveTip(ev);
 }
 function moveTip(ev) { const r = el('viewport').getBoundingClientRect(), t = el('tip'); let x = ev.clientX - r.left + 14, y = ev.clientY - r.top + 14; if (x + t.offsetWidth > r.width - 8) x = ev.clientX - r.left - t.offsetWidth - 10; if (y + t.offsetHeight > r.height - 8) y = ev.clientY - r.top - t.offsetHeight - 10; t.style.left = x + 'px'; t.style.top = y + 'px'; }
@@ -180,6 +202,11 @@ function renderEffects() {
 el('colorBy').onchange = e => { colorBy = e.target.value; renderLegend(); renderLineages(); paint(); };
 el('showTheses').onchange = e => { showTheses = e.target.checked; draw(); };
 el('showEdges').onchange = e => { showEdges = e.target.checked; draw(); };
+el('sizeBy').onchange = e => { sizeBy = e.target.value; draw(); };
+el('topicWeight').onchange = e => setTopicFocus(e.target.value === '' ? null : +e.target.value);
+el('topicGrade').onchange = e => { topicGrade = e.target.checked; setTopicFocus(topicFocus); };
+el('lineWeight').onchange = e => { lineWeight = e.target.checked; paint(); };
+el('allLines').onchange = e => { allLines = e.target.checked; paint(); };
 el('search').oninput = e => { query = e.target.value.trim(); paint(); };
 el('clearFocus').onclick = () => { lineageFocus = null; renderLineages(); paint(); markHeatRow(); el('clearFocus').disabled = true; };
 el('clearSel').onclick = () => { selected = null; showDetail(); paint(); };
@@ -200,7 +227,7 @@ function showView(v) {
 function setView(v) {
   try { localStorage.setItem('kc-school-view', v); } catch (_) {}
   showView(v);
-  setUrl(q => { q.set('view', v); if (v === 'topic') { q.delete('prof'); q.delete('root'); if (topicSel != null) q.set('topic', topicSel); } else q.delete('topic'); });
+  setUrl(q => { q.set('view', v); if (v === 'topic') { q.delete('prof'); q.delete('root'); q.delete('tw'); if (topicSel != null) q.set('topic', topicSel); } else { q.delete('topic'); if (topicFocus != null) q.set('tw', topicFocus); } });
 }
 document.querySelectorAll('.sc-view button').forEach(b => b.onclick = () => setView(b.dataset.view));
 
@@ -259,9 +286,15 @@ ${list.length > topicShown ? `<button class="sc-btn sc-more" id="moreTheses" typ
   el('toMap').onclick = () => { setTopicFocus(t.id); setView('map'); el('view-map').scrollIntoView({ block: 'start' }); };
 }
 function setTopicFocus(k) {
-  topicFocus = k; const note = el('topicFocusNote'); note.hidden = k == null;
-  if (k != null) { note.innerHTML = `주제 강조: <b>${esc(topicLabel(k, 3))}</b> — 이 주제가 가장 큰 교수·논문만 진하게 보입니다. <button class="sc-btn sc-btn-sm" type="button" id="topicFocusClear">해제</button>`; el('topicFocusClear').onclick = () => setTopicFocus(null); }
-  paint();
+  topicFocus = k; const note = el('topicFocusNote'); note.hidden = k == null; el('topicWeight').value = k == null ? '' : String(k); el('topicGrade').disabled = k == null;
+  if (k != null) {
+    const rv = TP.get(k)?.review ? ' <em>검토 중</em>' : '';
+    note.innerHTML = (topicGrade ? `주제 비중: <b>${esc(topicLabel(k, 3))}</b>${rv} — 이 주제의 비중이 클수록 점이 크고 진합니다(${pct(FULL)} 이상이면 가장 진하게). 점마다 상위 5개 토픽만 실려 있어 그 밖의 비중은 0으로 보이고, 토픽이 붙지 않은 점은 흐립니다.`
+      : `주제 강조: <b>${esc(topicLabel(k, 3))}</b>${rv} — 이 주제가 가장 큰 교수·논문만 진하게 보입니다.`) + ' <button class="sc-btn sc-btn-sm" type="button" id="topicFocusClear">해제</button>';
+    el('topicFocusClear').onclick = () => setTopicFocus(null);
+  }
+  if (view === 'map') setUrl(q => k == null ? q.delete('tw') : q.set('tw', k));
+  draw();   // 점 크기가 바뀌므로 다시 그린다
 }
 
 // ── 시작
@@ -276,17 +309,21 @@ fetch('/site/data/school-style-public.json').then(r => { if (!r.ok) throw Error(
   let rt; window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { if (view === 'map') fitAll(); else mapShown = false; }, 150); });
   const pc = D.projection_check; if (pc) el('projNote').textContent = `투영 점검: 2차원에서 논문과 가장 가까운 교수가 지도교수인 비율 ${pct(pc.nearest_is_advisor)}(우연 ${pct(pc.chance)}), 지도교수 묶음의 2차원 순위 중앙값 ${pc.median_rank_advisor_2d}/${D.summary.professors}. 원 공간에서도 지도교수 묶음이 1위인 논문은 4%뿐이라, 지도교수 효과는 '가장 가까움'이 아니라 다른 교수보다 평균적으로 더 닮는 쏠림입니다. 교수를 누르면 그 교수의 제자 논문으로 선이 그어져 이 쏠림을 볼 수 있습니다.`;
   el('coverage').innerHTML = `<p>교수 ${fmt(D.summary.professors)}명(KCI 논문 ${fmt(D.summary.kci_articles)}편 묶음) · 박사논문 ${fmt(D.summary.theses)}편 · 교수 간 지도 간선 ${fmt(D.summary.edges)}건 · ${esc(D.as_of)} 기준${D.topics_as_of ? `(토픽 모형 ${esc(D.topics_as_of)})` : ''}. ${D.caveats.map(esc).join('. ')}.</p><p>방법 — ${esc(D.method.embedding)}. ${esc(D.method.topics)}. ${esc(D.method.resid)}. <a href="/site/data/school-style-public.json">공개 데이터(JSON)</a> · 학맥 데이터 ${esc(D.summary.genealogy_as_of)} 기준.</p>`;
-  const q = new URLSearchParams(location.search); const want = q.get('prof'), lin = q.get('root'), qv = q.get('view'), qt = q.get('topic');
+  { const o = topicOrder(), opt = t => `<option value="${t.id}">${esc(topicLabel(t.id, 3))} (${pct(t.share_thesis)})${t.review ? ' · 검토 중' : ''}</option>`;
+    el('topicWeight').innerHTML = `<option value="">고르지 않음</option><optgroup label="되풀이되는 주제">${o.stable.map(opt).join('')}</optgroup><optgroup label="그 밖의 주제">${o.rest.map(opt).join('')}</optgroup>`; }
+  const q = new URLSearchParams(location.search); const want = q.get('prof'), lin = q.get('root'), qv = q.get('view'), qt = q.get('topic'), qw = q.get('tw');
+  const tw0 = qw != null && qw !== '' && TP.has(+qw) ? +qw : null;
   const first = topicOrder().stable[0] || D.topics[0];
   topicSel = qt != null && qt !== '' && TP.has(+qt) ? +qt : first.id; renderTopicList(); renderTopicPanel();
   let saved = null; try { saved = localStorage.getItem('kc-school-view'); } catch (_) {}
-  const deep = (want && P.has(want)) || (lin && L.has(lin));   // 교수·계보를 가리키는 주소는 지도 보기에서만 뜻이 있다
+  const deep = (want && P.has(want)) || (lin && L.has(lin)) || tw0 != null;   // 교수·계보·주제 비중을 가리키는 주소는 지도 보기에서만 뜻이 있다
   const v0 = VIEWS.includes(qv) ? qv : deep ? 'map' : qt != null ? 'topic' : VIEWS.includes(saved) ? saved : 'topic';
   if (v0 === 'map') {
     if (want && P.has(want)) select(want, 'prof');
     if (lin && L.has(lin)) { lineageFocus = lin; renderLineages(); paint(); markHeatRow(); el('clearFocus').disabled = false; }
   }
   showView(v0);
-  window.schoolState = () => ({ view, topic: topicSel, topicLineage: topicLin, topicFocus, colorBy, lineageFocus, selected, professors: D.professors.length, theses: D.theses.length, heatCols });
+  if (v0 === 'map' && tw0 != null) setTopicFocus(tw0);
+  window.schoolState = () => ({ view, topic: topicSel, topicLineage: topicLin, topicFocus, colorBy, lineageFocus, selected, professors: D.professors.length, theses: D.theses.length, heatCols, sizeBy, topicGrade, lineWeight, allLines, lines: adviseeG.childNodes.length });
 }).catch(err => { console.error(err); el('status').hidden = false; el('status').textContent = '학풍 데이터를 불러오지 못했습니다. 새로고침해 주세요.'; });
 })();
