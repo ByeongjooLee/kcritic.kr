@@ -86,3 +86,20 @@ test('Kim In-hwan and Oh Hyeong-yeop mentorship identifies Korea University',asy
  assert.equal(data.institutions.find(o=>o.id===edge.institution_id).name,'고려대');
  const n=await render();assert(n.get('mentorships').innerHTML.includes('고려대 사제관계'));
 });
+
+test('faculty affiliations from the researcher\'s list: categories only, https sources, lineage links resolve',async()=>{
+ const fa=JSON.parse(fs.readFileSync(path.join(root,'site/data/faculty-affiliations-public.json'),'utf8'));
+ const gen=JSON.parse(fs.readFileSync(path.join(root,'site/data/genealogy-library.json'),'utf8'));const gids=new Set(gen.nodes.map(n=>n.id));
+ const cats=new Set(fa.categories.map(c=>c[0]));assert(fa.people.length>=1000);
+ const text=JSON.stringify(fa);for(const bad of ['겸임','객원','초빙','외래','hgohg','onedrive','file://'])assert(!text.includes(bad),bad);   // 비전임 직급 문구는 싣지 않는다(2026-11-04)
+ for(const p of fa.people){assert(p.id&&p.name&&p.aff.length);for(const a of p.aff){assert.equal(a.length,3);assert(cats.has(a[2]),a[2]);}for(const u of p.src)assert(u.startsWith('https://'));if(p.lineage)assert(gids.has(p.id),p.id);}
+ const nodes=new Map();const document={getElementById(id){if(!nodes.has(id))nodes.set(id,{value:'',textContent:'',innerHTML:'',disabled:false,children:[],insertAdjacentHTML(_w,h){this.innerHTML+=h;}});return nodes.get(id);}};
+ const fetch=async u=>({ok:true,json:async()=>String(u).includes('faculty-affiliations')?fa:String(u).includes('genealogy')?{}:data});
+ vm.runInNewContext(fs.readFileSync(path.join(root,'academic-network.js'),'utf8'),{document,fetch,URL,URLSearchParams,location:{search:''},Map,String,Math});
+ await new Promise(r=>setTimeout(r,20));
+ assert(nodes.get('faculty-count').textContent.includes(fa.people.length.toLocaleString()+'명'));
+ nodes.get('faculty-status').value='emeritus';nodes.get('faculty-status').onchange();
+ assert(nodes.get('faculty-count').textContent.includes(fa.people.filter(p=>p.aff.some(a=>a[2]==='emeritus')).length.toLocaleString()+'명'));
+ nodes.get('faculty-status').value='';nodes.get('faculty-query').value='정한모';nodes.get('faculty-query').oninput();
+ assert(nodes.get('faculty-results').innerHTML.includes('/lineage.html?person='));
+});

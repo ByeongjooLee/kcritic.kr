@@ -143,6 +143,7 @@ kcd:academic-network a dcat:Dataset ;
   dcterms:source <https://www.riss.kr> ;
   dcterms:rights "서지 항목(제목·저자·연도·제어번호)은 RISS 등 원 제공처의 조건을 따른다. CC BY 4.0 은 이 사이트가 더한 부분(관계 판정, 표기 통일, 태그, 연결)에만 적용된다."@ko ;
   dcat:distribution <https://kcritic.kr/site/data/academic-network-public.json> ;
+  dcat:distribution <https://kcritic.kr/site/data/faculty-affiliations-public.json> ;
   dcat:landingPage <https://kcritic.kr/data.html#academic-network> .
 
 kcd:school-style a dcat:Dataset ;

@@ -176,7 +176,8 @@ def counts_for(did):
             s = a["summary"]
             add("논문 기록", s.get("thesis_records"))
             add("학위 수여 기관", s.get("normalized_degree_institutions"))
-            add("소속을 확인한 교수", s.get("web_reviewed_faculty_profiles"))
+            fa = load("site/data/faculty-affiliations-public.json")   # 2026-12-26 연구자 정리 소속표가 있으면 그 인원
+            add("소속을 확인한 교수", len(fa["people"]) if fa else s.get("web_reviewed_faculty_profiles"))
             add("관계", len(a.get("relationships") or []))
     elif did == "school-style":
         s = load("site/data/school-style-public.json")
