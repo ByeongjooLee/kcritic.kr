@@ -11,6 +11,7 @@
 // 영역(2026-12-26): export_school_style_areas.py 가 지도 좌표를 Ward 로 6·10·16개(층이 이어짐)로 나누고 연구자가 확인한 이름을 붙여 D.areas 와 점마다 area=[6,10,16 층 번호]로 싣는다.
 //   이름표(placeLabels: 제 영역 테두리 안, 서로 안 겹침, 자리가 없으면 숨김) · 점 설명 · 점 상세 · 영역 요약(showArea: 이름 근거·위아래 층·이름 낱말이 든 논문)이 모두 이 이름을 쓴다.
 //   「영역 고르기」(또는 Shift+끌기)로 네모를 그리면 그 안의 점을 토픽으로 요약한다.
+// 교수 이름(상세·영역 요약·닮은 교수 목록)을 누르면 goProf: 지도가 그 교수 자리로 확대되고 고리와 큰 이름표(focusG)가 붙는다. 지도에서 교수 점을 눌러도 고리와 이름표가 붙는다.
 // 학교 겹쳐 보기(2026-12-26): 학교(학위 대학)를 고르면 그 학교 박사논문이 지도 전체보다 빽빽한 자리를 빨간 선으로 긋고(drawSchool), 지도 아래 「학교별 주제 분포」 표(renderSchools)가 학교 × 영역 배수를 보인다.
 // 선 굵기는 화면 픽셀 기준이다(CSS vector-effect: non-scaling-stroke) — 확대해도 굵어지지 않는다.
 // 교수 간 지도 간선 굵기(edgeWeight) · 교수를 고르면 닮은 교수로 점선(sc-sim)과 상세의 목록 · 닮은 교수끼리 모두 잇기(simLinks: 서로 상위 3명 안, z ≥ SIM_MIN).
@@ -35,6 +36,7 @@ const VER = ((document.currentScript && document.currentScript.src || '').match(
 const svg = el('map'), g = document.createElementNS(svgNS, 'g'); svg.append(g);
 const adviseeG = document.createElementNS(svgNS, 'g'); adviseeG.setAttribute('class', 'sc-advisee-lines');   // 선택한 교수 → 그 제자 논문 선 (지도교수 효과가 '평균적 쏠림'임을 보이기 위해)
 const simG = document.createElementNS(svgNS, 'g'); simG.setAttribute('class', 'sc-sim-lines');
+const focusG = document.createElementNS(svgNS, 'g'); focusG.setAttribute('class', 'sc-focus');   // 고른 교수의 자리를 크게: 고리와 큰 이름표(화면에서 늘 같은 크기)
 let k = 1, tx = 0, ty = 0;   // 확대 배율·이동
 const hullG = document.createElementNS(svgNS, 'g'); hullG.setAttribute('class', 'sc-region-hulls');   // 영역 테두리(점 아래)
 const labelG = document.createElementNS(svgNS, 'g'); labelG.setAttribute('class', 'sc-region-labels');   // 영역 이름표(점 위)
@@ -241,7 +243,7 @@ ${ex}
 <div class="callout">${r ? '영역은 지도 위 자리로 나눈 것(16개를 합치면 10개, 10개를 합치면 6개)이고, 이름은 그 영역에서 다른 곳보다 두드러지는 낱말이지 모든 논문의 주제가 아닙니다. 경계 가까운 점은 옆 영역과 섞여 있습니다.' : '네모 안의 점만 센 것입니다.'} 주제 비중은 점마다 상위 5개 토픽만 센 값입니다.</div>`;
   el('areaClear').onclick = clearArea;
   box.querySelectorAll('[data-thesis]').forEach(x => x.onclick = e => { e.preventDefault(); area = null; select(x.dataset.thesis, 'thesis'); });
-  box.querySelectorAll('[data-prof]').forEach(x => x.onclick = e => { e.preventDefault(); area = null; select(x.dataset.prof, 'prof'); });
+  box.querySelectorAll('[data-prof]').forEach(x => x.onclick = e => { e.preventDefault(); goProf(x.dataset.prof); });
   paint();
   box.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
 }
@@ -347,6 +349,7 @@ function paint() {
     const n = x.dataset.kind === 'prof' ? P.get(x.dataset.id) : T.get(x.dataset.id); const vis = visible(n, x.dataset.kind);
     const ar = !sel && area ? area.ids : null, dim = !vis || (sel && !related.has(n.id)) || (ar && !ar.has(n.id)), w = topicW(n);
     x.classList.toggle('dim', !!dim); x.classList.toggle('hi', !!sel && related.has(n.id));
+    x.classList.toggle('focus', !!sel && selected.kind === 'prof' && n.id === sel.id && x.dataset.kind === 'prof');   // 큰 이름표가 붙으면 점 옆 작은 이름은 감춘다
     x.style.opacity = !dim && !sel && w != null ? (.1 + .9 * Math.pow(w, .7)).toFixed(2) : '';   // 주제 비중만큼 진하게 (선택 중에는 선택한 관계가 먼저)
     x.querySelector('circle').setAttribute('fill', x.classList.contains('virtual') ? '#fff' : colorOf(n)); if (x.classList.contains('virtual')) x.querySelector('circle').setAttribute('stroke', colorOf(n));
   });
@@ -356,6 +359,15 @@ function paint() {
   if (sel && selected.kind === 'prof') { for (const [id, z] of sel.near || []) { const b = P.get(id); if (b) simLine(sel, b, z); } }
   else if (!sel && simLinks) { for (const [a, b, z] of simPairs) { const pa = P.get(a), pb = P.get(b); if (visible(pa, 'prof') && visible(pb, 'prof')) simLine(pa, pb, z); } }
   if (simG.childNodes.length) g.prepend(simG);
+  focusG.innerHTML = '';
+  if (sel && selected.kind === 'prof') {
+    focusG.setAttribute('transform', `translate(${sel.x},${sel.y})`);
+    const ring = document.createElementNS(svgNS, 'circle'); ring.setAttribute('class', 'ring'); ring.setAttribute('r', 16);
+    const ring2 = document.createElementNS(svgNS, 'circle'); ring2.setAttribute('class', 'pulse'); ring2.setAttribute('r', 16);
+    const tx_ = document.createElementNS(svgNS, 'text'); tx_.setAttribute('class', 'nm'); tx_.setAttribute('text-anchor', 'middle'); tx_.setAttribute('y', -24); tx_.textContent = sel.name;
+    const sub = document.createElementNS(svgNS, 'text'); sub.setAttribute('class', 'sub'); sub.setAttribute('text-anchor', 'middle'); sub.setAttribute('y', 34); sub.textContent = (sel.unis || [])[0] || '';
+    focusG.append(ring2, ring, tx_, sub); g.append(focusG);
+  } else if (focusG.parentNode) focusG.remove();
   adviseeG.innerHTML = '';
   const link = (a, t, faint) => {   // 지도교수 → 논문 선. 굵기·진하기 = 그 논문에서 지도교수 묶음의 순위(lineWeight), 주제 가중치가 켜져 있으면 논문의 주제 비중을 곱한다
     const ln = document.createElementNS(svgNS, 'line'); ln.setAttribute('x1', a.x); ln.setAttribute('y1', a.y); ln.setAttribute('x2', t.x); ln.setAttribute('y2', t.y); ln.setAttribute('class', 'sc-advisee' + (faint ? ' all' : ''));
@@ -417,6 +429,9 @@ el('brushBtn').onclick = () => { brushMode = !brushMode; el('brushBtn').setAttri
 el('plus').onclick = () => { const r = svg.getBoundingClientRect(); zoomTo(k * 1.3, r.width / 2, r.height / 2); };
 el('minus').onclick = () => { const r = svg.getBoundingClientRect(); zoomTo(k / 1.3, r.width / 2, r.height / 2); };
 el('zoomReset').onclick = fitAll;
+function goProf(id) {   // 목록·요약에서 교수 이름을 누르면: 고르고, 지도를 그 교수 자리로 크게 옮기고, 지도가 보이게 내린다
+  const p = P.get(id); if (!p) return; area = null; markRegion(); select(id, 'prof'); flyTo(p); el('viewport').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+}
 function flyTo(n) { const r = svg.getBoundingClientRect(); const nk = Math.max(k, 2.2); k = nk; tx = r.width / 2 - n.x * k; ty = r.height / 2 - n.y * k; apply(); }
 
 // ── 상세
@@ -460,7 +475,7 @@ ${edgesIn.length || edgesOut.length ? `<h3>교수 간 지도 간선</h3><p>${edg
     el('flyBtn').onclick = () => flyTo(t);
   }
   box.querySelectorAll('[data-thesis]').forEach(x => x.onclick = e => { e.preventDefault(); select(x.dataset.thesis, 'thesis'); });
-  box.querySelectorAll('[data-prof]').forEach(x => x.onclick = e => { e.preventDefault(); select(x.dataset.prof, 'prof'); });
+  box.querySelectorAll('[data-prof]').forEach(x => x.onclick = e => { e.preventDefault(); goProf(x.dataset.prof); });
   box.querySelectorAll('[data-region]').forEach(x => x.onclick = e => { e.preventDefault(); const r = areaRows()[+x.dataset.region]; if (r) showRegion(r); });
   box.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
 }
