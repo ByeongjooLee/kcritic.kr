@@ -6,10 +6,10 @@ const root=path.resolve(__dirname,'..');
 const read=f=>fs.readFileSync(path.join(root,f),'utf8');
 const data=JSON.parse(read('site/data/genealogy-library.json'));
 
-const CHAPTER=[["/lineage-timeline.html","시계열"],['/lineage.html','학맥(學脈)'],['/school.html','학풍(學風)'],['/academic-network.html','학교·소속']];
+const CHAPTER=[["/lineage-timeline.html","시계열"],['/lineage.html?tab=tree','학맥(學脈)'],['/school.html','학풍(學風)'],['/academic-network.html','학교·소속']];
 test('the four chapter screens share one tab strip, mark their own tab, and light the 학맥·학풍 menu',()=>{
  for(const [page] of CHAPTER){
-  const s=read(page.slice(1));
+  const s=read(page.slice(1).split('?')[0]);
   assert(s.includes('<h1>학맥·학풍</h1>'),page+' chapter heading');
   assert(s.includes("shell('lineage')"),page+' active menu');assert(!s.includes("shell('theses')"),page);
   const nav=s.match(/<nav class="tabs" aria-label="학맥·학풍">([\s\S]*?)<\/nav>/)[1];
@@ -39,7 +39,7 @@ test('the theses tab bar drops the lineage/school tabs and ends with one link to
 test('footers, the home page and the about page point at the chapter',()=>{
  for(const f of ['kc.js','kc-shell.js'])assert(/lineage-timeline\.html">학맥·학풍/.test(read(f)),f+' footer');
  const home=read('index.html'),about=read('about.html');
- for(const p of ['lineage-timeline.html','lineage.html','school.html','academic-network.html']){assert(home.includes(`href="/${p}"`),'index '+p);assert(about.includes(`href="${p}"`),'about '+p);}
+ for(const p of ['lineage-timeline.html','lineage.html?tab=tree','school.html','academic-network.html']){assert(home.includes(`href="/${p}"`),'index '+p);assert(about.includes(`href="${p}"`),'about '+p);}
  assert(home.includes('<h3>학맥·학풍</h3>'));
 });
 
@@ -146,4 +146,14 @@ test('chapter pages version their scripts and styles so a deploy is not hidden b
   const tags=[...page.matchAll(/(?:src|href)="\/([\w-]+\.(?:js|css))(\?v=([\w-]+))?"/g)];assert(tags.length>=4,f);
   for(const t of tags){assert(t[3],f+' '+t[1]+' has ?v=');vs.add(t[3]);}}
  assert.equal(vs.size,1,'one version across the chapter');
+});
+
+test('old mobile menu opens timeline but explicit genealogy and person links stay in the tree',()=>{
+ const guard=read('lineage.html').match(/<script>([\s\S]*?)<\/script>/)[1];
+ for(const search of ['', '?tab=tree', '?person=123', '?focus=abc','?view=radial']){
+  const targets=[];
+  vm.runInNewContext(guard,{location:{search, hash:'', replace:path=>targets.push(path)}});
+  assert.deepEqual(targets,search?[]:['/lineage-timeline.html']);
+ }
+ assert.match(read('index.html'),/src="kc\.js\?v=[^"]+"/);
 });
