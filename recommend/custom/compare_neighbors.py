@@ -63,6 +63,23 @@ def main():
                   f" | 1위 점수 {so['1위 점수 중앙값']}→{sn['1위 점수 중앙값']} · {a.top}위 {so[f'{a.top}위 점수 중앙값']}→{sn[f'{a.top}위 점수 중앙값']}"
                   f" | 문턱 넘는 편수 {so[f'문턱({a.min_score}) 넘는 상위 {a.top}편 평균']}→{sn[f'문턱({a.min_score}) 넘는 상위 {a.top}편 평균']}"
                   f" | 몰림 {so['가장 많이 나온 1%가 차지하는 자리 %']}→{sn['가장 많이 나온 1%가 차지하는 자리 %']}% · 인용 확인 {so[f'인용 확인(상위 {a.top}편)']}→{sn[f'인용 확인(상위 {a.top}편)']}")
+    # 화면 문턱: 발행본에서 문턱을 넘는(인용 확인이 아닌) 상위 top 편의 수와 같아지는 새 문턱 — export_public.py --min-score-by 에 넣을 값
+    match = {}
+    for s in "et":
+        for d in "etk":
+            def sc(R):
+                S = np.array(R[s]["to"][d], dtype=np.int64)[:, 1::2][:, :a.top]; c = np.zeros(S.shape, bool)
+                for r, cs in enumerate(R[s]["cited"][d]):
+                    for x in cs:
+                        if x < a.top: c[r, x] = True
+                return S, c
+            (So, co), (Sn, cn) = sc(Ro), sc(Rn)
+            want = int(((So >= a.min_score) & ~co).sum()); vals = np.sort(Sn[~cn])[::-1]
+            t = int(vals[want - 1]) if 0 < want <= len(vals) else a.min_score
+            match[s + d] = {"발행본에서 문턱 넘는 줄": want, "새것에서 같은 문턱": int(((Sn >= a.min_score) & ~cn).sum()), "같은 수가 되는 문턱": t,
+                            "그 문턱에서 넘는 줄": int(((Sn >= t) & ~cn).sum())}
+    out["_화면 문턱 맞추기"] = match
+    print("--min-score-by " + ",".join(f"{k}={v['같은 수가 되는 문턱']}" for k, v in match.items() if v["같은 수가 되는 문턱"] != a.min_score))
     json.dump(out, open(a.out, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
 
 

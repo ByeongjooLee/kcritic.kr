@@ -64,6 +64,8 @@ test('화면용 묶음: 제 묶음에 들어 있고, 줄 꼴과 문턱·편수�
   const K = require('../kc-recommend.js');
   const known = { e: new Set(head.e), t: new Set(head.t), k: new Set(head.k) };
   const { top, min_score: min, shards } = head.view;
+  // 방향(질의 갈래+이웃 갈래)마다 문턱을 따로 둘 수 있다(2026-12-27, 맞춤 모델로 계산한 방향)
+  const minOf = pair => head.view.min_score_by_pair?.[pair] ?? min;
   assert.strictEqual(shards, 64);
   for (const s of ['e', 't']) {
     let items = 0, ncited = 0;
@@ -80,7 +82,7 @@ test('화면용 묶음: 제 묶음에 들어 있고, 줄 꼴과 문턱·편수�
             assert.ok(r.length === 6 || (cited && r[6] === 1), `${id}.${d} 줄 길이`);
             if (cited) { ncited++; assert.notStrictEqual(d + s, 'ee', '글끼리는 인용 확인이 없다'); }
             assert.ok(known[d].has(r[0]), `${id}.${d} 이웃 id ${r[0]}`);
-            assert.ok(Number.isInteger(r[1]) && r[1] <= 999 && (r[1] >= min || cited), `${id}.${d} 점수(문턱 미만은 인용 확인된 것만)`);
+            assert.ok(Number.isInteger(r[1]) && r[1] <= 999 && (r[1] >= minOf(s + d) || cited), `${id}.${d} 점수(문턱 미만은 인용 확인된 것만)`);
             assert.ok(typeof r[2] === 'string' && r[2].length, `${id}.${d} 제목`);
             assert.ok(!(d === s && r[0] === id), `${id} 자기 자신`);
           }
@@ -111,6 +113,21 @@ test('글 화면과 박사논문 화면이 함께 읽을 글·논문을 부른�
   assert.ok(K.html({ k: [row] }, ['k'], 't').includes('>이 논문이 인용<'));
   assert.ok(K.html({ t: [['x', 300, '제목', '저자', '2020', '대학', 1]] }, ['t'], 't').includes('>인용 관계<'));
   assert.strictEqual(K.html({}, ['e', 't', 'k']), '');
+});
+
+test('어느 모델로 계산했는지가 목록·자료 설명에 같게 적혀 있다', () => {
+  // 맞춤 모델(bge-m3 미세조정)을 쓴 방향은 index.json 의 method.dense 에 적는다. 다시 내보낼 때 --dense-dir 를 빼먹으면
+  // 목록은 bge-m3 로 돌아가는데 자료 설명은 그대로 남으므로, 둘이 어긋나면 여기서 멈춘다.
+  const dense = head.method.dense;
+  const card = J('site/data/datasets.json').datasets.find(d => d.id === 'recommend-neighbors');
+  assert.strictEqual(card.processing.includes('미세조정'), Boolean(dense), '자료 설명과 index.json 의 모델 표기가 다르다');
+  const pairs = new Set(['e', 't', 'k'].flatMap(a => ['e', 't', 'k'].map(b => a + b)));
+  for (const p of Object.keys(head.view.min_score_by_pair || {})) assert.ok(pairs.has(p) && p[0] !== 'k', `문턱 방향 ${p}`);
+  if (!dense) return;
+  assert.ok(typeof dense.name === 'string' && dense.name.length && dense.weights_public === false);
+  assert.ok(dense.pairs.length && dense.pairs.every(p => pairs.has(p)), '방향 부호');
+  assert.ok(!dense.pairs.includes('ee'), '글 → 글은 견줄 정답이 없어 bge-m3 그대로 둔다');
+  assert.ok(head.method.model.includes('bge-m3') && head.method.model.includes(dense.name));
 });
 
 test('초록·경로가 들어 있지 않다', () => {

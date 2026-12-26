@@ -51,6 +51,26 @@ python -X utf8 recommend/sample_table.py   --neighbors <결과 폴더>/neighbors
 벡터: KCI = 제목+초록, 박사논문 = (제목+공개 태그) ⊕ 본문 조각 평균, 현장비평 = 기존 `site/data/find` 「글 전체」.
 근거와 수치는 결과 폴더의 보고서를 볼 것.
 
+## 맞춤 모델로 만든 이웃 목록 (2026-12-27 — 지금 발행본)
+
+발행본은 **여덟 방향의 뜻 벡터를 맞춤 모델(bge-m3 를 KCI 인용 쌍으로 미세조정한 것, `custom/` 참조)로 계산한다.**
+글 → 글만 bge-m3 그대로다(견줄 정답이 없다). 낱말·인물·인용 근접과 가중치는 위 표와 같다.
+**이웃 목록을 다시 만들 때(학맥 반영으로 박사논문 수가 바뀔 때 등)는 아래 세 줄을 함께 돌린다** — `--dense-dir` 를 빼면
+목록이 bge-m3 로 돌아가고 `tests/recommend-public.test.cjs` 가 자료 설명과 어긋난다며 멈춘다.
+
+```
+<torch 파이썬> -X utf8 recommend/custom/embed_site.py --model <맞춤 모델 폴더> --tokenizer <tokenizer.json> --priv <비공개 폴더> --kci-base <KCI 자료 폴더> \
+    --reuse <그 모델로 앞서 만든 벡터 폴더> --reuse-priv <그때의 비공개 폴더> --out <비공개 폴더>/ft1_site          # 글·박사논문 제목 벡터만 다시(1분)
+python -X utf8 recommend/build_neighbors.py (같은 인자) --n 8 --dense-dir <비공개 폴더>/ft1_site --dense-name "bge-m3 를 KCI 인용 쌍으로 미세조정한 모델"
+python -X utf8 recommend/custom/compare_neighbors.py --old <bge-m3 로 만든 neighbors> --new <새 neighbors> --out <결과 json>   # 바뀐 규모와 --min-score-by 값
+python -X utf8 recommend/export_public.py --neighbors <결과 폴더>/neighbors --as-of YYYY-MM-DD --min-score-by et=114,ek=112,te=117,tt=118,tk=116
+```
+
+- 화면 문턱(`--min-score-by`)은 「화면에 보이는 편수가 bge-m3 로 계산했을 때와 같아지는 값」이다(맞춤 모델은 점수 눈금이 조금 높다). 자료가 크게 바뀌면 `compare_neighbors.py` 가 내는 값으로 바꾼다.
+- 본문 색인에 박사논문이 새로 들어오면 `custom/embed_thesis.py` 로 본문 평균 벡터를 다시 만들어야 한다(모델당 약 50분). `embed_site.py` 가 빠진 논문이 있으면 멈춘다.
+- 맞춤 모델의 가중치·벡터는 저장소·사이트에 넣지 않는다. 공개되는 것은 이웃의 번호와 점수뿐이다.
+- 성적(끝까지 학습에 쓰지 않은 질의, 상위 10편 적중, bge-m3 조합 → 맞춤 조합): `custom/README.md` 「사이트 반영」.
+
 ## 알아 둘 것
 
 - `evaluate.py` 의 질의 표본은 단계별 고정 씨앗이라 어느 단계만 다시 돌려도 같다. dev/test 는 질의를 번갈아 나눈다.
