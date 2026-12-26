@@ -156,7 +156,8 @@ function drawRegions() {
   placeLabels(); markRegion();
 }
 // 이름표 놓기: 이름표는 화면에서 늘 같은 크기라 배율이 바뀔 때마다 다시 놓는다. 큰 영역부터, 자리 후보(점이 빽빽한 곳 → 테두리 안 격자) 가운데
-// ① 이름 한 줄과 「000편」 ② 두 줄로 쌓은 이름과 「000편」 ③ 이름 한 줄 ④ 두 줄로 쌓은 이름 ⑤ 작은 글자 한 줄 ⑥ 작은 글자 두 줄 — 이름표 전체가 제 영역 테두리 안에 드는 것만,
+// ① 이름 한 줄과 「000편」 ② 두 줄로 쌓은 이름과 「000편」 ③ 이름 한 줄 ④ 두 줄로 쌓은 이름 ⑤ 작은 글자 한 줄 ⑥ 작은 글자 두 줄
+// (여기까지는 이름표 전체가 제 테두리 안) ⑦~⑩ 그래도 자리가 없는 작은 영역은 같은 순서로, 가운데는 제 테두리 안이고 귀퉁이가 다른 영역 테두리에 닿지 않으면 빈자리로 조금 나가도 놓는다(2026-12-26 연구자 「확대하지 않아도 보이게」) — 이름표 전체가 제 영역 테두리 안에 드는 것만,
 // 순서로 먼저 놓은 이름표와 겹치지 않는 첫 자리에 둔다. 어디에도 없으면 숨긴다(확대하면 나온다). 가운데는 늘 다른 영역 테두리 밖이다.
 function stack(d, on) { if (on) { d.s2.setAttribute('x', 0); d.s2.setAttribute('dy', '1.15em'); } else { d.s2.removeAttribute('x'); d.s2.removeAttribute('dy'); } }
 function placeLabels() {
@@ -172,26 +173,28 @@ function placeLabels() {
   }
   const order = regionDrawn.slice().sort((a, b) => (b.r.n_theses + b.r.n_professors) - (a.r.n_theses + a.r.n_professors) || a.r.i - b.r.i);
   // [쌓기, 글자 크기 비, 위, 아래(화면 픽셀), 「000편」 줄] — 앞의 것부터 시도한다
-  const modes = [[false, 1, -14, 19, true], [true, 1, -14, 36, true], [false, 1, -14, 4, false], [true, 1, -14, 21, false], [false, .8, -11, 3, false], [true, .8, -11, 17, false]];
+  const modes = [[false, 1, -14, 19, true], [true, 1, -14, 36, true], [false, 1, -14, 4, false], [true, 1, -14, 21, false], [false, .8, -11, 3, false], [true, .8, -11, 17, false],
+    [true, 1, -14, 21, false, true], [false, 1, -14, 4, false, true], [true, .8, -11, 17, false, true], [false, .8, -11, 3, false, true]];   // 끝의 true = 테두리 밖 빈자리로 조금 나가도 됨(다른 영역 테두리에는 안 닿음)
   let hidden = 0;
   for (const d of order) {
     const [w1, w2] = d.r.name.split('·'), wp = d.wpx || { one: guess(d.r.name), stack: Math.max(guess(w1 + '·'), guess(w2)) }, oth = regionDrawn.filter(o => o !== d && o.poly);
     let done = null;
-    for (const [st, sc, t0, b0, sub] of modes) {
+    for (const [st, sc, t0, b0, sub, edge] of modes) {
       const w = (Math.max(st ? wp.stack : wp.one, 30) * sc + 8) / k;
       for (const [x, y] of d.spots) {
         const b = [x - w / 2 - pad, y + t0 / k - pad, x + w / 2 + pad, y + b0 / k + pad];
         if (boxes.some(o => b[0] < o[2] && b[2] > o[0] && b[1] < o[3] && b[3] > o[1])) continue;
         if (oth.some(o => inPoly(x, y, o.poly))) continue;
         const corners = [[b[0], b[1]], [b[2], b[1]], [b[0], b[3]], [b[2], b[3]], [x, b[1]], [x, b[3]], [b[0], y], [b[2], y]];
-        if (d.poly && !corners.every(([u, v]) => inPoly(u, v, d.poly))) continue;
-        done = { x, y, b, sub, sm: sc < 1, st }; break;
+        if (d.poly && !edge && !corners.every(([u, v]) => inPoly(u, v, d.poly))) continue;
+        if (edge && corners.some(([u, v]) => oth.some(o => inPoly(u, v, o.poly)))) continue;
+        done = { x, y, b, sub, sm: sc < 1, st, edge }; break;
       }
       if (done) break;
     }
     if (!done) { d.gl.style.display = 'none'; d.shown = false; hidden++; continue; }
     boxes.push(done.b); d.shown = true; d.gl.style.display = ''; d.t2.style.display = done.sub ? '' : 'none'; d.t2.setAttribute('y', done.st ? 32 : 15); d.gl.classList.toggle('sm', done.sm); stack(d, done.st);
-    d.gl.setAttribute('transform', `translate(${done.x.toFixed(1)},${done.y.toFixed(1)})`); d.lx = done.x; d.ly = done.y; d.box = done.b; d.mode = (done.st ? 'stack' : 'one') + (done.sm ? '-small' : '') + (done.sub ? '+n' : '');
+    d.gl.setAttribute('transform', `translate(${done.x.toFixed(1)},${done.y.toFixed(1)})`); d.lx = done.x; d.ly = done.y; d.box = done.b; d.mode = (done.st ? 'stack' : 'one') + (done.sm ? '-small' : '') + (done.sub ? '+n' : '') + (done.edge ? '-edge' : '');
   }
   el('regionNote').textContent = hidden ? `이름표가 들어갈 자리가 없는 영역 ${hidden}곳은 이름을 숨겼습니다 — 확대하면 나옵니다(테두리는 그대로).` : '';
 }
