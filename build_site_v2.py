@@ -104,6 +104,10 @@ def main():
         people.append({**info[pid], **r, "from": min(ys) if ys else None, "to": max(ys) if ys else None})
     people.sort(key=lambda p: (-(p["wrote"] + p["discussed"] + p["cited"]), p["name"]))
     dump("people.json", people)
+    # 합쳐져 없어진 옛 인물 id → 정본 id. entity.html 이 옛 주소(…/resource/<옛 id>, entity.html?id=<옛 id>)를
+    # 정본 화면으로 넘기는 데 쓴다 — persons.json 의 "ids" 에서 (2026-12-26)
+    known = {p["id"] for p in people}
+    dump("people_alias.json", {old: cid for old, cid in sorted(build._ID_TO_CANON.items()) if old != cid and cid in known})
 
     cmap = collections.defaultdict(list)
     for e in essays:

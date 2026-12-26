@@ -51,7 +51,14 @@ db().then(D => {
   // ── 인물 ──
   if (T === "person") {
     const p = D.P.get(ID);
-    if (!p) return root.innerHTML = `<div class="empty">인물을 찾을 수 없습니다.</div>`;
+    if (!p) {
+      // 같은 사람 두 줄을 합쳐 없어진 옛 id 는 정본 화면으로 넘긴다 (people_alias.json ← build_site_v2.py, 2026-12-26)
+      root.innerHTML = `<div class="empty">인물을 찾을 수 없습니다.</div>`;
+      fetch("/site/data/v2/people_alias.json").then(r => r.ok ? r.json() : {}).then(a => {
+        if (a[ID] && D.P.get(a[ID])) location.replace(`entity.html?t=person&id=${encodeURIComponent(a[ID])}${location.hash}`);
+      }).catch(() => {});
+      return;
+    }
     document.title = `${p.name} — kcritic`;
     const wrote = D.essays.filter(e => e.critic === ID), about = D.essays.filter(e => e.subjects.includes(ID)), cites = D.essays.filter(e => e.theorists.includes(ID));
     const role = mainRole(p), oldDir = { critic: "critics", writer: "writers", theorist: "thinkers" }[role];

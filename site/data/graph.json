@@ -27375,7 +27375,7 @@
       "label": "알렉산드르 보그다노프",
       "type": "theorist",
       "ref": "",
-      "degree": 1,
+      "degree": 2,
       "lod": [],
       "en": ""
     },
@@ -27803,10 +27803,10 @@
     },
     {
       "id": "p-an-jaechan",
-      "label": "안재찬",
+      "label": "류시화",
       "type": "writer",
       "ref": "https://www.wikidata.org/wiki/Q12594294 http://lod.nl.go.kr/resource/KAC2018L9570 https://isni.org/isni/0000000472377931 http://viaf.org/viaf/23155104009476202413",
-      "degree": 2,
+      "degree": 3,
       "lod": [
         {
           "href": "http://lod.nl.go.kr/resource/KAC2018L9570",
@@ -32461,15 +32461,6 @@
       "en": ""
     },
     {
-      "id": "p-bogdanov",
-      "label": "보그다노프",
-      "type": "theorist",
-      "ref": "",
-      "degree": 1,
-      "lod": [],
-      "en": ""
-    },
-    {
       "id": "p-bohr",
       "label": "보어",
       "type": "theorist",
@@ -34371,7 +34362,7 @@
       "label": "찰머스 존슨",
       "type": "theorist",
       "ref": "https://www.wikidata.org/wiki/Q1060181 http://lod.nl.go.kr/resource/KAC199613973 https://isni.org/isni/0000000120325783 http://viaf.org/viaf/108554857",
-      "degree": 3,
+      "degree": 5,
       "lod": [
         {
           "href": "http://lod.nl.go.kr/resource/KAC199613973",
@@ -34412,15 +34403,6 @@
           "fg": ""
         }
       ],
-      "en": ""
-    },
-    {
-      "id": "p-chameoseu-jonseun",
-      "label": "차머스 존슨",
-      "type": "theorist",
-      "ref": "",
-      "degree": 2,
-      "lod": [],
       "en": ""
     },
     {
@@ -34526,15 +34508,6 @@
       "id": "p-charles-sorel",
       "label": "소렐",
       "type": "writer",
-      "ref": "",
-      "degree": 1,
-      "lod": [],
-      "en": ""
-    },
-    {
-      "id": "p-charlesfourier",
-      "label": "샤를 푸리에",
-      "type": "theorist",
       "ref": "",
       "degree": 1,
       "lod": [],
@@ -35169,15 +35142,6 @@
           "fg": ""
         }
       ],
-      "en": ""
-    },
-    {
-      "id": "p-cho-hyejeong",
-      "label": "조혜정",
-      "type": "theorist",
-      "ref": "",
-      "degree": 3,
-      "lod": [],
       "en": ""
     },
     {
@@ -36483,9 +36447,24 @@
       "id": "p-choe-sihyeong",
       "label": "최시형",
       "type": "theorist",
-      "ref": "",
-      "degree": 10,
-      "lod": [],
+      "ref": "https://www.wikidata.org/wiki/Q11274270 http://lod.nl.go.kr/resource/KAC201623942 https://isni.org/isni/0000000076915451 http://viaf.org/viaf/36756911",
+      "degree": 11,
+      "lod": [
+        {
+          "href": "http://lod.nl.go.kr/resource/KAC201623942",
+          "label": "NLK",
+          "full": "NLK LOD",
+          "bg": "#e8eef5",
+          "fg": "#1a3a5a"
+        },
+        {
+          "href": "https://www.wikidata.org/wiki/Q11274270",
+          "label": "W",
+          "full": "Wikidata",
+          "bg": "",
+          "fg": ""
+        }
+      ],
       "en": ""
     },
     {
@@ -38927,7 +38906,7 @@
       "label": "도널드 트럼프",
       "type": "theorist",
       "ref": "",
-      "degree": 13,
+      "degree": 23,
       "lod": [],
       "en": ""
     },
@@ -40838,10 +40817,10 @@
     },
     {
       "id": "p-fourier",
-      "label": "푸리에",
+      "label": "샤를 푸리에",
       "type": "theorist",
       "ref": "https://www.wikidata.org/wiki/Q181707 http://lod.nl.go.kr/resource/KAC200704501 https://isni.org/isni/0000000120955646 http://viaf.org/viaf/9846308",
-      "degree": 1,
+      "degree": 2,
       "lod": [
         {
           "href": "http://lod.nl.go.kr/resource/KAC200704501",
@@ -40931,7 +40910,7 @@
       "label": "프랑코 만쿠소",
       "type": "theorist",
       "ref": "",
-      "degree": 2,
+      "degree": 3,
       "lod": [],
       "en": ""
     },
@@ -41213,9 +41192,9 @@
     {
       "id": "p-frost",
       "label": "로버트 프로스트",
-      "type": "theorist",
+      "type": "writer",
       "ref": "https://www.wikidata.org/wiki/Q168728 http://lod.nl.go.kr/resource/KAC199609432 https://isni.org/isni/0000000121266607 http://viaf.org/viaf/32010055",
-      "degree": 4,
+      "degree": 5,
       "lod": [
         {
           "href": "http://lod.nl.go.kr/resource/KAC199609432",
@@ -41290,7 +41269,7 @@
       "label": "프랜시스 후쿠야마",
       "type": "theorist",
       "ref": "",
-      "degree": 6,
+      "degree": 7,
       "lod": [],
       "en": ""
     },
@@ -42292,30 +42271,6 @@
         },
         {
           "href": "https://www.wikidata.org/wiki/Q11399036",
-          "label": "W",
-          "full": "Wikidata",
-          "bg": "",
-          "fg": ""
-        }
-      ],
-      "en": ""
-    },
-    {
-      "id": "p-gato-syuichi",
-      "label": "가토 슈이치",
-      "type": "theorist",
-      "ref": "https://www.wikidata.org/wiki/Q661802 http://lod.nl.go.kr/resource/KAC200005114 https://isni.org/isni/0000000114772579 http://viaf.org/viaf/89807889",
-      "degree": 1,
-      "lod": [
-        {
-          "href": "http://lod.nl.go.kr/resource/KAC200005114",
-          "label": "NLK",
-          "full": "NLK LOD",
-          "bg": "#e8eef5",
-          "fg": "#1a3a5a"
-        },
-        {
-          "href": "https://www.wikidata.org/wiki/Q661802",
           "label": "W",
           "full": "Wikidata",
           "bg": "",
@@ -48720,30 +48675,6 @@
       "en": ""
     },
     {
-      "id": "p-haewol",
-      "label": "해월",
-      "type": "writer",
-      "ref": "https://www.wikidata.org/wiki/Q11274270 http://lod.nl.go.kr/resource/KAC201623942 https://isni.org/isni/0000000076915451 http://viaf.org/viaf/36756911",
-      "degree": 1,
-      "lod": [
-        {
-          "href": "http://lod.nl.go.kr/resource/KAC201623942",
-          "label": "NLK",
-          "full": "NLK LOD",
-          "bg": "#e8eef5",
-          "fg": "#1a3a5a"
-        },
-        {
-          "href": "https://www.wikidata.org/wiki/Q11274270",
-          "label": "W",
-          "full": "Wikidata",
-          "bg": "",
-          "fg": ""
-        }
-      ],
-      "en": ""
-    },
-    {
       "id": "p-hafiz",
       "label": "하피즈",
       "type": "writer",
@@ -49128,9 +49059,17 @@
       "id": "p-han-gi",
       "label": "한기",
       "type": "critic",
-      "ref": "",
-      "degree": 2,
-      "lod": [],
+      "ref": "http://lod.nl.go.kr/resource/KAC201602306 https://isni.org/isni/0000000474949788 http://viaf.org/viaf/37160483745204991689",
+      "degree": 3,
+      "lod": [
+        {
+          "href": "http://lod.nl.go.kr/resource/KAC201602306",
+          "label": "NLK",
+          "full": "NLK LOD",
+          "bg": "#e8eef5",
+          "fg": "#1a3a5a"
+        }
+      ],
       "en": ""
     },
     {
@@ -49209,23 +49148,6 @@
       "ref": "",
       "degree": 11,
       "lod": [],
-      "en": ""
-    },
-    {
-      "id": "p-han-hyeonggu",
-      "label": "한형구",
-      "type": "theorist",
-      "ref": "http://lod.nl.go.kr/resource/KAC201602306 https://isni.org/isni/0000000474949788 http://viaf.org/viaf/37160483745204991689",
-      "degree": 1,
-      "lod": [
-        {
-          "href": "http://lod.nl.go.kr/resource/KAC201602306",
-          "label": "NLK",
-          "full": "NLK LOD",
-          "bg": "#e8eef5",
-          "fg": "#1a3a5a"
-        }
-      ],
       "en": ""
     },
     {
@@ -49942,7 +49864,7 @@
       "label": "하야시 타이스케",
       "type": "theorist",
       "ref": "https://www.wikidata.org/wiki/Q6533371 http://lod.nl.go.kr/resource/KAC201319772 https://isni.org/isni/0000000082336747 http://viaf.org/viaf/53088071",
-      "degree": 1,
+      "degree": 2,
       "lod": [
         {
           "href": "http://lod.nl.go.kr/resource/KAC201319772",
@@ -49959,15 +49881,6 @@
           "fg": ""
         }
       ],
-      "en": ""
-    },
-    {
-      "id": "p-hayasi-taiseukke",
-      "label": "하야시 타이스께",
-      "type": "theorist",
-      "ref": "",
-      "degree": 1,
-      "lod": [],
       "en": ""
     },
     {
@@ -51613,15 +51526,6 @@
     {
       "id": "p-hu-feng",
       "label": "호풍",
-      "type": "theorist",
-      "ref": "",
-      "degree": 1,
-      "lod": [],
-      "en": ""
-    },
-    {
-      "id": "p-hu-kuyama",
-      "label": "후쿠야마",
       "type": "theorist",
       "ref": "",
       "degree": 1,
@@ -53699,9 +53603,24 @@
       "id": "p-i-hyojae",
       "label": "이효재",
       "type": "theorist",
-      "ref": "",
-      "degree": 2,
-      "lod": [],
+      "ref": "https://www.wikidata.org/wiki/Q12613269 http://lod.nl.go.kr/resource/KAC201208202 https://isni.org/isni/0000000024678239 http://viaf.org/viaf/30854027",
+      "degree": 3,
+      "lod": [
+        {
+          "href": "http://lod.nl.go.kr/resource/KAC201208202",
+          "label": "NLK",
+          "full": "NLK LOD",
+          "bg": "#e8eef5",
+          "fg": "#1a3a5a"
+        },
+        {
+          "href": "https://www.wikidata.org/wiki/Q12613269",
+          "label": "W",
+          "full": "Wikidata",
+          "bg": "",
+          "fg": ""
+        }
+      ],
       "en": ""
     },
     {
@@ -53720,30 +53639,6 @@
         },
         {
           "href": "https://www.wikidata.org/wiki/Q16181281",
-          "label": "W",
-          "full": "Wikidata",
-          "bg": "",
-          "fg": ""
-        }
-      ],
-      "en": ""
-    },
-    {
-      "id": "p-i-ihyojae",
-      "label": "이이효재",
-      "type": "theorist",
-      "ref": "https://www.wikidata.org/wiki/Q12613269 http://lod.nl.go.kr/resource/KAC201208202 https://isni.org/isni/0000000024678239 http://viaf.org/viaf/30854027",
-      "degree": 1,
-      "lod": [
-        {
-          "href": "http://lod.nl.go.kr/resource/KAC201208202",
-          "label": "NLK",
-          "full": "NLK LOD",
-          "bg": "#e8eef5",
-          "fg": "#1a3a5a"
-        },
-        {
-          "href": "https://www.wikidata.org/wiki/Q12613269",
           "label": "W",
           "full": "Wikidata",
           "bg": "",
@@ -56742,15 +56637,6 @@
       "en": ""
     },
     {
-      "id": "p-jaereodeu-daiamondeu",
-      "label": "재러드 다이아몬드",
-      "type": "theorist",
-      "ref": "",
-      "degree": 1,
-      "lod": [],
-      "en": ""
-    },
-    {
       "id": "p-jageudisi-bageuwati",
       "label": "자그디시 바그와티",
       "type": "theorist",
@@ -57853,7 +57739,7 @@
       "label": "재레드 다이아몬드",
       "type": "theorist",
       "ref": "https://www.wikidata.org/wiki/Q205772 http://lod.nl.go.kr/resource/KAC200105466 https://isni.org/isni/0000000110309413 http://viaf.org/viaf/90709225",
-      "degree": 2,
+      "degree": 3,
       "lod": [
         {
           "href": "http://lod.nl.go.kr/resource/KAC200105466",
@@ -61404,7 +61290,7 @@
       "label": "조한혜정",
       "type": "theorist",
       "ref": "https://www.wikidata.org/wiki/Q12617140 http://lod.nl.go.kr/resource/KAC201429164 https://isni.org/isni/0000000036015950 http://viaf.org/viaf/24148147840896812390",
-      "degree": 7,
+      "degree": 10,
       "lod": [
         {
           "href": "http://lod.nl.go.kr/resource/KAC201429164",
@@ -63818,11 +63704,26 @@
     },
     {
       "id": "p-kato-shuichi",
-      "label": "가또 슈우치",
+      "label": "가토 슈이치",
       "type": "theorist",
-      "ref": "",
-      "degree": 2,
-      "lod": [],
+      "ref": "https://www.wikidata.org/wiki/Q661802 http://lod.nl.go.kr/resource/KAC200005114 https://isni.org/isni/0000000114772579 http://viaf.org/viaf/89807889",
+      "degree": 3,
+      "lod": [
+        {
+          "href": "http://lod.nl.go.kr/resource/KAC200005114",
+          "label": "NLK",
+          "full": "NLK LOD",
+          "bg": "#e8eef5",
+          "fg": "#1a3a5a"
+        },
+        {
+          "href": "https://www.wikidata.org/wiki/Q661802",
+          "label": "W",
+          "full": "Wikidata",
+          "bg": "",
+          "fg": ""
+        }
+      ],
       "en": ""
     },
     {
@@ -71380,7 +71281,7 @@
       "label": "마우리치오 라자라토",
       "type": "theorist",
       "ref": "",
-      "degree": 4,
+      "degree": 6,
       "lod": [],
       "en": ""
     },
@@ -72678,15 +72579,6 @@
       "type": "writer",
       "ref": "",
       "degree": 1,
-      "lod": [],
-      "en": ""
-    },
-    {
-      "id": "p-maurichio-racharato",
-      "label": "마우리치오 라차라토",
-      "type": "theorist",
-      "ref": "",
-      "degree": 2,
       "lod": [],
       "en": ""
     },
@@ -74967,7 +74859,7 @@
       "label": "나카가미 노리",
       "type": "writer",
       "ref": "",
-      "degree": 1,
+      "degree": 2,
       "lod": [],
       "en": ""
     },
@@ -75058,15 +74950,6 @@
       "type": "writer",
       "ref": "",
       "degree": 3,
-      "lod": [],
-      "en": ""
-    },
-    {
-      "id": "p-nakkagami-nori",
-      "label": "나까가미 노리",
-      "type": "writer",
-      "ref": "",
-      "degree": 1,
       "lod": [],
       "en": ""
     },
@@ -79303,15 +79186,6 @@
       "en": ""
     },
     {
-      "id": "p-peu-roseuteu",
-      "label": "프로스트",
-      "type": "writer",
-      "ref": "",
-      "degree": 1,
-      "lod": [],
-      "en": ""
-    },
-    {
       "id": "p-peuraengkeu-hwiteupodeu",
       "label": "프랭크 휘트포드",
       "type": "theorist",
@@ -79323,15 +79197,6 @@
     {
       "id": "p-peuraideuseun",
       "label": "프라이드슨",
-      "type": "theorist",
-      "ref": "",
-      "degree": 1,
-      "lod": [],
-      "en": ""
-    },
-    {
-      "id": "p-peurangko-mankujo",
-      "label": "프랑코 만쿠조",
       "type": "theorist",
       "ref": "",
       "degree": 1,
@@ -82303,15 +82168,6 @@
     {
       "id": "p-ryu-oehyang",
       "label": "류외향",
-      "type": "writer",
-      "ref": "",
-      "degree": 1,
-      "lod": [],
-      "en": ""
-    },
-    {
-      "id": "p-ryu-sihwa",
-      "label": "류시화",
       "type": "writer",
       "ref": "",
       "degree": 1,
@@ -88546,15 +88402,6 @@
       "en": ""
     },
     {
-      "id": "p-teu-reompeu",
-      "label": "트럼프",
-      "type": "theorist",
-      "ref": "",
-      "degree": 10,
-      "lod": [],
-      "en": ""
-    },
-    {
       "id": "p-thales",
       "label": "탈레스",
       "type": "theorist",
@@ -90624,7 +90471,7 @@
       "label": "와타야 리사",
       "type": "writer",
       "ref": "https://www.wikidata.org/wiki/Q266984 http://lod.nl.go.kr/resource/KAC200408601 https://isni.org/isni/0000000122843760 http://viaf.org/viaf/117492913",
-      "degree": 2,
+      "degree": 3,
       "lod": [
         {
           "href": "http://lod.nl.go.kr/resource/KAC200408601",
@@ -90641,15 +90488,6 @@
           "fg": ""
         }
       ],
-      "en": ""
-    },
-    {
-      "id": "p-wattaya-risa",
-      "label": "와따야 리사",
-      "type": "writer",
-      "ref": "",
-      "degree": 1,
-      "lod": [],
       "en": ""
     },
     {
@@ -93079,15 +92917,6 @@
       "en": ""
     },
     {
-      "id": "p-yi-ryung",
-      "label": "이륭",
-      "type": "writer",
-      "ref": "",
-      "degree": 1,
-      "lod": [],
-      "en": ""
-    },
-    {
       "id": "p-yi-saek",
       "label": "이색",
       "type": "writer",
@@ -93140,7 +92969,7 @@
       "label": "이산하",
       "type": "writer",
       "ref": "https://www.wikidata.org/wiki/Q94620033 http://lod.nl.go.kr/resource/KAC201008031 https://isni.org/isni/0000000063765730 http://viaf.org/viaf/40949244",
-      "degree": 2,
+      "degree": 3,
       "lod": [
         {
           "href": "http://lod.nl.go.kr/resource/KAC201008031",
@@ -94553,7 +94382,7 @@
       "label": "윤후명",
       "type": "writer",
       "ref": "https://www.wikidata.org/wiki/Q626079 http://lod.nl.go.kr/resource/KAC201103343 https://isni.org/isni/0000000113543408 http://viaf.org/viaf/16112471",
-      "degree": 7,
+      "degree": 12,
       "lod": [
         {
           "href": "http://lod.nl.go.kr/resource/KAC201103343",
@@ -94834,15 +94663,6 @@
           "fg": "#1a3a5a"
         }
       ],
-      "en": ""
-    },
-    {
-      "id": "p-yun-sanggyu",
-      "label": "윤상규",
-      "type": "writer",
-      "ref": "",
-      "degree": 5,
-      "lod": [],
       "en": ""
     },
     {
@@ -100540,7 +100360,7 @@
     },
     {
       "source": "cb2701",
-      "target": "p-cho-hyejeong",
+      "target": "p-jo-hanhyejeong",
       "type": "uses_theory",
       "weight": 1
     },
@@ -102136,14 +101956,14 @@
     },
     {
       "source": "cb2925",
-      "target": "p-cho-hyejeong",
-      "type": "uses_theory",
+      "target": "p-go-jongseok",
+      "type": "subject_of",
       "weight": 1
     },
     {
       "source": "cb2925",
-      "target": "p-go-jongseok",
-      "type": "subject_of",
+      "target": "p-jo-hanhyejeong",
+      "type": "uses_theory",
       "weight": 1
     },
     {
@@ -103186,12 +103006,6 @@
     },
     {
       "source": "cb3041",
-      "target": "p-gato-syuichi",
-      "type": "uses_theory",
-      "weight": 1
-    },
-    {
-      "source": "cb3041",
       "target": "p-hu-shi",
       "type": "uses_theory",
       "weight": 1
@@ -103205,6 +103019,12 @@
     {
       "source": "cb3041",
       "target": "p-ju-sigyeong",
+      "type": "uses_theory",
+      "weight": 1
+    },
+    {
+      "source": "cb3041",
+      "target": "p-kato-shuichi",
       "type": "uses_theory",
       "weight": 1
     },
@@ -106492,7 +106312,7 @@
     },
     {
       "source": "cb3472",
-      "target": "p-chameoseu-jonseun",
+      "target": "p-chalmeoseu-jonseun",
       "type": "uses_theory",
       "weight": 1
     },
@@ -107812,7 +107632,7 @@
     },
     {
       "source": "cb3613",
-      "target": "p-peu-roseuteu",
+      "target": "p-frost",
       "type": "subject_of",
       "weight": 1
     },
@@ -109780,12 +109600,6 @@
     },
     {
       "source": "cb3845",
-      "target": "p-charlesfourier",
-      "type": "uses_theory",
-      "weight": 1
-    },
-    {
-      "source": "cb3845",
       "target": "p-deleuze",
       "type": "uses_theory",
       "weight": 1
@@ -109793,6 +109607,12 @@
     {
       "source": "cb3845",
       "target": "p-foucault",
+      "type": "uses_theory",
+      "weight": 1
+    },
+    {
+      "source": "cb3845",
+      "target": "p-fourier",
       "type": "uses_theory",
       "weight": 1
     },
@@ -111610,7 +111430,7 @@
     },
     {
       "source": "cb4055",
-      "target": "p-hayasi-taiseukke",
+      "target": "p-hayasi-taiseuke",
       "type": "uses_theory",
       "weight": 1
     },
@@ -112510,7 +112330,7 @@
     },
     {
       "source": "cb4156",
-      "target": "p-peurangko-mankujo",
+      "target": "p-franco-mancuso",
       "type": "uses_theory",
       "weight": 1
     },
@@ -115000,14 +114820,14 @@
     },
     {
       "source": "cb4503",
-      "target": "p-gang-yeongsuk",
-      "type": "subject_of",
+      "target": "p-fukuyama",
+      "type": "uses_theory",
       "weight": 1
     },
     {
       "source": "cb4503",
-      "target": "p-hu-kuyama",
-      "type": "uses_theory",
+      "target": "p-gang-yeongsuk",
+      "type": "subject_of",
       "weight": 1
     },
     {
@@ -116092,7 +115912,7 @@
     },
     {
       "source": "cb4631",
-      "target": "p-maurichio-racharato",
+      "target": "p-m-lazzarato",
       "type": "uses_theory",
       "weight": 1
     },
@@ -117052,7 +116872,7 @@
     },
     {
       "source": "cb4761",
-      "target": "p-jaereodeu-daiamondeu",
+      "target": "p-jared-m-diamond",
       "type": "uses_theory",
       "weight": 1
     },
@@ -123010,7 +122830,7 @@
     },
     {
       "source": "cb5487",
-      "target": "p-maurichio-racharato",
+      "target": "p-m-lazzarato",
       "type": "uses_theory",
       "weight": 1
     },
@@ -123214,6 +123034,12 @@
     },
     {
       "source": "cb5504",
+      "target": "p-doneoldeu-teureompeu",
+      "type": "uses_theory",
+      "weight": 1
+    },
+    {
+      "source": "cb5504",
       "target": "p-hong-seonguk",
       "type": "uses_theory",
       "weight": 1
@@ -123227,12 +123053,6 @@
     {
       "source": "cb5504",
       "target": "p-sheila-jasanoff",
-      "type": "uses_theory",
-      "weight": 1
-    },
-    {
-      "source": "cb5504",
-      "target": "p-teu-reompeu",
       "type": "uses_theory",
       "weight": 1
     },
@@ -123436,6 +123256,12 @@
     },
     {
       "source": "cb5519",
+      "target": "p-doneoldeu-teureompeu",
+      "type": "uses_theory",
+      "weight": 1
+    },
+    {
+      "source": "cb5519",
       "target": "p-i-myeongbak",
       "type": "uses_theory",
       "weight": 1
@@ -123449,12 +123275,6 @@
     {
       "source": "cb5519",
       "target": "p-no-muhyeon",
-      "type": "uses_theory",
-      "weight": 1
-    },
-    {
-      "source": "cb5519",
-      "target": "p-teu-reompeu",
       "type": "uses_theory",
       "weight": 1
     },
@@ -124318,6 +124138,12 @@
     },
     {
       "source": "cb5619",
+      "target": "p-doneoldeu-teureompeu",
+      "type": "uses_theory",
+      "weight": 1
+    },
+    {
+      "source": "cb5619",
       "target": "p-gim-hyeonmi",
       "type": "uses_theory",
       "weight": 1
@@ -124325,12 +124151,6 @@
     {
       "source": "cb5619",
       "target": "p-gim-nami",
-      "type": "uses_theory",
-      "weight": 1
-    },
-    {
-      "source": "cb5619",
-      "target": "p-teu-reompeu",
       "type": "uses_theory",
       "weight": 1
     },
@@ -124852,6 +124672,12 @@
     },
     {
       "source": "cb5684",
+      "target": "p-doneoldeu-teureompeu",
+      "type": "uses_theory",
+      "weight": 1
+    },
+    {
+      "source": "cb5684",
       "target": "p-elmar-altvater",
       "type": "uses_theory",
       "weight": 1
@@ -124859,12 +124685,6 @@
     {
       "source": "cb5684",
       "target": "p-george-marshall",
-      "type": "uses_theory",
-      "weight": 1
-    },
-    {
-      "source": "cb5684",
-      "target": "p-teu-reompeu",
       "type": "uses_theory",
       "weight": 1
     },
@@ -125398,6 +125218,12 @@
     },
     {
       "source": "cb5770",
+      "target": "p-doneoldeu-teureompeu",
+      "type": "uses_theory",
+      "weight": 1
+    },
+    {
+      "source": "cb5770",
       "target": "p-h-j-kazianis",
       "type": "uses_theory",
       "weight": 1
@@ -125417,12 +125243,6 @@
     {
       "source": "cb5770",
       "target": "p-l-v-sigal",
-      "type": "uses_theory",
-      "weight": 1
-    },
-    {
-      "source": "cb5770",
-      "target": "p-teu-reompeu",
       "type": "uses_theory",
       "weight": 1
     },
@@ -125794,7 +125614,7 @@
     },
     {
       "source": "cb5809",
-      "target": "p-nakkagami-nori",
+      "target": "p-nakagami-nori",
       "type": "subject_of",
       "weight": 1
     },
@@ -125806,7 +125626,7 @@
     },
     {
       "source": "cb5809",
-      "target": "p-wattaya-risa",
+      "target": "p-wataya-risa",
       "type": "subject_of",
       "weight": 1
     },
@@ -127102,7 +126922,7 @@
     },
     {
       "source": "cb5970",
-      "target": "p-i-ihyojae",
+      "target": "p-i-hyojae",
       "type": "uses_theory",
       "weight": 1
     },
@@ -127270,6 +127090,12 @@
     },
     {
       "source": "cb5997",
+      "target": "p-doneoldeu-teureompeu",
+      "type": "uses_theory",
+      "weight": 1
+    },
+    {
+      "source": "cb5997",
       "target": "p-jeong-yeongcheol",
       "type": "uses_theory",
       "weight": 1
@@ -127277,12 +127103,6 @@
     {
       "source": "cb5997",
       "target": "p-reosi-dosi",
-      "type": "uses_theory",
-      "weight": 1
-    },
-    {
-      "source": "cb5997",
-      "target": "p-teu-reompeu",
       "type": "uses_theory",
       "weight": 1
     },
@@ -132532,7 +132352,7 @@
     },
     {
       "source": "cb7124",
-      "target": "p-teu-reompeu",
+      "target": "p-doneoldeu-teureompeu",
       "type": "uses_theory",
       "weight": 1
     },
@@ -133234,7 +133054,7 @@
     },
     {
       "source": "cb7212",
-      "target": "p-teu-reompeu",
+      "target": "p-doneoldeu-teureompeu",
       "type": "uses_theory",
       "weight": 1
     },
@@ -133265,6 +133085,12 @@
     {
       "source": "cb7232",
       "target": "p-gim-insik",
+      "type": "uses_theory",
+      "weight": 1
+    },
+    {
+      "source": "cb7233",
+      "target": "p-doneoldeu-teureompeu",
       "type": "uses_theory",
       "weight": 1
     },
@@ -133301,12 +133127,6 @@
     {
       "source": "cb7233",
       "target": "p-reseuteo-beuraun",
-      "type": "uses_theory",
-      "weight": 1
-    },
-    {
-      "source": "cb7233",
-      "target": "p-teu-reompeu",
       "type": "uses_theory",
       "weight": 1
     },
@@ -134398,13 +134218,13 @@
     },
     {
       "source": "cb7381",
-      "target": "p-matiaseu-seupekteo",
+      "target": "p-doneoldeu-teureompeu",
       "type": "uses_theory",
       "weight": 1
     },
     {
       "source": "cb7381",
-      "target": "p-teu-reompeu",
+      "target": "p-matiaseu-seupekteo",
       "type": "uses_theory",
       "weight": 1
     },
@@ -134440,7 +134260,7 @@
     },
     {
       "source": "cb7383",
-      "target": "p-chameoseu-jonseun",
+      "target": "p-chalmeoseu-jonseun",
       "type": "uses_theory",
       "weight": 1
     },
@@ -148684,7 +148504,7 @@
     },
     {
       "source": "kim-cheol_division-literary-history_1988",
-      "target": "p-han-hyeonggu",
+      "target": "p-han-gi",
       "type": "uses_theory",
       "weight": 1
     },
@@ -152452,7 +152272,7 @@
     },
     {
       "source": "kim-hyon_industrialization-poetry_1980",
-      "target": "p-yun-sanggyu",
+      "target": "p-yun-humyeong",
       "type": "subject_of",
       "weight": 1
     },
@@ -153628,7 +153448,7 @@
     },
     {
       "source": "kim-hyon_kim-junghwan_1984",
-      "target": "p-yi-ryung",
+      "target": "p-yi-sanha",
       "type": "subject_of",
       "weight": 1
     },
@@ -155038,7 +154858,7 @@
     },
     {
       "source": "kim-hyon_literary-situation-1969a_1969",
-      "target": "p-yun-sanggyu",
+      "target": "p-yun-humyeong",
       "type": "subject_of",
       "weight": 1
     },
@@ -155158,7 +154978,7 @@
     },
     {
       "source": "kim-hyon_literary-situation-1969b_1969",
-      "target": "p-yun-sanggyu",
+      "target": "p-yun-humyeong",
       "type": "subject_of",
       "weight": 1
     },
@@ -155344,7 +155164,7 @@
     },
     {
       "source": "kim-hyon_literary-situation-1970_1970",
-      "target": "p-yun-sanggyu",
+      "target": "p-yun-humyeong",
       "type": "subject_of",
       "weight": 1
     },
@@ -156412,7 +156232,7 @@
     },
     {
       "source": "kim-hyon_monthly-review_1973",
-      "target": "p-yun-sanggyu",
+      "target": "p-yun-humyeong",
       "type": "subject_of",
       "weight": 1
     },
@@ -168748,13 +168568,13 @@
     },
     {
       "source": "kim-uchang_shin-dongyeop_1977",
-      "target": "p-choe-suun",
+      "target": "p-choe-sihyeong",
       "type": "subject_of",
       "weight": 1
     },
     {
       "source": "kim-uchang_shin-dongyeop_1977",
-      "target": "p-haewol",
+      "target": "p-choe-suun",
       "type": "subject_of",
       "weight": 1
     },
@@ -170782,12 +170602,6 @@
     },
     {
       "source": "kim-yeongmin_on-lightness_1996",
-      "target": "p-cho-hyejeong",
-      "type": "uses_theory",
-      "weight": 1
-    },
-    {
-      "source": "kim-yeongmin_on-lightness_1996",
       "target": "p-deleuze",
       "type": "uses_theory",
       "weight": 1
@@ -170831,6 +170645,12 @@
     {
       "source": "kim-yeongmin_on-lightness_1996",
       "target": "p-guattari",
+      "type": "uses_theory",
+      "weight": 1
+    },
+    {
+      "source": "kim-yeongmin_on-lightness_1996",
+      "target": "p-jo-hanhyejeong",
       "type": "uses_theory",
       "weight": 1
     },
@@ -171610,6 +171430,12 @@
     },
     {
       "source": "kim-yunsik_how-to-face-north-korean-literature_1989",
+      "target": "p-alreksandeureu-bogeudanopeu",
+      "type": "uses_theory",
+      "weight": 1
+    },
+    {
+      "source": "kim-yunsik_how-to-face-north-korean-literature_1989",
       "target": "p-an-guksun",
       "type": "subject_of",
       "weight": 1
@@ -171623,12 +171449,6 @@
     {
       "source": "kim-yunsik_how-to-face-north-korean-literature_1989",
       "target": "p-ban-seongwan",
-      "type": "uses_theory",
-      "weight": 1
-    },
-    {
-      "source": "kim-yunsik_how-to-face-north-korean-literature_1989",
-      "target": "p-bogdanov",
       "type": "uses_theory",
       "weight": 1
     },
@@ -199336,6 +199156,12 @@
     },
     {
       "source": "pyo-jeonghun_foreign-fiction-korean-publishing_2005",
+      "target": "p-an-jaechan",
+      "type": "subject_of",
+      "weight": 1
+    },
+    {
+      "source": "pyo-jeonghun_foreign-fiction-korean-publishing_2005",
       "target": "p-bernard-werber",
       "type": "subject_of",
       "weight": 1
@@ -199440,12 +199266,6 @@
       "source": "pyo-jeonghun_foreign-fiction-korean-publishing_2005",
       "target": "p-peter-wende",
       "type": "uses_theory",
-      "weight": 1
-    },
-    {
-      "source": "pyo-jeonghun_foreign-fiction-korean-publishing_2005",
-      "target": "p-ryu-sihwa",
-      "type": "subject_of",
       "weight": 1
     },
     {

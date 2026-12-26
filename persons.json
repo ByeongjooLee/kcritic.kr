@@ -3815,14 +3815,21 @@
     "encykorea_work": null
   },
   "p-an-jaechan": {
-    "label": "안재찬",
+    "label": "류시화",
     "role": "poet",
     "wikidata": "Q12594294",
     "encykorea": null,
     "nlk": "http://lod.nl.go.kr/resource/KAC2018L9570",
     "isni": "0000000472377931",
     "viaf": "http://viaf.org/viaf/23155104009476202413",
-    "encykorea_work": null
+    "encykorea_work": null,
+    "ids": [
+      "p-ryu-sihwa"
+    ],
+    "variant_labels": [
+      "안재찬"
+    ],
+    "_memo": "같은 사람 두 줄을 합침(2026-12-26): p-ryu-sihwa(류시화) → 이 줄. 근거: 안재찬은 류시화의 본명. 남길 줄의 Wikidata Q12594294 한글 표제가 '류시화'. 표시 이름 안재찬 → 류시화."
   },
   "p-an-suhwan": {
     "label": "안수환",
@@ -5676,7 +5683,7 @@
     "en": "Michel Foucault"
   },
   "p-fourier": {
-    "label": "푸리에",
+    "label": "샤를 푸리에",
     "role": "foreigner scholar",
     "wikidata": "Q181707",
     "encykorea": null,
@@ -5684,7 +5691,14 @@
     "isni": "0000000120955646",
     "viaf": "http://viaf.org/viaf/9846308",
     "encykorea_work": null,
-    "en": "Charles Fourier"
+    "en": "Charles Fourier",
+    "ids": [
+      "p-charlesfourier"
+    ],
+    "variant_labels": [
+      "푸리에"
+    ],
+    "_memo": "같은 사람 두 줄을 합침(2026-12-26): p-charlesfourier(샤를 푸리에) → 이 줄. 근거: 성만 적힌 줄. 김우창 「자유의 논리」의 '푸리에(Fourier)식 유토피아 사회'. Wikidata Q181707 한글 표제가 '샤를 푸리에'. 표시 이름 푸리에 → 샤를 푸리에."
   },
   "p-frankfurt-school": {
     "label": "프랑크푸르트 학파",
@@ -5750,7 +5764,14 @@
     "isni": "0000000121266607",
     "viaf": "http://viaf.org/viaf/32010055",
     "encykorea_work": null,
-    "en": "Robert Frost"
+    "en": "Robert Frost",
+    "ids": [
+      "p-peu-roseuteu"
+    ],
+    "variant_labels": [
+      "프로스트"
+    ],
+    "_memo": "같은 사람 두 줄을 합침(2026-12-26): p-peu-roseuteu(프로스트) → 이 줄. 근거: 성만 적힌 줄. 해제의 인물 설명이 '「쓰러져 있다」의 시인'(프로스트의 시 Lodged)."
   },
   "p-frye": {
     "label": "노스럽 프라이",
@@ -6147,16 +6168,6 @@
     "nlk": "http://lod.nl.go.kr/resource/KAC201101244",
     "isni": "0000000023562760",
     "viaf": "http://viaf.org/viaf/65387282",
-    "encykorea_work": null
-  },
-  "p-haewol": {
-    "label": "해월",
-    "role": "poet",
-    "wikidata": "Q11274270",
-    "encykorea": null,
-    "nlk": "http://lod.nl.go.kr/resource/KAC201623942",
-    "isni": "0000000076915451",
-    "viaf": "http://viaf.org/viaf/36756911",
     "encykorea_work": null
   },
   "p-haga-toru": {
@@ -12578,16 +12589,6 @@
     "encykorea_work": null,
     "not_person": true
   },
-  "p-yi-ryung": {
-    "label": "이륭",
-    "role": "poet",
-    "wikidata": null,
-    "encykorea": null,
-    "nlk": null,
-    "isni": null,
-    "viaf": null,
-    "encykorea_work": null
-  },
   "p-yi-saek": {
     "label": "이색",
     "role": "korean poet",
@@ -12798,16 +12799,6 @@
     "nlk": "http://lod.nl.go.kr/resource/KAC200106471",
     "isni": "0000000456306535",
     "viaf": "http://viaf.org/viaf/33145376384383720189",
-    "encykorea_work": null
-  },
-  "p-yun-sanggyu": {
-    "label": "윤상규",
-    "role": "poet",
-    "wikidata": null,
-    "encykorea": null,
-    "nlk": null,
-    "isni": null,
-    "viaf": null,
     "encykorea_work": null
   },
   "p-yun-seondo": {
@@ -13844,17 +13835,6 @@
     "encykorea_work": null,
     "_memo": "『문학과사회』(1988–1991) 인코딩에서 등록(2026-10-22)."
   },
-  "p-bogdanov": {
-    "label": "보그다노프",
-    "role": "foreigner scholar",
-    "wikidata": null,
-    "encykorea": null,
-    "nlk": null,
-    "isni": null,
-    "viaf": null,
-    "encykorea_work": null,
-    "_memo": "『문학과사회』(1988–1991) 인코딩에서 등록(2026-10-22)."
-  },
   "p-bok-geoil": {
     "label": "복거일",
     "role": "novelist",
@@ -14747,11 +14727,17 @@
     "role": "critic",
     "wikidata": null,
     "encykorea": null,
-    "nlk": null,
-    "isni": null,
-    "viaf": null,
+    "nlk": "http://lod.nl.go.kr/resource/KAC201602306",
+    "isni": "0000000474949788",
+    "viaf": "http://viaf.org/viaf/37160483745204991689",
     "encykorea_work": null,
-    "_memo": "『문학과사회』(1988–1991) 인코딩에서 등록(2026-10-22)."
+    "_memo": "『문학과사회』(1988–1991) 인코딩에서 등록(2026-10-22). 같은 사람 두 줄을 합침(2026-12-26): p-han-hyeonggu(한형구) → 이 줄. 근거: 평론가 한기의 본명. 국중 전거 KAC201602306 이 두 이름(한기·한형구, 1959년생 문학평론가)을 한 사람으로 적음. 옮긴 전거: nlk, isni, viaf.",
+    "ids": [
+      "p-han-hyeonggu"
+    ],
+    "variant_labels": [
+      "한형구"
+    ]
   },
   "p-han-huijak": {
     "label": "한희작",
@@ -14763,17 +14749,6 @@
     "viaf": null,
     "encykorea_work": null,
     "_memo": "『문학과사회』(1988–1991) 인코딩에서 등록(2026-10-22)."
-  },
-  "p-han-hyeonggu": {
-    "label": "한형구",
-    "role": "critic scholar",
-    "wikidata": null,
-    "encykorea": null,
-    "nlk": "http://lod.nl.go.kr/resource/KAC201602306",
-    "isni": "0000000474949788",
-    "viaf": "http://viaf.org/viaf/37160483745204991689",
-    "encykorea_work": null,
-    "_memo": "『문학과사회』(1988–1991) 인코딩에서 등록(2026-10-22). 전거: NLK 스냅샷 이름·생년(1959)·분야 대조."
   },
   "p-han-hyo": {
     "label": "한효",
@@ -18662,7 +18637,13 @@
     "isni": "0000000063765730",
     "viaf": "http://viaf.org/viaf/40949244",
     "encykorea_work": null,
-    "_memo": "『문학과사회』(1988–1991) 인코딩에서 등록(2026-10-22). 전거: NLK 스냅샷 이름·생년(1960)·분야 대조."
+    "_memo": "『문학과사회』(1988–1991) 인코딩에서 등록(2026-10-22). 전거: NLK 스냅샷 이름·생년(1960)·분야 대조. 같은 사람 두 줄을 합침(2026-12-26): p-yi-ryung(이륭) → 이 줄. 근거: 이륭은 이산하가 1980년대에 쓴 필명. 김현 1984 글에서 이성복·박남철과 나란히 젊은 시인으로 나옴.",
+    "ids": [
+      "p-yi-ryung"
+    ],
+    "variant_labels": [
+      "이륭"
+    ]
   },
   "p-yi-seungyeop": {
     "label": "이승엽",
@@ -18838,7 +18819,13 @@
     "isni": "0000000113543408",
     "viaf": "http://viaf.org/viaf/16112471",
     "encykorea_work": null,
-    "_memo": "『문학과사회』(1988–1991) 인코딩에서 등록(2026-10-22)."
+    "_memo": "『문학과사회』(1988–1991) 인코딩에서 등록(2026-10-22). 같은 사람 두 줄을 합침(2026-12-26): p-yun-sanggyu(윤상규) → 이 줄. 근거: 윤상규는 윤후명의 본명(시인으로 활동하던 때의 이름). 김현의 1969–1980 글에서 70년대 시인으로 나옴.",
+    "ids": [
+      "p-yun-sanggyu"
+    ],
+    "variant_labels": [
+      "윤상규"
+    ]
   },
   "p-yun-jeongmo": {
     "label": "윤정모",
@@ -21907,17 +21894,6 @@
     "encykorea_work": null,
     "_memo": "『문학과사회』(1995–2001) 인코딩에서 등록(2026-11-08). 전거 비움: 이번 묶음은 NLK 자동 대조를 하지 않음 — 보강은 NLK_ENRICH_GUIDE 로 따로(Wikidata 추측 금지)."
   },
-  "p-cho-hyejeong": {
-    "label": "조혜정",
-    "role": "scholar",
-    "wikidata": null,
-    "encykorea": null,
-    "nlk": null,
-    "isni": null,
-    "viaf": null,
-    "encykorea_work": null,
-    "_memo": "『문학과사회』(1995–2001) 인코딩에서 등록(2026-11-08). 전거 비움: 이번 묶음은 NLK 자동 대조를 하지 않음 — 보강은 NLK_ENRICH_GUIDE 로 따로(Wikidata 추측 금지)."
-  },
   "p-choe-chansik": {
     "label": "최찬식",
     "role": "novelist",
@@ -22953,7 +22929,13 @@
     "isni": null,
     "viaf": null,
     "encykorea_work": null,
-    "_memo": "『문학과사회』(1995–2001) 인코딩에서 등록(2026-11-08). 전거 비움: 이번 묶음은 NLK 자동 대조를 하지 않음 — 보강은 NLK_ENRICH_GUIDE 로 따로(Wikidata 추측 금지)."
+    "_memo": "『문학과사회』(1995–2001) 인코딩에서 등록(2026-11-08). 전거 비움: 이번 묶음은 NLK 자동 대조를 하지 않음 — 보강은 NLK_ENRICH_GUIDE 로 따로(Wikidata 추측 금지). 같은 사람 두 줄을 합침(2026-12-26): p-hu-kuyama(후쿠야마) → 이 줄. 근거: 성만 적힌 줄. 해제의 인물 설명이 '역사의 종말론'.",
+    "ids": [
+      "p-hu-kuyama"
+    ],
+    "variant_labels": [
+      "후쿠야마"
+    ]
   },
   "p-gabriel-faure": {
     "label": "포레",
@@ -25750,15 +25732,21 @@
     "_memo": "『문학과사회』(1995–2001) 인코딩에서 등록(2026-11-08). 전거 비움: 이번 묶음은 NLK 자동 대조를 하지 않음 — 보강은 NLK_ENRICH_GUIDE 로 따로(Wikidata 추측 금지)."
   },
   "p-kato-shuichi": {
-    "label": "가또 슈우치",
+    "label": "가토 슈이치",
     "role": "foreigner scholar",
-    "wikidata": null,
+    "wikidata": "Q661802",
     "encykorea": null,
-    "nlk": null,
-    "isni": null,
-    "viaf": null,
+    "nlk": "http://lod.nl.go.kr/resource/KAC200005114",
+    "isni": "0000000114772579",
+    "viaf": "http://viaf.org/viaf/89807889",
     "encykorea_work": null,
-    "_memo": "『문학과사회』(1995–2001) 인코딩에서 등록(2026-11-08). 전거 비움: 이번 묶음은 NLK 자동 대조를 하지 않음 — 보강은 NLK_ENRICH_GUIDE 로 따로(Wikidata 추측 금지)."
+    "_memo": "『문학과사회』(1995–2001) 인코딩에서 등록(2026-11-08). 전거 비움: 이번 묶음은 NLK 자동 대조를 하지 않음 — 보강은 NLK_ENRICH_GUIDE 로 따로(Wikidata 추측 금지). 같은 사람 두 줄을 합침(2026-12-26): p-gato-syuichi(가토 슈이치) → 이 줄. 근거: 음역 차이. 원문에 加藤周一 병기. 옮긴 전거: wikidata, nlk, isni, viaf. 표시 이름 가또 슈우치 → 가토 슈이치.",
+    "ids": [
+      "p-gato-syuichi"
+    ],
+    "variant_labels": [
+      "가또 슈우치"
+    ]
   },
   "p-kawamura-takeshi": {
     "label": "가와무라 다케시",
@@ -34957,7 +34945,13 @@
     "isni": "0000000120325783",
     "viaf": "http://viaf.org/viaf/108554857",
     "encykorea_work": null,
-    "_memo": "『창작과비평』(검수 통과 해제의 인물·필자)에서 등록(2026-11-10). 전거 비움 — 자동 대조 없음, 유형은 해제 작업의 인물 설명에서 자동 판정(cb_persons.py). 보강은 NLK_ENRICH_GUIDE 로 따로. 국중 전거 자동 대조(2026-11-10, Person_json_20261008): KAC199613973 생년 1931 — 근거 이름·생년·저작(국중 서지 제어번호 일치) 『통산성과 일본의 기적』."
+    "_memo": "『창작과비평』(검수 통과 해제의 인물·필자)에서 등록(2026-11-10). 전거 비움 — 자동 대조 없음, 유형은 해제 작업의 인물 설명에서 자동 판정(cb_persons.py). 보강은 NLK_ENRICH_GUIDE 로 따로. 국중 전거 자동 대조(2026-11-10, Person_json_20261008): KAC199613973 생년 1931 — 근거 이름·생년·저작(국중 서지 제어번호 일치) 『통산성과 일본의 기적』. 같은 사람 두 줄을 합침(2026-12-26): p-chameoseu-jonseun(차머스 존슨) → 이 줄. 근거: 음역 차이(찰머스/차머스). 발전국가 연구·'역풍' 개념.",
+    "ids": [
+      "p-chameoseu-jonseun"
+    ],
+    "variant_labels": [
+      "차머스 존슨"
+    ]
   },
   "p-chalseu-tilri": {
     "label": "찰스 틸리",
@@ -34970,17 +34964,6 @@
     "encykorea_work": null,
     "_memo": "『창작과비평』(검수 통과 해제의 인물·필자)에서 등록(2026-11-10). 전거 비움 — 자동 대조 없음, 유형은 해제 작업의 인물 설명에서 자동 판정(cb_persons.py). 보강은 NLK_ENRICH_GUIDE 로 따로. 국중 전거 자동 대조(2026-11-10, Person_json_20261008): KAC199627583 생년 1929 — 근거 이름·생년·분야."
   },
-  "p-chameoseu-jonseun": {
-    "label": "차머스 존슨",
-    "role": "foreigner scholar",
-    "wikidata": null,
-    "encykorea": null,
-    "nlk": null,
-    "isni": null,
-    "viaf": null,
-    "encykorea_work": null,
-    "_memo": "『창작과비평』(검수 통과 해제의 인물·필자)에서 등록(2026-11-10). 전거 비움 — 자동 대조 없음, 유형은 해제 작업의 인물 설명에서 자동 판정(cb_persons.py). 보강은 NLK_ENRICH_GUIDE 로 따로. 국중 대조(2026-11-10): 같은 이름 전거 없음."
-  },
   "p-chang-rae-lee": {
     "label": "이창래",
     "role": "foreigner writer",
@@ -34991,17 +34974,6 @@
     "viaf": "http://viaf.org/viaf/191038",
     "encykorea_work": null,
     "_memo": "『창작과비평』(검수 통과 해제의 인물·필자)에서 등록(2026-11-10). 전거 비움 — 자동 대조 없음, 유형은 해제 작업의 인물 설명에서 자동 판정(cb_persons.py). 보강은 NLK_ENRICH_GUIDE 로 따로. 국중 전거 자동 대조(2026-11-10, Person_json_20261008): KAC201304745 생년 1965 — 근거 이름·생년·저작(국중 서지 제어번호 일치) 『네이티브 스피커』."
-  },
-  "p-charlesfourier": {
-    "label": "샤를 푸리에",
-    "role": "foreigner scholar",
-    "wikidata": null,
-    "encykorea": null,
-    "nlk": null,
-    "isni": null,
-    "viaf": null,
-    "encykorea_work": null,
-    "_memo": "『창작과비평』(검수 통과 해제의 인물·필자)에서 등록(2026-11-10). 전거 비움 — 자동 대조 없음, 유형은 해제 작업의 인물 설명에서 자동 판정(cb_persons.py). 보강은 NLK_ENRICH_GUIDE 로 따로. 국중 대조(2026-11-10): 같은 이름 전거 없음."
   },
   "p-charlotte-kerner": {
     "label": "샤를로테 케르너",
@@ -35600,13 +35572,19 @@
   "p-choe-sihyeong": {
     "label": "최시형",
     "role": "scholar",
-    "wikidata": null,
+    "wikidata": "Q11274270",
     "encykorea": null,
-    "nlk": null,
-    "isni": null,
-    "viaf": null,
+    "nlk": "http://lod.nl.go.kr/resource/KAC201623942",
+    "isni": "0000000076915451",
+    "viaf": "http://viaf.org/viaf/36756911",
     "encykorea_work": null,
-    "_memo": "『창작과비평』(검수 통과 해제의 인물·필자)에서 등록(2026-11-10). 전거 비움 — 자동 대조 없음, 유형은 해제 작업의 인물 설명에서 자동 판정(cb_persons.py). 보강은 NLK_ENRICH_GUIDE 로 따로. 국중 대조(2026-11-10): 후보 5명 중 하나로 정하지 못함 — 흔한 이름(후보 5명)에 분야 근거만 — 사람 확인 — 사람 확인(nlk_cb_judged_20261110.tsv)."
+    "_memo": "『창작과비평』(검수 통과 해제의 인물·필자)에서 등록(2026-11-10). 전거 비움 — 자동 대조 없음, 유형은 해제 작업의 인물 설명에서 자동 판정(cb_persons.py). 보강은 NLK_ENRICH_GUIDE 로 따로. 국중 대조(2026-11-10): 후보 5명 중 하나로 정하지 못함 — 흔한 이름(후보 5명)에 분야 근거만 — 사람 확인 — 사람 확인(nlk_cb_judged_20261110.tsv). 같은 사람 두 줄을 합침(2026-12-26): p-haewol(해월) → 이 줄. 근거: 해월은 최시형의 호. 김우창 「금강」론에서 최제우·전봉준과 나란히 나옴. Wikidata Q11274270·국중 KAC201623942 가 최시형(1827–1898). 옮긴 전거: wikidata, nlk, isni, viaf.",
+    "ids": [
+      "p-haewol"
+    ],
+    "variant_labels": [
+      "해월"
+    ]
   },
   "p-choe-sil": {
     "label": "최실",
@@ -36244,7 +36222,13 @@
     "isni": null,
     "viaf": null,
     "encykorea_work": null,
-    "_memo": "『창작과비평』(검수 통과 해제의 인물·필자)에서 등록(2026-11-10). 전거 비움 — 자동 대조 없음, 유형은 해제 작업의 인물 설명에서 자동 판정(cb_persons.py). 보강은 NLK_ENRICH_GUIDE 로 따로. 국중 대조(2026-11-10): 후보 2명 중 하나로 정하지 못함 — 사람 확인(nlk_cb_judged_20261110.tsv)."
+    "_memo": "『창작과비평』(검수 통과 해제의 인물·필자)에서 등록(2026-11-10). 전거 비움 — 자동 대조 없음, 유형은 해제 작업의 인물 설명에서 자동 판정(cb_persons.py). 보강은 NLK_ENRICH_GUIDE 로 따로. 국중 대조(2026-11-10): 후보 2명 중 하나로 정하지 못함 — 사람 확인(nlk_cb_judged_20261110.tsv). 같은 사람 두 줄을 합침(2026-12-26): p-teu-reompeu(트럼프) → 이 줄. 근거: 성만 적힌 줄. 해제의 인물 설명이 미국우선주의·반이민 행정명령 등.",
+    "ids": [
+      "p-teu-reompeu"
+    ],
+    "variant_labels": [
+      "트럼프"
+    ]
   },
   "p-doris-lessing": {
     "label": "도리스 레싱",
@@ -37147,17 +37131,6 @@
     "viaf": "http://viaf.org/viaf/108146382",
     "encykorea_work": null,
     "_memo": "『창작과비평』(검수 통과 해제의 인물·필자)에서 등록(2026-11-10). 전거 비움 — 자동 대조 없음, 유형은 해제 작업의 인물 설명에서 자동 판정(cb_persons.py). 보강은 NLK_ENRICH_GUIDE 로 따로. 국중 전거 자동 대조(2026-11-10, Person_json_20261008): KAC200109370 생년 1948 — 근거 이름·생년·저작(국중 서지 제어번호 일치) 『사죄와 망언 사이에서』."
-  },
-  "p-gato-syuichi": {
-    "label": "가토 슈이치",
-    "role": "foreigner scholar",
-    "wikidata": "Q661802",
-    "encykorea": null,
-    "nlk": "http://lod.nl.go.kr/resource/KAC200005114",
-    "isni": "0000000114772579",
-    "viaf": "http://viaf.org/viaf/89807889",
-    "encykorea_work": null,
-    "_memo": "『창작과비평』(검수 통과 해제의 인물·필자)에서 등록(2026-11-10). 전거 비움 — 자동 대조 없음, 유형은 해제 작업의 인물 설명에서 자동 판정(cb_persons.py). 보강은 NLK_ENRICH_GUIDE 로 따로. 국중 전거 자동 대조(2026-11-10, Person_json_20261008): KAC200005114 생년 1919 — 근거 이름·생년·저작(국중 서지 제어번호 일치) 『일본문학사서설』."
   },
   "p-gato-yoko": {
     "label": "가토 요코",
@@ -41117,7 +41090,13 @@
     "isni": "0000000082336747",
     "viaf": "http://viaf.org/viaf/53088071",
     "encykorea_work": null,
-    "_memo": "『창작과비평』(검수 통과 해제의 인물·필자)에서 등록(2026-11-10). 전거 비움 — 자동 대조 없음, 유형은 해제 작업의 인물 설명에서 자동 판정(cb_persons.py). 보강은 NLK_ENRICH_GUIDE 로 따로. 국중 전거 자동 대조(2026-11-10, Person_json_20261008): KAC201319772 생년 1854 — 근거 이름·생년·저작(국중 서지 제어번호 일치) 『조선사』."
+    "_memo": "『창작과비평』(검수 통과 해제의 인물·필자)에서 등록(2026-11-10). 전거 비움 — 자동 대조 없음, 유형은 해제 작업의 인물 설명에서 자동 판정(cb_persons.py). 보강은 NLK_ENRICH_GUIDE 로 따로. 국중 전거 자동 대조(2026-11-10, Person_json_20261008): KAC201319772 생년 1854 — 근거 이름·생년·저작(국중 서지 제어번호 일치) 『조선사』. 같은 사람 두 줄을 합침(2026-12-26): p-hayasi-taiseukke(하야시 타이스께) → 이 줄. 근거: 음역 차이. 두 줄 모두 『조선사』 저자.",
+    "ids": [
+      "p-hayasi-taiseukke"
+    ],
+    "variant_labels": [
+      "하야시 타이스께"
+    ]
   },
   "p-hazel-smith": {
     "label": "헤이즐 스미스",
@@ -42761,13 +42740,19 @@
   "p-i-hyojae": {
     "label": "이효재",
     "role": "scholar",
-    "wikidata": null,
+    "wikidata": "Q12613269",
     "encykorea": null,
-    "nlk": null,
-    "isni": null,
-    "viaf": null,
+    "nlk": "http://lod.nl.go.kr/resource/KAC201208202",
+    "isni": "0000000024678239",
+    "viaf": "http://viaf.org/viaf/30854027",
     "encykorea_work": null,
-    "_memo": "『창작과비평』(검수 통과 해제의 인물·필자)에서 등록(2026-11-10). 전거 비움 — 자동 대조 없음, 유형은 해제 작업의 인물 설명에서 자동 판정(cb_persons.py). 보강은 NLK_ENRICH_GUIDE 로 따로. 국중 대조(2026-11-10): 후보 26명 중 하나로 정하지 못함 — 사람 확인(nlk_cb_judged_20261110.tsv)."
+    "_memo": "『창작과비평』(검수 통과 해제의 인물·필자)에서 등록(2026-11-10). 전거 비움 — 자동 대조 없음, 유형은 해제 작업의 인물 설명에서 자동 판정(cb_persons.py). 보강은 NLK_ENRICH_GUIDE 로 따로. 국중 대조(2026-11-10): 후보 26명 중 하나로 정하지 못함 — 사람 확인(nlk_cb_judged_20261110.tsv). 같은 사람 두 줄을 합침(2026-12-26): p-i-ihyojae(이이효재) → 이 줄. 근거: 같은 사회학자(1924–2020)의 두 이름. Wikidata Q12613269 한글 표제가 '이효재'. 옮긴 전거: wikidata, nlk, isni, viaf.",
+    "ids": [
+      "p-i-ihyojae"
+    ],
+    "variant_labels": [
+      "이이효재"
+    ]
   },
   "p-i-ihwa": {
     "label": "이이화",
@@ -44981,7 +44966,13 @@
     "isni": "0000000110309413",
     "viaf": "http://viaf.org/viaf/90709225",
     "encykorea_work": null,
-    "_memo": "『창작과비평』(검수 통과 해제의 인물·필자)에서 등록(2026-11-10). 전거 비움 — 자동 대조 없음, 유형은 해제 작업의 인물 설명에서 자동 판정(cb_persons.py). 보강은 NLK_ENRICH_GUIDE 로 따로. 국중 전거 자동 대조(2026-11-10, Person_json_20261008): KAC200105466 생년 1937 — 근거 이름·생년·저작(국중 서지 제어번호 일치) 『총, 균, 쇠』『문명의 붕괴』."
+    "_memo": "『창작과비평』(검수 통과 해제의 인물·필자)에서 등록(2026-11-10). 전거 비움 — 자동 대조 없음, 유형은 해제 작업의 인물 설명에서 자동 판정(cb_persons.py). 보강은 NLK_ENRICH_GUIDE 로 따로. 국중 전거 자동 대조(2026-11-10, Person_json_20261008): KAC200105466 생년 1937 — 근거 이름·생년·저작(국중 서지 제어번호 일치) 『총, 균, 쇠』『문명의 붕괴』. 같은 사람 두 줄을 합침(2026-12-26): p-jaereodeu-daiamondeu(재러드 다이아몬드) → 이 줄. 근거: 음역 차이(재레드/재러드). 『총, 균, 쇠』·『문명의 붕괴』 저자.",
+    "ids": [
+      "p-jaereodeu-daiamondeu"
+    ],
+    "variant_labels": [
+      "재러드 다이아몬드"
+    ]
   },
   "p-jason-hickel": {
     "label": "제이슨 히켈",
@@ -46488,7 +46479,13 @@
     "isni": "0000000036015950",
     "viaf": "http://viaf.org/viaf/24148147840896812390",
     "encykorea_work": null,
-    "_memo": "『창작과비평』(검수 통과 해제의 인물·필자)에서 등록(2026-11-10). 전거 비움 — 자동 대조 없음, 유형은 해제 작업의 인물 설명에서 자동 판정(cb_persons.py). 보강은 NLK_ENRICH_GUIDE 로 따로. 국중 전거 자동 대조(2026-11-10, Person_json_20261008): KAC201429164 생년 1948 — 근거 이름·생년·분야."
+    "_memo": "『창작과비평』(검수 통과 해제의 인물·필자)에서 등록(2026-11-10). 전거 비움 — 자동 대조 없음, 유형은 해제 작업의 인물 설명에서 자동 판정(cb_persons.py). 보강은 NLK_ENRICH_GUIDE 로 따로. 국중 전거 자동 대조(2026-11-10, Person_json_20261008): KAC201429164 생년 1948 — 근거 이름·생년·분야. 같은 사람 두 줄을 합침(2026-12-26): p-cho-hyejeong(조혜정) → 이 줄. 근거: 두 성을 쓰기 전 이름. 『탈식민지 시대 지식인의 글읽기와 삶읽기』의 저자로 인용됨.",
+    "ids": [
+      "p-cho-hyejeong"
+    ],
+    "variant_labels": [
+      "조혜정"
+    ]
   },
   "p-jo-heunpa": {
     "label": "조흔파",
@@ -47742,7 +47739,13 @@
     "isni": null,
     "viaf": null,
     "encykorea_work": null,
-    "_memo": "『창작과비평』(검수 통과 해제의 인물·필자)에서 등록(2026-11-10). 전거 비움 — 자동 대조 없음, 유형은 해제 작업의 인물 설명에서 자동 판정(cb_persons.py). 보강은 NLK_ENRICH_GUIDE 로 따로. 국중 대조(2026-11-10): 같은 이름 전거 없음."
+    "_memo": "『창작과비평』(검수 통과 해제의 인물·필자)에서 등록(2026-11-10). 전거 비움 — 자동 대조 없음, 유형은 해제 작업의 인물 설명에서 자동 판정(cb_persons.py). 보강은 NLK_ENRICH_GUIDE 로 따로. 국중 대조(2026-11-10): 같은 이름 전거 없음. 같은 사람 두 줄을 합침(2026-12-26): p-maurichio-racharato(마우리치오 라차라토) → 이 줄. 근거: 음역 차이. 두 줄 모두 해제의 인물 설명이 부채인간론.",
+    "ids": [
+      "p-maurichio-racharato"
+    ],
+    "variant_labels": [
+      "마우리치오 라차라토"
+    ]
   },
   "p-m-lifshic": {
     "label": "미하일 리프시츠",
@@ -47995,18 +47998,13 @@
     "isni": "0000000109204171",
     "viaf": "http://viaf.org/viaf/84448275",
     "encykorea_work": null,
-    "_memo": "『창작과비평』(검수 통과 해제의 인물·필자)에서 등록(2026-11-10). 전거 비움 — 자동 대조 없음, 유형은 해제 작업의 인물 설명에서 자동 판정(cb_persons.py). 보강은 NLK_ENRICH_GUIDE 로 따로. 국중 전거 자동 대조(2026-11-10, Person_json_20261008): KAC201907075 생년 1940 — 근거 이름·생년·저작(국중 서지 제어번호 일치) 『현대성의 경험』."
-  },
-  "p-marshall-berman-2": {
-    "label": "마셜 버먼",
-    "role": "foreigner scholar",
-    "wikidata": null,
-    "encykorea": null,
-    "nlk": null,
-    "isni": null,
-    "viaf": null,
-    "encykorea_work": null,
-    "_memo": "『창작과비평』(검수 통과 해제의 인물·필자)에서 등록(2026-11-10). 전거 비움 — 자동 대조 없음, 유형은 해제 작업의 인물 설명에서 자동 판정(cb_persons.py). 보강은 NLK_ENRICH_GUIDE 로 따로. 국중 대조(2026-11-10): 같은 이름 전거 없음."
+    "_memo": "『창작과비평』(검수 통과 해제의 인물·필자)에서 등록(2026-11-10). 전거 비움 — 자동 대조 없음, 유형은 해제 작업의 인물 설명에서 자동 판정(cb_persons.py). 보강은 NLK_ENRICH_GUIDE 로 따로. 국중 전거 자동 대조(2026-11-10, Person_json_20261008): KAC201907075 생년 1940 — 근거 이름·생년·저작(국중 서지 제어번호 일치) 『현대성의 경험』. 같은 사람 두 줄을 합침(2026-12-26): p-marshall-berman-2(마셜 버먼) → 이 줄. 근거: 음역 차이(마샬/마셜). 지금 이 id 를 쓰는 글은 없음.",
+    "ids": [
+      "p-marshall-berman-2"
+    ],
+    "variant_labels": [
+      "마셜 버먼"
+    ]
   },
   "p-martha-nussbaum-2": {
     "label": "마사 누스바움",
@@ -48113,17 +48111,6 @@
     "viaf": "http://viaf.org/viaf/19819147",
     "encykorea_work": null,
     "_memo": "『창작과비평』(검수 통과 해제의 인물·필자)에서 등록(2026-11-10). 전거 비움 — 자동 대조 없음, 유형은 해제 작업의 인물 설명에서 자동 판정(cb_persons.py). 보강은 NLK_ENRICH_GUIDE 로 따로. 국중 전거 자동 대조(2026-11-10, Person_json_20261008): KAC200102237 생년 1958 — 근거 이름·생년·저작(국중 서지 제어번호 일치) 『게놈』."
-  },
-  "p-maurichio-racharato": {
-    "label": "마우리치오 라차라토",
-    "role": "foreigner scholar",
-    "wikidata": null,
-    "encykorea": null,
-    "nlk": null,
-    "isni": null,
-    "viaf": null,
-    "encykorea_work": null,
-    "_memo": "『창작과비평』(검수 통과 해제의 인물·필자)에서 등록(2026-11-10). 전거 비움 — 자동 대조 없음, 유형은 해제 작업의 인물 설명에서 자동 판정(cb_persons.py). 보강은 NLK_ENRICH_GUIDE 로 따로. 국중 대조(2026-11-10): 같은 이름 전거 없음."
   },
   "p-max-gallo": {
     "label": "막스 갈로",
@@ -48729,17 +48716,6 @@
     "viaf": "http://viaf.org/viaf/120259011",
     "encykorea_work": null,
     "_memo": "『창작과비평』(검수 통과 해제의 인물·필자)에서 등록(2026-11-10). 전거 비움 — 자동 대조 없음, 유형은 해제 작업의 인물 설명에서 자동 판정(cb_persons.py). 보강은 NLK_ENRICH_GUIDE 로 따로. 국중 전거 자동 대조(2026-11-10, Person_json_20261008): KAC200006615 생년 1946 — 근거 이름·생년·저작(국중 서지 제어번호 일치) 『김석범 화산도 읽기』."
-  },
-  "p-nakkagami-nori": {
-    "label": "나까가미 노리",
-    "role": "foreigner writer",
-    "wikidata": null,
-    "encykorea": null,
-    "nlk": null,
-    "isni": null,
-    "viaf": null,
-    "encykorea_work": null,
-    "_memo": "『창작과비평』(검수 통과 해제의 인물·필자)에서 등록(2026-11-10). 전거 비움 — 자동 대조 없음, 유형은 해제 작업의 인물 설명에서 자동 판정(cb_persons.py). 보강은 NLK_ENRICH_GUIDE 로 따로. 국중 대조(2026-11-10): 같은 이름 전거 없음."
   },
   "p-nam-giho": {
     "label": "남기호",
@@ -49722,28 +49698,6 @@
     "viaf": "http://viaf.org/viaf/108385086",
     "encykorea_work": null,
     "_memo": "『창작과비평』(검수 통과 해제의 인물·필자)에서 등록(2026-11-10). 전거 비움 — 자동 대조 없음, 유형은 해제 작업의 인물 설명에서 자동 판정(cb_persons.py). 보강은 NLK_ENRICH_GUIDE 로 따로. 국중 전거 자동 대조(2026-11-10, Person_json_20261008): KAC199625440 생년 1946 — 근거 이름·생년·저작(국중 서지 제어번호 일치) 『다윈의 대답 1』『동물해방』."
-  },
-  "p-peu-roseuteu": {
-    "label": "프로스트",
-    "role": "poet",
-    "wikidata": null,
-    "encykorea": null,
-    "nlk": null,
-    "isni": null,
-    "viaf": null,
-    "encykorea_work": null,
-    "_memo": "『창작과비평』(검수 통과 해제의 인물·필자)에서 등록(2026-11-10). 전거 비움 — 자동 대조 없음, 유형은 해제 작업의 인물 설명에서 자동 판정(cb_persons.py). 보강은 NLK_ENRICH_GUIDE 로 따로. 국중 대조(2026-11-10): 같은 이름 전거 없음."
-  },
-  "p-peurangko-mankujo": {
-    "label": "프랑코 만쿠조",
-    "role": "foreigner scholar",
-    "wikidata": null,
-    "encykorea": null,
-    "nlk": null,
-    "isni": null,
-    "viaf": null,
-    "encykorea_work": null,
-    "_memo": "『창작과비평』(검수 통과 해제의 인물·필자)에서 등록(2026-11-10). 전거 비움 — 자동 대조 없음, 유형은 해제 작업의 인물 설명에서 자동 판정(cb_persons.py). 보강은 NLK_ENRICH_GUIDE 로 따로. 국중 대조(2026-11-10): 같은 이름 후보 1명이 생년·분야와 맞지 않음."
   },
   "p-peuredeorik-baijeo": {
     "label": "프레더릭 바이저",
@@ -52614,17 +52568,6 @@
     "encykorea_work": null,
     "_memo": "『창작과비평』(검수 통과 해제의 인물·필자)에서 등록(2026-11-10). 전거 비움 — 자동 대조 없음, 유형은 해제 작업의 인물 설명에서 자동 판정(cb_persons.py). 보강은 NLK_ENRICH_GUIDE 로 따로. 국중 전거 자동 대조(2026-11-10, Person_json_20261008): KAC200605725 생년 1951 — 근거 이름·생년·저작(국중 서지 제어번호 일치) 『일본의 아이덴티티를 묻는다』."
   },
-  "p-teu-reompeu": {
-    "label": "트럼프",
-    "role": "scholar",
-    "wikidata": null,
-    "encykorea": null,
-    "nlk": null,
-    "isni": null,
-    "viaf": null,
-    "encykorea_work": null,
-    "_memo": "『창작과비평』(검수 통과 해제의 인물·필자)에서 등록(2026-11-10). 전거 비움 — 자동 대조 없음, 유형은 해제 작업의 인물 설명에서 자동 판정(cb_persons.py). 보강은 NLK_ENRICH_GUIDE 로 따로. 국중 대조(2026-11-10): 같은 이름 후보 1명이 생년·분야와 맞지 않음."
-  },
   "p-theresa-hak-kyung-cha": {
     "label": "차학경",
     "role": "foreigner writer",
@@ -53129,18 +53072,13 @@
     "isni": "0000000122843760",
     "viaf": "http://viaf.org/viaf/117492913",
     "encykorea_work": null,
-    "_memo": "『창작과비평』(검수 통과 해제의 인물·필자)에서 등록(2026-11-10). 전거 비움 — 자동 대조 없음, 유형은 해제 작업의 인물 설명에서 자동 판정(cb_persons.py). 보강은 NLK_ENRICH_GUIDE 로 따로. 국중 전거 자동 대조(2026-11-10, Person_json_20261008): KAC200408601 생년 1984 — 근거 이름·생년·저작(국중 서지 제어번호 일치) 『발로 차주고 싶은 등짝』『인스톨』."
-  },
-  "p-wattaya-risa": {
-    "label": "와따야 리사",
-    "role": "foreigner writer",
-    "wikidata": null,
-    "encykorea": null,
-    "nlk": null,
-    "isni": null,
-    "viaf": null,
-    "encykorea_work": null,
-    "_memo": "『창작과비평』(검수 통과 해제의 인물·필자)에서 등록(2026-11-10). 전거 비움 — 자동 대조 없음, 유형은 해제 작업의 인물 설명에서 자동 판정(cb_persons.py). 보강은 NLK_ENRICH_GUIDE 로 따로. 국중 대조(2026-11-10): 같은 이름 전거 없음."
+    "_memo": "『창작과비평』(검수 통과 해제의 인물·필자)에서 등록(2026-11-10). 전거 비움 — 자동 대조 없음, 유형은 해제 작업의 인물 설명에서 자동 판정(cb_persons.py). 보강은 NLK_ENRICH_GUIDE 로 따로. 국중 전거 자동 대조(2026-11-10, Person_json_20261008): KAC200408601 생년 1984 — 근거 이름·생년·저작(국중 서지 제어번호 일치) 『발로 차주고 싶은 등짝』『인스톨』. 같은 사람 두 줄을 합침(2026-12-26): p-wattaya-risa(와따야 리사) → 이 줄. 근거: 음역 차이. 일본 소설가.",
+    "ids": [
+      "p-wattaya-risa"
+    ],
+    "variant_labels": [
+      "와따야 리사"
+    ]
   },
   "p-wes-moore": {
     "label": "웨스 무어",
@@ -59938,7 +59876,13 @@
     "isni": null,
     "viaf": null,
     "encykorea_work": null,
-    "_memo": "『문학과사회』(2001–2006) 인코딩에서 등록(2026-11-14). 전거 비움: 이번 묶음은 NLK 자동 대조를 하지 않음 — 보강은 NLK_ENRICH_GUIDE 로 따로(Wikidata 추측 금지)."
+    "_memo": "『문학과사회』(2001–2006) 인코딩에서 등록(2026-11-14). 전거 비움: 이번 묶음은 NLK 자동 대조를 하지 않음 — 보강은 NLK_ENRICH_GUIDE 로 따로(Wikidata 추측 금지). 같은 사람 두 줄을 합침(2026-12-26): p-nakkagami-nori(나까가미 노리) → 이 줄. 근거: 음역 차이. 일본 소설가.",
+    "ids": [
+      "p-nakkagami-nori"
+    ],
+    "variant_labels": [
+      "나까가미 노리"
+    ]
   },
   "p-nancy-partner": {
     "label": "낸시 파트너",
@@ -60779,17 +60723,6 @@
   "p-rouse": {
     "label": "라우즈",
     "role": "foreigner scholar",
-    "wikidata": null,
-    "encykorea": null,
-    "nlk": null,
-    "isni": null,
-    "viaf": null,
-    "encykorea_work": null,
-    "_memo": "『문학과사회』(2001–2006) 인코딩에서 등록(2026-11-14). 전거 비움: 이번 묶음은 NLK 자동 대조를 하지 않음 — 보강은 NLK_ENRICH_GUIDE 로 따로(Wikidata 추측 금지)."
-  },
-  "p-ryu-sihwa": {
-    "label": "류시화",
-    "role": "poet",
     "wikidata": null,
     "encykorea": null,
     "nlk": null,
@@ -62985,7 +62918,13 @@
     "isni": null,
     "viaf": null,
     "encykorea_work": null,
-    "_memo": "『창작과비평』(검수 통과 해제의 인물·필자)에서 등록(2026-11-10). 전거 비움 — 자동 대조 없음, 유형은 해제 작업의 인물 설명에서 자동 판정(cb_persons.py). 보강은 NLK_ENRICH_GUIDE 로 따로. 국중 대조(2026-11-10): 같은 이름 전거 없음."
+    "_memo": "『창작과비평』(검수 통과 해제의 인물·필자)에서 등록(2026-11-10). 전거 비움 — 자동 대조 없음, 유형은 해제 작업의 인물 설명에서 자동 판정(cb_persons.py). 보강은 NLK_ENRICH_GUIDE 로 따로. 국중 대조(2026-11-10): 같은 이름 전거 없음. 같은 사람 두 줄을 합침(2026-12-26): p-peurangko-mankujo(프랑코 만쿠조) → 이 줄. 근거: 음역 차이. 베네치아대학 교수이자 『광장』 공저자.",
+    "ids": [
+      "p-peurangko-mankujo"
+    ],
+    "variant_labels": [
+      "프랑코 만쿠조"
+    ]
   },
   "p-ga-osingjen": {
     "label": "가오싱젠",
@@ -63591,17 +63530,6 @@
     "viaf": null,
     "encykorea_work": null,
     "_memo": "『창작과비평』(검수 통과 해제의 인물·필자)에서 등록(2026-11-10). 전거 비움 — 자동 대조 없음, 유형은 해제 작업의 인물 설명에서 자동 판정(cb_persons.py). 보강은 NLK_ENRICH_GUIDE 로 따로. 국중 대조(2026-11-10): 후보 3명 중 하나로 정하지 못함 — 사람 확인(nlk_cb_judged_20261110.tsv)."
-  },
-  "p-i-ihyojae": {
-    "label": "이이효재",
-    "role": "scholar",
-    "wikidata": "Q12613269",
-    "encykorea": null,
-    "nlk": "http://lod.nl.go.kr/resource/KAC201208202",
-    "isni": "0000000024678239",
-    "viaf": "http://viaf.org/viaf/30854027",
-    "encykorea_work": null,
-    "_memo": "『창작과비평』(검수 통과 해제의 인물·필자)에서 등록(2026-11-10). 전거 비움 — 자동 대조 없음, 유형은 해제 작업의 인물 설명에서 자동 판정(cb_persons.py). 보강은 NLK_ENRICH_GUIDE 로 따로. 국중 전거 자동 대조(2026-11-10, Person_json_20261008): KAC201208202 생년 1924 — 근거 이름·생년·저작(국중 서지 제어번호 일치) 『조선조 사회와 가족』."
   },
   "p-i-jeongeun": {
     "label": "이정은",
@@ -64690,7 +64618,13 @@
     "isni": null,
     "viaf": null,
     "encykorea_work": null,
-    "_memo": "『창작과비평』(검수 통과 해제의 인물·필자)에서 등록(2026-11-10). 전거 비움 — 자동 대조 없음, 유형은 해제 작업의 인물 설명에서 자동 판정(cb_persons.py). 보강은 NLK_ENRICH_GUIDE 로 따로."
+    "_memo": "『창작과비평』(검수 통과 해제의 인물·필자)에서 등록(2026-11-10). 전거 비움 — 자동 대조 없음, 유형은 해제 작업의 인물 설명에서 자동 판정(cb_persons.py). 보강은 NLK_ENRICH_GUIDE 로 따로. 같은 사람 두 줄을 합침(2026-12-26): p-bogdanov(보그다노프) → 이 줄. 근거: 성만 적힌 줄. 김윤식 글의 '보그다노프의 프롤레트쿨트', 해제의 인물 설명이 『붉은 별』 저자.",
+    "ids": [
+      "p-bogdanov"
+    ],
+    "variant_labels": [
+      "보그다노프"
+    ]
   },
   "p-amy-gutmann": {
     "label": "에이미 거트먼",
@@ -65440,17 +65374,6 @@
     "encykorea_work": null,
     "_memo": "『창작과비평』(검수 통과 해제의 인물·필자)에서 등록(2026-11-10). 전거 비움 — 자동 대조 없음, 유형은 해제 작업의 인물 설명에서 자동 판정(cb_persons.py). 보강은 NLK_ENRICH_GUIDE 로 따로."
   },
-  "p-hayasi-taiseukke": {
-    "label": "하야시 타이스께",
-    "role": "foreigner scholar",
-    "wikidata": null,
-    "encykorea": null,
-    "nlk": null,
-    "isni": null,
-    "viaf": null,
-    "encykorea_work": null,
-    "_memo": "『창작과비평』(검수 통과 해제의 인물·필자)에서 등록(2026-11-10). 전거 비움 — 자동 대조 없음, 유형은 해제 작업의 인물 설명에서 자동 판정(cb_persons.py). 보강은 NLK_ENRICH_GUIDE 로 따로."
-  },
   "p-helena-cobban": {
     "label": "헬레나 코번",
     "role": "foreigner scholar",
@@ -65498,17 +65421,6 @@
   "p-howard-w-french": {
     "label": "하워드 프렌치",
     "role": "foreigner scholar",
-    "wikidata": null,
-    "encykorea": null,
-    "nlk": null,
-    "isni": null,
-    "viaf": null,
-    "encykorea_work": null,
-    "_memo": "『창작과비평』(검수 통과 해제의 인물·필자)에서 등록(2026-11-10). 전거 비움 — 자동 대조 없음, 유형은 해제 작업의 인물 설명에서 자동 판정(cb_persons.py). 보강은 NLK_ENRICH_GUIDE 로 따로."
-  },
-  "p-hu-kuyama": {
-    "label": "후쿠야마",
-    "role": "scholar",
     "wikidata": null,
     "encykorea": null,
     "nlk": null,
@@ -65739,17 +65651,6 @@
   },
   "p-j-bellamy-foster": {
     "label": "존 벨라미 포스터",
-    "role": "foreigner scholar",
-    "wikidata": null,
-    "encykorea": null,
-    "nlk": null,
-    "isni": null,
-    "viaf": null,
-    "encykorea_work": null,
-    "_memo": "『창작과비평』(검수 통과 해제의 인물·필자)에서 등록(2026-11-10). 전거 비움 — 자동 대조 없음, 유형은 해제 작업의 인물 설명에서 자동 판정(cb_persons.py). 보강은 NLK_ENRICH_GUIDE 로 따로."
-  },
-  "p-jaereodeu-daiamondeu": {
-    "label": "재러드 다이아몬드",
     "role": "foreigner scholar",
     "wikidata": null,
     "encykorea": null,
