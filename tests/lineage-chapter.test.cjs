@@ -6,17 +6,17 @@ const root=path.resolve(__dirname,'..');
 const read=f=>fs.readFileSync(path.join(root,f),'utf8');
 const data=JSON.parse(read('site/data/genealogy-library.json'));
 
-const CHAPTER=[['/lineage.html','학맥(學脈)'],['/school.html','학풍(學風)'],['/academic-network.html','학교·소속']];
-test('the three chapter screens share one tab strip, mark their own tab, and light the 학맥·학풍 menu',()=>{
+const CHAPTER=[["/lineage-timeline.html","시계열"],['/lineage.html','학맥(學脈)'],['/school.html','학풍(學風)'],['/academic-network.html','학교·소속']];
+test('the four chapter screens share one tab strip, mark their own tab, and light the 학맥·학풍 menu',()=>{
  for(const [page] of CHAPTER){
   const s=read(page.slice(1));
   assert(s.includes('<h1>학맥·학풍</h1>'),page+' chapter heading');
   assert(s.includes("shell('lineage')"),page+' active menu');assert(!s.includes("shell('theses')"),page);
   const nav=s.match(/<nav class="tabs" aria-label="학맥·학풍">([\s\S]*?)<\/nav>/)[1];
   const tabs=[...nav.matchAll(/<a ([^>]*)>([^<]*)<\/a>/g)].map(m=>({attr:m[1],label:m[2],href:m[1].match(/href="([^"]+)"/)[1]}));
-  assert.deepEqual(tabs.slice(0,3).map(t=>[t.href,t.label]),CHAPTER);
-  for(const t of tabs.slice(0,3))assert.equal(t.attr.includes('aria-current="page"'),t.href===page,page+' '+t.href);
-  assert.equal(tabs.length,4);assert(tabs[3].attr.includes('class="out"'));assert(tabs[3].href.startsWith('/theses/'));   // 끝: 학술연구로 넘어가는 링크 하나
+  assert.deepEqual(tabs.slice(0,4).map(t=>[t.href,t.label]),CHAPTER);
+  for(const t of tabs.slice(0,4))assert.equal(t.attr.includes('aria-current="page"'),t.href===page,page+' '+t.href);
+  assert.equal(tabs.length,5);assert(tabs[4].attr.includes('class="out"'));assert(tabs[4].href.startsWith('/theses/'));   // 끝: 학술연구로 넘어가는 링크 하나
   assert(!nav.includes('글 찾기')&&!nav.includes('개념어'),page+' no thesis tabs inside the chapter');
  }
  // 옛 주소는 그대로: 파일이 제자리에 있고 Worker 화면 경로 목록에도 남아 있다
@@ -30,16 +30,16 @@ test('the theses tab bar drops the lineage/school tabs and ends with one link to
  const document={title:'',createElement:t=>{const n=el(t);made.push(n);return n;},querySelector:q=>q.includes('.tabs')?nav:h1};
  vm.runInNewContext(read('thesis-browse.js')+';ThesisBrowse.tabs();',{document,location:{search:'?p=advisors'},URLSearchParams,Object,Map,Set,Promise,fetch:async()=>({ok:false})});
  assert.deepEqual(nav.children.map(a=>a.textContent),['글 찾기','글','인물','개념어','학위수여기관','지도교수','학맥·학풍 →']);
- const last=nav.children.at(-1);assert.equal(last.href,'/lineage.html');assert.equal(last.className,'out');
+ const last=nav.children.at(-1);assert.equal(last.href,'/lineage-timeline.html');assert.equal(last.className,'out');
  assert.equal(nav.children.filter(a=>a.className==='on').map(a=>a.textContent).join(),'지도교수');
  assert.equal(h1.textContent,'학술연구');
  assert(read('kc.css').includes('.tabs a.out'));
 });
 
 test('footers, the home page and the about page point at the chapter',()=>{
- for(const f of ['kc.js','kc-shell.js'])assert(/lineage\.html">학맥·학풍/.test(read(f)),f+' footer');
+ for(const f of ['kc.js','kc-shell.js'])assert(/lineage-timeline\.html">학맥·학풍/.test(read(f)),f+' footer');
  const home=read('index.html'),about=read('about.html');
- for(const p of ['lineage.html','school.html','academic-network.html']){assert(home.includes(`href="/${p}"`),'index '+p);assert(about.includes(`href="${p}"`),'about '+p);}
+ for(const p of ['lineage-timeline.html','lineage.html','school.html','academic-network.html']){assert(home.includes(`href="/${p}"`),'index '+p);assert(about.includes(`href="${p}"`),'about '+p);}
  assert(home.includes('<h3>학맥·학풍</h3>'));
 });
 
@@ -142,7 +142,7 @@ test('a search with exactly one match opens that person without a click; several
 
 test('chapter pages version their scripts and styles so a deploy is not hidden by the browser cache',()=>{
  const vs=new Set();
- for(const f of ['lineage.html','school.html','academic-network.html']){const page=read(f);
+ for(const f of ['lineage-timeline.html','lineage.html','school.html','academic-network.html']){const page=read(f);
   const tags=[...page.matchAll(/(?:src|href)="\/([\w-]+\.(?:js|css))(\?v=([\w-]+))?"/g)];assert(tags.length>=4,f);
   for(const t of tags){assert(t[3],f+' '+t[1]+' has ?v=');vs.add(t[3]);}}
  assert.equal(vs.size,1,'one version across the chapter');
