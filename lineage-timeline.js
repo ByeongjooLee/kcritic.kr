@@ -307,9 +307,11 @@ new ResizeObserver(()=>{if(camera)paint()}).observe(geo)
 
 
 const sides=[0,1],colors=['#b45309','#7056b6']
+const duoCloud=sides.map(()=>({nodes:new Map(),layout:new Map()}))
+let term='',pairMax=1,firstYearsByProf=[]
 let dp=[0,1],periods=[],di=0,dt=null,focusTerm='',ds=5
 const teacherName=p=>p.n+' · '+[...new Set(p.h.map(h=>R[h].u))].join('/')+' · '+p.h.length+'편'
-html('dPanels',sides.map(k=>'<section><div class=row><select id="teacher'+k+'" aria-label="'+(k?'오른쪽':'왼쪽')+' 지도교수" onpointerdown="pauseDuo()" onchange="setTeacher('+k+',+this.value)"></select><span id="dN'+k+'"></span></div><div id="periodBars'+k+'"></div><div class="row delta"  id="dDelta'+k+'"></div></section>').join(''))
+html('dPanels',sides.map(k=>'<section><div class=row><select id="teacher'+k+'" aria-label="'+(k?'오른쪽':'왼쪽')+' 지도교수" onpointerdown="pauseDuo()" onchange="setTeacher('+k+',+this.value)"></select><span id="dN'+k+'"></span></div><div class="row delta" id="dDelta'+k+'"></div><div class="dField"><div id="dSky'+k+'" class="dSky" aria-label="지도논문 연구어"></div><p id="dEmpty'+k+'" class=dEmpty></p></div></section>').join(''))
 function showDuo(on,inherit=false){
  pauseDuo();stop();$('tip').hidden=true
  $('jumpGrid').hidden=true;$('mainViews').hidden=on;$('duo').hidden=!on
@@ -322,7 +324,7 @@ function showDuo(on,inherit=false){
  }else if(groups)draw()
  window.scrollTo(0,0)
 }
-function setTeacher(k,i){pauseDuo();dp[k]=i;makeDuo(false)}
+function setTeacher(k,i){pauseDuo();dp[k]=i;makeDuo(true)}
 function pauseDuo(){clearInterval(dt);dt=null;$('dPlay').textContent='▶ 함께 재생'}
 function moveDuo(i){pauseDuo();di=Math.max(0,Math.min(periods.length-1,i));paintDuo()}
 function duoFirst(){moveDuo(0);toggleDuo()}
@@ -334,7 +336,7 @@ function toggleDuo(){
  dt=setInterval(()=>{di++;paintDuo();if(di===periods.length-1)pauseDuo()},(ds>1?2300:790)/rate)
 }
 function makeDuo(auto){
- pauseDuo();focusTerm=''
+ pauseDuo();focusTerm='';term=''
  const year=periods[di]?.b
  ds=+$('dStep').value
  const step=ds||1,people=dp.map(i=>B[i])
@@ -343,14 +345,16 @@ function makeDuo(auto){
   html('teacher'+k,opts.map(([i,t])=>opt(i,t)).join(''))
   $('teacher'+k).value=dp[k];$('teacher'+k).options[opts.findIndex(o=>o[0]===dp[1-k])].disabled=true
  }
+ firstYearsByProf=people.map(p=>Math.min(...p.h.map(h=>R[h].y)))
+ const start=Math.min(...firstYearsByProf)
  periods=[]
- for(let j=Math.floor(1976/step)*step;j<=2026;j+=step){
-  let a=ds?Math.max(1976,j):1976,b=Math.min(2026,j+step-1)
+ for(let j=Math.floor(start/step)*step;j<=2026;j+=step){
+  let a=ds?Math.max(start,j):start,b=Math.min(2026,j+step-1)
   let pair=people.map(p=>{
    let ix=p.h.map((h,i)=>i).filter(i=>R[p.h[i]].y>=a&&R[p.h[i]].y<=b)
    let docs=ix.map(i=>R[p.h[i]]).sort((x,y)=>x.y-y.y)
    let dist=avg(ix.flatMap((v,l)=>ix.slice(0,l).map(u=>p.m[u][v])))
-   return {n:ix.length,docs,dist,counts:distribution(docs)}
+   return {n:ix.length,docs,dist,counts:distribution(docs),freq:countWords(docs)}
   })
   periods.push({a,b,l:a===b?''+a:a+'–'+b,pair})
  }
@@ -358,48 +362,70 @@ function makeDuo(auto){
  $('dBoth').dataset.index=overlap;$('dBoth').disabled=overlap<0
  $('dBoth').textContent=overlap<0?'공통 시기 없음':'둘 다 수록된 첫 시기 · '+(ds?periods[overlap].l:periods[overlap].b)
  html('dYear',periods.map((o,i)=>opt(i,o.l)).join(''));$('dRange').max=periods.length-1
- const score=o=>Math.min(...o.pair.map(p=>p.n))*1000+o.pair[0].n+o.pair[1].n
- di=ds===0?(auto?0:Math.max(0,year-1976)):auto?periods.reduce((i,o,j)=>score(o)>score(periods[i])?j:i,0):Math.max(0,periods.findIndex(o=>o.b>=year))
+ pairMax=Math.max(1,...periods.flatMap(o=>o.pair.flatMap(p=>[...p.freq.values()])))
+ di=auto?0:Math.max(0,periods.findIndex(o=>o.b>=year))
  paintDuo()
 }
-function duoWord(w){pauseDuo();focusTerm=focusTerm===w?'':w;paintDuo()}
+function duoWord(w,word=false){
+ pauseDuo()
+ term=word&&term!==w?w:''
+ focusTerm=!word&&focusTerm!==w?w:''
+ paintDuo()
+ if(w){$('dPapers').open=true;$('dPapers').scrollIntoView({block:'start'})}
+}
+function fitDuo(){
+ const el=$('duoStage')
+ el.style.height=Math.min(1130,Math.max(402,innerHeight-el.getBoundingClientRect().top-scrollY-10))+'px'
+}
 function plotDuo(){
- let w=1010/periods.length,top=Math.max(1,...periods.flatMap(o=>o.pair.map(p=>p.n))),art='',hit='',last=[null,null]
- const tx=(x,y,v,align='middle',color='#4b6474')=>'<text x="'+x+'" y="'+y+'" style="fill:'+color+'" text-anchor="'+align+'">'+v+'</text>'
- art+='<rect fill="#fff0de" x="'+(115+di*w)+'" width="'+w+'" height="151" rx="4"/>'
- for(let [y,v] of [[19,top+'편'],[65,0],[80,'1.0'],[129,0]])art+=tx(109,y+4,v,'end')+'<path d="M115 '+y+'h1010" stroke="#d8e2ea"/>'
- art+=tx(0,45,ds?'지도논문':'누적 편수','start')+tx(0,109,'평균 거리','start')
+ const host=$('dPlot'),W=host.clientWidth,H=host.clientHeight
+ if(W<50||H<45)return
+ const left=W<540?52:84,span=W-left-16,w=span/periods.length,peak=Math.max(1,...periods.flatMap(o=>o.pair.map(p=>p.n)))
+ const base=Math.round((H-20)*.47),end=H-18,lineH=end-base-10
+ const tx=(x,y,v,a='middle',color='#475569')=>'<text x="'+x+'" y="'+y+'" style="font-size:'+(W<540?10:12)+'px;fill:'+color+'" text-anchor="'+a+'">'+v+'</text>'
+ let art='<rect fill="#fff0df" x="'+(left+di*w)+'" width="'+w+'" height="'+H+'" rx="4"/>',hit='',last=[null,null]
+ art+=tx(0,base*.5,ds?'지도논문':'누적 편수','start')+tx(0,base*.5+14,peak+'편','start')+tx(0,end-lineH*.5,'평균 거리','start')+tx(0,end-lineH*.5+14,'0 – 1','start')
+ for(const y of [base,end-lineH,end])art+='<path d="M'+left+' '+y+'h'+span+'" stroke="#dce2ea"/>'
  periods.forEach((o,i)=>{
-  let x=115+w*(i+.5),bw=Math.min(w*.34,32)
-  for(let k of sides){
-   let p=o.pair[k],h=p.n*46/top,xx=x+(k?.55:-.55)*bw
-   art+='<rect x="'+(xx-bw/2)+'" y="'+(65-h)+'" width="'+bw+'" height="'+h+'" rx="2" fill="'+colors[k]+'"/>'
-   if(w>=50)art+=tx(xx,60-h,p.n,'middle',colors[k])
+  const x=left+w*(i+.5),bw=Math.min(w*.37,34)
+  art+='<g opacity="'+(i>di?.42:1)+'">'
+  for(const k of sides){
+   const p=o.pair[k],h=p.n*(base-15)/peak,xx=x+(k?.55:-.55)*bw
+   art+='<rect x="'+(xx-bw/2)+'" y="'+(base-h)+'" width="'+bw+'" height="'+h+'" rx="1" fill="'+colors[k]+'"/>'
+   if(w>=48&&p.n)art+=tx(xx,base-h-3,p.n,'middle',colors[k])
    if(p.dist==null){last[k]=null;continue}
-   let y=129-p.dist*49
+   const y=end-p.dist*lineH
    if(last[k])art+='<path d="M'+last[k]+'L'+x+' '+y+'" stroke="'+colors[k]+'" stroke-width="2" fill="none" '+(k?'stroke-dasharray="5 3"':'')+'/>'
-   art+='<circle cx="'+x+'" cy="'+y+'" r="'+(k?3:4.5)+'" fill="'+colors[k]+'" stroke="white" stroke-width=".7"/>'
+   art+='<circle cx="'+x+'" cy="'+y+'" r="'+(i===di?4.5:Math.min(w*.33,3.3))+'" fill="'+colors[k]+'" stroke="white" stroke-width=".7"/>'
    last[k]=x+' '+y
   }
-  if((w>68&&ds!==1)||i===0||i===periods.length-1||o.b%5===0&&i>1&&i<periods.length-2)art+=tx(x,147,ds>1&&w>68?o.l:o.b)
-  hit+='<rect class="hit" data-tip="'+o.l+'&#10;'+sides.map(k=>B[dp[k]].n+' '+o.pair[k].n+'편 · 거리 '+timeline_fmt(o.pair[k].dist)).join('&#10;')+'" x="'+(x-w/2)+'" width="'+w+'" height="154" onclick="moveDuo('+i+')"/>'
+  art+='</g>'
+  const jump=Math.ceil(44/w)
+  if(i===0||i===periods.length-1||i%jump===0&&i<=periods.length-1-jump)art+=tx(x,H-4,ds>1&&w>76?o.l:o.b)
+  hit+='<rect class="hit" data-tip="'+o.l+'&#10;'+sides.map(k=>B[dp[k]].n+' '+o.pair[k].n+'편 · 거리 '+timeline_fmt(o.pair[k].dist)).join('&#10;')+'" x="'+(x-w/2)+'" width="'+w+'" height="'+H+'" onclick="moveDuo('+i+')"/>'
  })
- html('dPlot','<svg viewBox="0 0 1152 154">'+art+hit+'</svg>')
- $('dPlot').scrollLeft=Math.max(0,(115+(di+.5)*w)/1152*$('dPlot').scrollWidth-$('dPlot').clientWidth/2)
+ html('dPlot','<svg viewBox="0 0 '+W+' '+H+'">'+art+hit+'</svg>')
 }
 function paintDuo(){
  let o=periods[di],prev=periods[di-1],pair=o.pair
  $('tip').hidden=true;$('dYear').value=$('dRange').value=di
  $('dPrev').disabled=di===0;$('dNext').disabled=di===periods.length-1
  $('dPlay').disabled=$('dRange').disabled=periods.length===1
- plotDuo()
- html('dNote','<b>■ '+B[dp[0]].n+'</b>　<span class=purple>■ '+B[dp[1]].n+'</span>　'+o.l+(ds?'':' 누적')+' · 전국 모든 소속'+(o.b===2026?'　<em>2026년 부분 자료</em>':''))
+ fitDuo();plotDuo()
+ html('dNote',sides.map(k=>'<span class="who" style="color:'+colors[k]+'">● '+B[dp[k]].n+'</span>').join('　')+'　<small>'+o.l+(ds?'':' 누적')+(o.b===2026?' · 부분 수록':'')+'</small>')
  const common=decades.filter(y=>y&&pair.every(p=>p.counts[y]))
  for(let k of sides){
-  let {n,counts,dist}=pair[k],prior=prev?.pair[k],diff=dist!=null&&prior?.dist!=null?dist-prior.dist:null
+  const {n,counts,dist,freq}=pair[k],previous=periods.slice(0,di).reverse().find(z=>z.pair[k].dist!=null&&(ds||z.pair[k].n!==n)),prior=previous?.pair[k],diff=dist!=null&&prior?.dist!=null?dist-prior.dist:null
   html('dN'+k,'<strong style="color:'+colors[k]+'">'+n+'편</strong>'+(n&&n<5?' *':''))
-  html('dDelta'+k,'<span>평균 거리 <b>'+timeline_fmt(dist)+'</b></span><small>'+(n<2?'2편 미만 · 산출 불가':diff==null?'직전 구간 비교 불가':Math.abs(diff)<.0005?'직전과 비슷함':'직전 대비 '+(diff>0?'분화 +':'수렴 −')+timeline_fmt(Math.abs(diff)))+'</small>')
- html('periodBars'+k,bars(counts,Math.max(1,...periods.flatMap(o=>o.pair.flatMap(p=>Object.values(p.counts)))),colors[k],true))
+  html('dDelta'+k,'<span>평균 거리 <b>'+timeline_fmt(dist)+'</b></span><small>'+(n<2?'2편부터 산출':diff==null?'첫 산출':Math.abs(diff)<.0005?'변화 미미':previous.b+'년 대비 '+(diff>0?'분화 +':'수렴 −')+timeline_fmt(Math.abs(diff)))+'</small>')
+ const cloud=duoCloud[k],sky=$('dSky'+k)
+ cloud.layout=placeWords(freq,cloud.nodes,cloud.layout,sky,term,w=>duoWord(w,true),(w,v)=>{
+  const t=pairMax===1?0:(Math.sqrt(v)-1)/(Math.sqrt(pairMax)-1)
+  return {size:Math.max(22,Math.min(40,5800/sky.clientWidth))+31*t,weight:t>.55?800:600,color:['#66778c','#246389','#134574','#bc4a12','#922908'][Math.min(4,Math.floor(t*4.5))],tip:w+' · '+sides.map(j=>B[dp[j]].n+' '+(pair[j].freq.get(w)||0)+'편').join(' / ')}
+ })
+ $('dEmpty'+k).hidden=!!cloud.layout.size
+ $('dEmpty'+k).textContent=o.b<firstYearsByProf[k]?'첫 지도논문 '+firstYearsByProf[k]+'년':n?'표시할 연구어 없음':'이 기간 지도논문 없음'
+ html('periodBars'+k,'<b>'+B[dp[k]].n+'</b>'+bars(counts,Math.max(1,...periods.flatMap(o=>o.pair.flatMap(p=>Object.values(p.counts)))),colors[k],true))
 
 
 
@@ -407,10 +433,10 @@ function paintDuo(){
  }
  html('dCommon','공통 연구 연대 '+common.length+'개')
 
- html('dSelection',o.l+'　'+(focusTerm?eraName(+focusTerm)+' 논문':'지도논문 목록'))
- $('dClear').hidden=!focusTerm
+ html('dSelection',o.l+'　'+(term?'‘'+timeline_esc(term)+'’':focusTerm?eraName(+focusTerm)+' 논문':'지도논문 목록'))
+ $('dClear').hidden=!focusTerm&&!term
  html('dLists',pair.map((p,k)=>{
-  const papers=p.docs.filter(r=>!focusTerm||firstYears(r).includes(+focusTerm))
+  const papers=p.docs.filter(r=>term?words[r.h].includes(term):!focusTerm||firstYears(r).includes(+focusTerm))
   return '<div><h3 style="color:'+colors[k]+'">'+B[dp[k]].n+' · '+papers.length+'편</h3><div class=dPaper>'+(papers.map(r=>'<article><div>'+timeline_esc(r.n)+'</div><small>'+r.y+'　'+r.u+'　저자 '+timeline_esc(r.author||'미상')+' · 지도교수 '+timeline_esc(r.a.join(' · '))+'</small></article>').join('')||'<small>해당 논문이 없습니다.</small>')+'</div></div>'
  }).join(''))
 }
@@ -674,8 +700,10 @@ $('listDetails').ontoggle=()=>{if($('listDetails').open)papers()}
 let panelFrame
 function refit(){
  cancelAnimationFrame(panelFrame)
- panelFrame=requestAnimationFrame(()=>{if(rows&&!$('mainViews').hidden){fitPanels();draw()}})
+ panelFrame=requestAnimationFrame(()=>{if(!$('duo').hidden&&periods.length){paintDuo()}else if(rows&&!$('mainViews').hidden){fitPanels();draw()}})
 }
+$('dPapers').ontoggle=()=>{if($('dPapers').open)pauseDuo()}
+$('dEpoch').ontoggle=()=>{if($('dEpoch').open)pauseDuo()}
 window.addEventListener('resize',refit)
 new ResizeObserver(refit).observe($('clock'))
 document.fonts.ready.then(refit)

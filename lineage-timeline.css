@@ -246,3 +246,83 @@ button,select,input{font-family:var(--sans);border-color:#d5d9e0;border-radius:8
  #timeline #lower nav{gap:1px}
  #timeline #lower #pn{font-size:10px;letter-spacing:-.4px}
 }
+
+#timeline #duo{min-width:0}
+#timeline #duoStage{display:grid;gap:8px;grid-template-rows:auto minmax(0,1.55fr) minmax(0,1fr);margin:0 0 12px}
+#timeline #duoStage section{padding:10px 14px;margin:0;min-height:0;min-width:0}
+#timeline #duoStage h2{font-size:16px}
+#timeline #duoStage #duoNav{background:#f6f7f9;border:0;display:grid;gap:5px;padding:7px 12px}
+#timeline #duoNav nav{gap:5px}
+#timeline #duoNav :is(button,select){font-size:12px;padding:4px 8px;min-height:28px}
+#timeline #duoNav .rates button{min-height:26px}
+#timeline #duoNav h2{margin-right:6px}
+#timeline #dRange{display:block;height:6px;accent-color:#e8590c;margin:2px 0}
+#timeline #duo .duoGrid{gap:10px}
+#timeline #duo #dPanels section{display:grid;grid-template-rows:auto auto 1fr;gap:6px}
+#timeline #duo #dPanels .row{gap:4px;flex-wrap:nowrap}
+#timeline #dPanels select{width:min(78%,360px);min-width:0;text-overflow:ellipsis}
+#timeline #dPanels strong{font-size:19px}
+#timeline #duo #dPanels .delta{font-size:13px}
+#timeline #duo .dField{margin:0;min-height:0;min-width:0;background:#fcf9f6}
+#timeline #duo .dSky{position:absolute;inset:0;aspect-ratio:auto}
+#timeline #duo .dEmpty{font-size:13px;padding:0 6px}
+#timeline #duo #duoGraph{display:flex;flex-direction:column;gap:4px;padding:8px 14px}
+#timeline #duoGraph h2{font-size:15px}
+#timeline #duoGraph .row{gap:4px;line-height:1.25}
+#timeline #dPlot{flex:1;min-height:0;margin:0;overflow:hidden}
+#timeline #dPlot svg{min-width:0;display:block;width:100%;height:100%}
+#timeline .who{font-size:13px;font-weight:700}
+#timeline #duo .cloudKey{display:inline-flex;align-items:center;gap:5px;font-size:11px}
+#timeline #duo .cloudKey i{width:58px;height:7px;border-radius:5px;background:linear-gradient(90deg,#66778c,#246389,#134574,#bc4a12,#922908)}
+#timeline #duo details[open] summary{margin-bottom:10px}
+#timeline #duo details summary{font-size:14px;font-weight:600}
+#timeline #duo details .duoGrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+#timeline #duo .bars button{min-height:22px}
+#timeline #duo .bars button.picked{background:#ffeedf}
+@media(max-width:1080px){
+ #timeline #duoNav h2{display:none}
+ #timeline #duoNav nav{gap:3px}
+ #timeline #duoNav :is(button,select){font-size:11px;padding:3px 5px}
+}
+@media(max-width:800px){
+ #timeline #duo #duoStage{gap:5px;grid-template-rows:auto minmax(0,1.28fr) minmax(0,1fr)}
+ #timeline #duo #duoStage section{padding:6px}
+ #timeline #duo #dPanels{gap:5px}
+ #timeline #duo #dPanels section{grid-template-rows:auto auto minmax(0,1fr);padding:5px;gap:4px}
+ #timeline #duo #dPanels .delta{flex-direction:column;font-size:12px;gap:0;align-items:start}
+ #timeline #duo #dPanels select{flex:1;padding:4px 1px;width:65%;font-size:12px}
+ #timeline #duo #dPanels strong{font-size:13px}
+ #timeline #duo #dPanels .dEmpty{font-size:11px}
+ #timeline #duo #dPanels small{font-size:10px}
+ #timeline #duoNav nav{justify-content:space-between}
+ #timeline #duo #duoGraph .row{font-size:11px}
+ #timeline #duoGraph h2,#timeline #duoGraph .who{font-size:12px}
+ #timeline #duoGraph .hintText{display:none}
+ #timeline #duo #duoGraph .cloudKey{font-size:10px}
+ #timeline #duo #duoGraph .cloudKey i{width:28px}
+ #timeline #duo details .bars button{grid-template-columns:65px 1fr 20px;font-size:10px;padding:3px}
+}
+@media(max-width:550px){
+ #timeline #duoNav #dBoth{font-size:0}
+ #timeline #duoNav #dBoth:after{content:"공통 시점";font-size:11px}
+ #timeline #duo #duoNav nav{display:grid;grid-template-columns:auto auto 1fr auto;gap:3px}
+ #timeline #duo #duoNav nav :is(button,select){padding:2px 3px;min-height:23px}
+ #timeline #duo #duoNav .rates button{flex:1}
+ #timeline #duoNav #dYear{min-width:0}
+ #timeline #duo #duoNav .rangeNav{display:flex;gap:2px;justify-content:center;grid-column:1/4}
+ #timeline #duoNav #dYear{flex:1}
+ #timeline #duo #duoGraph .cloudKey{display:none}
+}
+#timeline:has(#duo:not([hidden]))>header small{display:none}
+#timeline:has(#duo:not([hidden]))>header:before{content:"학맥·학풍 / 교수 비교"}
+#timeline #duo .rates button{white-space:nowrap}
+@media(max-width:550px){
+ #timeline #duo #duoNav nav{grid-template-columns:auto auto auto auto auto}
+ #timeline #duo #duoNav .rangeNav{grid-column:1/5}
+ #timeline #duo #duoNav nav button{font-size:10px;white-space:nowrap}
+ #timeline #duo #duoNav nav #dBoth,#timeline #duo #duoNav nav #dEnd{font-size:0}
+ #timeline #duoNav #dEnd:after{content:"끝";font-size:11px}
+ #timeline #duo #duoNav nav #dStep{width:100%;grid-column:4/-1}
+ #timeline #duo #duoNav .rangeNav{grid-column:1/4}
+}
+@media(min-width:820px){#timeline:has(#duo:not([hidden]))>header:before{display:none}}
