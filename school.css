@@ -195,3 +195,23 @@ section.sc-sec { margin: 30px 0; }
   .sc-linbar { grid-template-columns: 96px 1fr 40px; gap: 8px; }
   .sc-tlist li { grid-template-columns: 36px 1fr; } .sc-tlist .w { display: none; }
 }
+
+/* 영역 이름표·테두리·네모 고르기 (2026-12-26) */
+.sc-region-hull { fill: #2a78d6; fill-opacity: .035; stroke: #5d6b80; stroke-opacity: .45; stroke-width: 1; stroke-dasharray: 5 4; vector-effect: non-scaling-stroke; pointer-events: none; }
+.sc-region-label { cursor: pointer; }
+.sc-region-label text { transform: scale(var(--kr, 1)); paint-order: stroke; stroke: #fcfcfb; stroke-width: 4px; stroke-linejoin: round; }
+.sc-region-label text.nm { font-size: 15px; font-weight: 700; fill: var(--ink); }
+.sc-region-label text.sub { font-size: 11px; fill: var(--muted); }
+.sc-region-label:hover text.nm, .sc-region-label:focus text.nm { fill: var(--accent); }
+.sc-region-label:focus { outline: none; }
+.sc-stage svg.brush { cursor: crosshair; }
+.sc-brush { fill: #2a78d6; fill-opacity: .08; stroke: #2a78d6; stroke-width: 1.5; stroke-dasharray: 4 3; pointer-events: none; }
+#brushBtn[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); color: var(--ink); }
+.sc-area-bars .bar { position: relative; overflow: visible; }
+.sc-area-bars .bar b { position: absolute; top: -3px; bottom: -3px; width: 2px; background: var(--ink); opacity: .55; }
+.sc-area-bars .v small { color: var(--muted); margin-left: 4px; }
+.sc-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 10px; }
+.sc-chip { display: inline-flex; gap: 6px; align-items: baseline; font-size: 12.5px; padding: 2px 10px; border: 1px solid var(--line-2); border-radius: 999px; background: #fff; color: var(--ink); text-decoration: none; }
+.sc-chip b { font-variant-numeric: tabular-nums; color: var(--muted); font-weight: 600; }
+.sc-chip small { color: var(--muted); }
+a.sc-chip:hover { border-color: var(--ink); }

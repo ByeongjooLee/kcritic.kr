@@ -170,3 +170,10 @@ test('school page ships its local dependencies and is linked from the lineage ta
  assert(page.includes('<h1>학맥·학풍</h1>')&&page.includes("shell('lineage')"));
  assert(fs.readFileSync(path.join(root,'lineage.js'),'utf8').includes('/school.html?prof='));
 });
+
+test('school map can name its areas and summarize a drawn region from public coordinates and topics only',()=>{
+ const page=fs.readFileSync(path.join(root,'school.html'),'utf8'),js=fs.readFileSync(path.join(root,'school.js'),'utf8');
+ for(const id of ['showRegions','regionK','brushBtn'])assert(page.includes(`id="${id}"`),id);
+ for(const f of ['function computeRegions','function showArea','function kmeans','rng(42)'])assert(js.includes(f),f);
+ assert(!/fetch\([^)]*school-style-(?!public)/.test(js),'areas use only the public JSON');
+});
