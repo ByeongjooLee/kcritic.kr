@@ -430,7 +430,7 @@ el('plus').onclick = () => { const r = svg.getBoundingClientRect(); zoomTo(k * 1
 el('minus').onclick = () => { const r = svg.getBoundingClientRect(); zoomTo(k / 1.3, r.width / 2, r.height / 2); };
 el('zoomReset').onclick = fitAll;
 function goProf(id) {   // 목록·요약에서 교수 이름을 누르면: 고르고, 지도를 그 교수 자리로 크게 옮기고, 지도가 보이게 내린다
-  const p = P.get(id); if (!p) return; area = null; markRegion(); select(id, 'prof'); flyTo(p); el('viewport').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  const p = P.get(id); if (!p) return; area = null; markRegion(); select(id, 'prof', true); flyTo(p); el('viewport').scrollIntoView({ block: 'center', behavior: 'smooth' });
 }
 function flyTo(n) { const r = svg.getBoundingClientRect(); const nk = Math.max(k, 2.2); k = nk; tx = r.width / 2 - n.x * k; ty = r.height / 2 - n.y * k; apply(); }
 
@@ -447,8 +447,8 @@ function relOf(a, b) {   // 두 교수의 관계 (닮은 교수 목록의 꼬리
   const u = new Set(a.unis || []); return (b.unis || []).some(x => u.has(x)) ? '같은 대학' : '';
 }
 function tile(v, label, sub) { return `<div class="sc-tile"><b>${v}</b><span>${label}</span>${sub ? `<small>${sub}</small>` : ''}</div>`; }
-function select(id, kind) { selected = { id, kind }; area = null; markRegion(); showDetail(); paint(); }
-function showDetail() {
+function select(id, kind, stay) { selected = { id, kind }; area = null; markRegion(); showDetail(stay); paint(); }   // stay = 상세 쪽으로 내리지 않는다(지도를 보이게 할 때)
+function showDetail(stay) {
   const box = el('detail'); if (!selected) { box.innerHTML = ''; return; }
   if (selected.kind === 'prof') {
     const p = P.get(selected.id), adv = (byAdv.get(p.id) || []).slice().sort((a, b) => (a.year || '').localeCompare(b.year || '')), col = colorOf(p), rs = p.resid;
@@ -477,7 +477,7 @@ ${edgesIn.length || edgesOut.length ? `<h3>교수 간 지도 간선</h3><p>${edg
   box.querySelectorAll('[data-thesis]').forEach(x => x.onclick = e => { e.preventDefault(); select(x.dataset.thesis, 'thesis'); });
   box.querySelectorAll('[data-prof]').forEach(x => x.onclick = e => { e.preventDefault(); goProf(x.dataset.prof); });
   box.querySelectorAll('[data-region]').forEach(x => x.onclick = e => { e.preventDefault(); const r = areaRows()[+x.dataset.region]; if (r) showRegion(r); });
-  box.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  if (!stay) box.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
 }
 
 // ── 계보 × 토픽 히트맵

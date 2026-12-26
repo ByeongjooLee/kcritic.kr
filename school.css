@@ -225,11 +225,11 @@ a.sc-chip:hover { border-color: var(--ink); }
 .sc-heat.sc-sch thead th { white-space: nowrap; max-width: none; }
 .sc-focus { pointer-events: none; }
 .sc-focus circle, .sc-focus text { transform: scale(var(--kr, 1)); }
-.sc-focus .ring { fill: none; stroke: #6d28d9; stroke-width: 3px; }
-.sc-focus .pulse { fill: none; stroke: #6d28d9; stroke-width: 2px; opacity: 0; animation: sc-pulse 1.6s ease-out 3; transform-origin: 0 0; }
+.sc-focus .ring { fill: none; stroke: var(--accent); stroke-width: 3px; }
+.sc-focus .pulse { fill: none; stroke: var(--accent); stroke-width: 2px; opacity: 0; animation: sc-pulse 1.6s ease-out 3; transform-origin: 0 0; }
 @keyframes sc-pulse { 0% { opacity: .8; transform: scale(var(--kr, 1)); } 100% { opacity: 0; transform: scale(calc(var(--kr, 1) * 2.6)); } }
 @media (prefers-reduced-motion: reduce) { .sc-focus .pulse { animation: none; } }
 .sc-focus text { paint-order: stroke; stroke: #fff; stroke-width: 5px; stroke-linejoin: round; }
-.sc-focus text.nm { font-size: 22px; font-weight: 800; fill: #6d28d9; }   /* 영역 이름(먹색)·학교 겹쳐 보기(빨강)·강조색(주황)과 겹치지 않는 보라 */
-.sc-focus text.sub { font-size: 12px; font-weight: 600; fill: #6d28d9; }
+.sc-focus text.nm { font-size: 22px; font-weight: 800; fill: var(--accent); }   /* 사이트 강조색 — 영역 이름(먹색)과 구별 */
+.sc-focus text.sub { font-size: 12px; font-weight: 600; fill: var(--ink); }
 .sc-node.focus text { display: none; }
