@@ -47,12 +47,12 @@ test('school-style topics are the formal 20-topic model and stay internally cons
  // 토픽 20개 모형의 효과 행은 표본이 다르므로 따로 표시된다
  const e20=data.effects.filter(e=>e.rep==='lda20'&&e.tier==='all');assert.equal(e20.length,7);for(const e of e20)assert.equal(e.n_theses,data.summary.theses_with_topics);
 });
-test('school page defaults to the topic view, keeps the map view as a choice, and never prints topic numbers',()=>{
+test('school page opens on the map view with 16 areas, keeps the topic view as a choice, and never prints topic numbers',()=>{
  const page=fs.readFileSync(path.join(root,'school.html'),'utf8'),js=fs.readFileSync(path.join(root,'school.js'),'utf8');
  for(const id of ['view-topic','view-map','topicList','topicSelect','topicPanel','map','heat','effects','detail'])assert(page.includes(`id="${id}"`),id);
- assert(/id="view-map"[^>]*hidden/.test(page));assert(!/id="view-topic"[^>]*hidden/.test(page));
+ assert(/id="view-topic"[^>]*hidden/.test(page));assert(!/id="view-map"[^>]*hidden/.test(page));assert(page.includes('<option value="16" selected>'));assert(js.includes('regionK = 16'));
  assert(page.includes('data-view="topic"')&&page.includes('data-view="map"'));
- assert(js.includes("'kc-school-view'"));assert(js.includes("q.get('view')"));
+ assert(!js.includes("'kc-school-view'"),'the default view is not overridden by a remembered one');assert(js.includes("q.get('view')"));
  assert(!js.includes('`t${k} `'),'topic labels must be words, not t-numbers');
  assert(js.includes("colorBy = 'root'"),'map colours default to lineage');assert(page.indexOf('<option value="root">')<page.indexOf('<option value="group">'));
  for(const old of ['형제','삼촌','조부 '])assert(!page.includes(old)&&!js.includes(old),old);

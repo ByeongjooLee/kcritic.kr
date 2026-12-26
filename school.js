@@ -2,7 +2,7 @@
 // 데이터: /site/data/school-style-public.json (export_school_style.py → export_school_style_k20.py). 벡터·초록·본문은 들어 있지 않고,
 // 2차원 좌표(t-SNE)·토픽 비중(정식 LDA 20개, 교수·논문마다 상위 5개)·잔차 유사도·지도교수 순위·공개 서지만 쓴다. 교수 간 지도 간선은 같은 파일의 edges.
 // 보기 둘: topic = 주제를 골라 그 주제의 낱말·계보·박사논문을 본다(기본) / map = 교수·논문 지도 + 계보별 주제 분포 + 관계 효과 표(처음 만든 화면).
-// 보기는 ?view=topic|map 과 localStorage kc-school-view 로 기억한다. ?prof= · ?root= · ?tw= 로 들어오면 지도 보기를 연다.
+// 학풍을 열면 지도 보기·영역 16개가 기본이다(2026-12-26 연구자 「학풍 눌렀을 때 16개가 기본페이지로」). ?view=topic|map 으로 보기를 고르고(마지막 보기를 기억하던 localStorage 는 쓰지 않는다), ?topic= 만 있으면 주제 보기.
 // 지도의 가중치(2026-12-12): 교수 점 크기 기준(sizeBy) · 고른 주제의 비중만큼 점 크기·진하기(topicFocus + topicGrade, 주소 ?tw=) ·
 // 지도교수→논문 선 굵기 = 그 논문에서 지도교수 묶음의 순위(lineWeight) · 그 선을 모두 그리기(allLines). 모두 공개 JSON 에 이미 있는 값만 쓴다.
 // 교수 사이 유사도(2026-12-12, export_school_style_profsim.py): professors[].near = 닮은 교수 8명과 z, edges[].w = 지도 간선 두 끝의 z.
@@ -40,7 +40,7 @@ const focusG = document.createElementNS(svgNS, 'g'); focusG.setAttribute('class'
 let k = 1, tx = 0, ty = 0;   // 확대 배율·이동
 const hullG = document.createElementNS(svgNS, 'g'); hullG.setAttribute('class', 'sc-region-hulls');   // 영역 테두리(점 아래)
 const labelG = document.createElementNS(svgNS, 'g'); labelG.setAttribute('class', 'sc-region-labels');   // 영역 이름표(점 위)
-let showRegions = true, regionK = 10, GTH = null, area = null, brushMode = false, brush = null;   // area = 지금 요약한 영역 {ids, title}
+let showRegions = true, regionK = 16, GTH = null, area = null, brushMode = false, brush = null;   // area = 지금 요약한 영역 {ids, title}
 
 function colorOf(n) {
   if (colorBy === 'group') return n.group == null ? OTHER : (n.group === 7 ? OTHER : PALETTE[n.group]);
@@ -585,7 +585,6 @@ function showView(v) {
   if (v === 'map' && !mapShown) requestAnimationFrame(() => { mapShown = true; fitAll(); const n = selected && (P.get(selected.id) || T.get(selected.id)); if (n) flyTo(n); });   // 숨겨진 동안에는 크기를 잴 수 없어, 보일 때 맞춘다
 }
 function setView(v) {
-  try { localStorage.setItem('kc-school-view', v); } catch (_) {}
   showView(v);
   setUrl(q => { q.set('view', v); if (v === 'topic') { q.delete('prof'); q.delete('root'); q.delete('tw'); if (topicSel != null) q.set('topic', topicSel); } else { q.delete('topic'); if (topicFocus != null) q.set('tw', topicFocus); } });
 }
@@ -682,9 +681,8 @@ fetch('/site/data/school-style-public.json' + (VER ? '?v=' + VER : '')).then(r =
   const tw0 = qw != null && qw !== '' && TP.has(+qw) ? +qw : null;
   const first = topicOrder().stable[0] || D.topics[0];
   topicSel = qt != null && qt !== '' && TP.has(+qt) ? +qt : first.id; renderTopicList(); renderTopicPanel();
-  let saved = null; try { saved = localStorage.getItem('kc-school-view'); } catch (_) {}
   const deep = (want && P.has(want)) || (lin && L.has(lin)) || tw0 != null;   // 교수·계보·주제 비중을 가리키는 주소는 지도 보기에서만 뜻이 있다
-  const v0 = VIEWS.includes(qv) ? qv : deep ? 'map' : qt != null ? 'topic' : VIEWS.includes(saved) ? saved : 'topic';
+  const v0 = VIEWS.includes(qv) ? qv : deep ? 'map' : qt != null ? 'topic' : 'map';
   if (v0 === 'map') {
     if (want && P.has(want)) select(want, 'prof');
     if (lin && L.has(lin)) { lineageFocus = lin; renderLineages(); paint(); markHeatRow(); el('clearFocus').disabled = false; }
