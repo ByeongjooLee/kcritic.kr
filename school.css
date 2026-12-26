@@ -233,3 +233,6 @@ a.sc-chip:hover { border-color: var(--ink); }
 .sc-focus text.nm { font-size: 22px; font-weight: 800; fill: var(--accent); }   /* 사이트 강조색 — 영역 이름(먹색)과 구별 */
 .sc-focus text.sub { font-size: 12px; font-weight: 600; fill: var(--ink); }
 .sc-node.focus text { display: none; }
+.sc-pnames { pointer-events: none; }
+.sc-pname text { font-size: 11px; font-weight: 600; fill: var(--ink); paint-order: stroke; stroke: #fcfcfb; stroke-width: 3.5px; stroke-linejoin: round; transform: scale(var(--ks, 1)); }
+.sc-pname.dim { opacity: .12; } .sc-pname.focus { display: none; }

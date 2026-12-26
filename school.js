@@ -36,6 +36,7 @@ const VER = ((document.currentScript && document.currentScript.src || '').match(
 const svg = el('map'), g = document.createElementNS(svgNS, 'g'); svg.append(g);
 const adviseeG = document.createElementNS(svgNS, 'g'); adviseeG.setAttribute('class', 'sc-advisee-lines');   // 선택한 교수 → 그 제자 논문 선 (지도교수 효과가 '평균적 쏠림'임을 보이기 위해)
 const simG = document.createElementNS(svgNS, 'g'); simG.setAttribute('class', 'sc-sim-lines');
+const nameG = document.createElementNS(svgNS, 'g'); nameG.setAttribute('class', 'sc-pnames');   // 교수 이름은 모든 점 위 층에 둔다 — 뒤에 그린 점에 가리지 않게(2026-12-26 연구자 「노드 때문에 교수 이름이 가리지 않게」)
 const focusG = document.createElementNS(svgNS, 'g'); focusG.setAttribute('class', 'sc-focus');   // 고른 교수의 자리를 크게: 고리와 큰 이름표(화면에서 늘 같은 크기)
 let k = 1, tx = 0, ty = 0;   // 확대 배율·이동
 const hullG = document.createElementNS(svgNS, 'g'); hullG.setAttribute('class', 'sc-region-hulls');   // 영역 테두리(점 아래)
@@ -88,6 +89,7 @@ function renderLineages() {
 
 // ── 지도 그리기
 function draw() {
+  nameG.innerHTML = '';
   g.innerHTML = '';
   if (showEdges) for (const e of D.edges) {
     const s = P.get(e.s), t = P.get(e.t); if (!s || !t) continue;
@@ -100,6 +102,7 @@ function draw() {
     const w = topicW(t), gr = node(t, 'thesis', w == null ? 2.6 : 1.8 + 4.2 * w); g.append(gr);
   }
   for (const p of D.professors) { const w = topicW(p); g.append(node(p, 'prof' + (p.source === 'descendants' ? ' virtual' : ''), profR(p) * (w == null ? 1 : .75 + .75 * w))); }
+  g.append(nameG);
   drawRegions(); drawSchool();
   paint();
 }
@@ -330,7 +333,7 @@ function markSchoolRow() { el('schools')?.querySelectorAll('tr[data-uni]').forEa
 function node(n, cls, r) {
   const gr = document.createElementNS(svgNS, 'g'); gr.setAttribute('class', 'sc-node ' + cls); gr.setAttribute('transform', `translate(${n.x},${n.y})`); gr.dataset.id = n.id; gr.dataset.kind = cls.startsWith('prof') ? 'prof' : 'thesis';
   const c = document.createElementNS(svgNS, 'circle'); c.setAttribute('r', r); c.setAttribute('fill', colorOf(n)); if (cls.includes('virtual')) c.setAttribute('stroke', colorOf(n)); gr.append(c);
-  if (cls.startsWith('prof') && (n.source === 'descendants' || (n.n_advisees || 0) >= 8)) { const tx_ = document.createElementNS(svgNS, 'text'); tx_.setAttribute('x', r + 3); tx_.setAttribute('y', 4); tx_.textContent = n.name; gr.append(tx_); }
+  if (cls.startsWith('prof') && (n.source === 'descendants' || (n.n_advisees || 0) >= 8)) { const lb = document.createElementNS(svgNS, 'g'); lb.setAttribute('class', 'sc-pname'); lb.setAttribute('transform', `translate(${n.x},${n.y})`); const tx_ = document.createElementNS(svgNS, 'text'); tx_.setAttribute('x', r + 3); tx_.setAttribute('y', 4); tx_.textContent = n.name; lb.append(tx_); nameG.append(lb); gr._label = lb; }
   gr.onmouseenter = ev => tip(n, gr.dataset.kind, ev); gr.onmousemove = ev => moveTip(ev); gr.onmouseleave = hideTip;
   gr.onclick = ev => { ev.stopPropagation(); select(n.id, gr.dataset.kind); };
   return gr;
@@ -354,6 +357,7 @@ function paint() {
     const ar = !sel && area ? area.ids : null, dim = !vis || (sel && !related.has(n.id)) || (ar && !ar.has(n.id)), w = topicW(n);
     x.classList.toggle('dim', !!dim); x.classList.toggle('hi', !!sel && related.has(n.id));
     x.classList.toggle('focus', !!sel && selected.kind === 'prof' && n.id === sel.id && x.dataset.kind === 'prof');   // 큰 이름표가 붙으면 점 옆 작은 이름은 감춘다
+    if (x._label) { x._label.classList.toggle('dim', x.classList.contains('dim')); x._label.classList.toggle('focus', x.classList.contains('focus')); x._label.style.opacity = x.style.opacity; }
     x.style.opacity = !dim && !sel && w != null ? (.1 + .9 * Math.pow(w, .7)).toFixed(2) : '';   // 주제 비중만큼 진하게 (선택 중에는 선택한 관계가 먼저)
     x.querySelector('circle').setAttribute('fill', x.classList.contains('virtual') ? '#fff' : colorOf(n)); if (x.classList.contains('virtual')) x.querySelector('circle').setAttribute('stroke', colorOf(n));
   });
