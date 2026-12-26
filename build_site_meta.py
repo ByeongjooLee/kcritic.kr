@@ -158,6 +158,10 @@ def counts_for(did):
             add("뜻 검색·태그 범위(본문 색인)", r.get("corpus_size"))
         c = load("site/data/thesis-citations-public.json")
         add("참고문헌 연결이 있는 논문", len(c["citing_by_thesis"]) if c else None)
+        w = load("site/data/thesis-writers-public.json")
+        if w:
+            add("「주로 다룬 작가」 태그가 붙은 논문(자동, 검수 전)", len(w["theses"]))
+            add("「주로 다룬 작가」로 붙은 작가 이름", len({n for t in w["theses"] for n in t["writers"]}))
     elif did == "lineage":
         g = load("site/data/genealogy-library.json")
         if g:

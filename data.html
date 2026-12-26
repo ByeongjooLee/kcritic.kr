@@ -418,7 +418,7 @@
    "@type": "Dataset",
    "@id": "https://kcritic.kr/data.html#theses",
    "name": "현대문학 박사학위논문 서지 — kcritic",
-   "description": "한국 현대문학 박사학위논문의 제목·저자·연도·학위 수여 대학·지도교수와 RISS 상세 화면 주소. 본문에서 자동으로 뽑은 인물·개념어 태그와, 보유 논문끼리의 참고문헌 연결도 싣는다.",
+   "description": "한국 현대문학 박사학위논문의 제목·저자·연도·학위 수여 대학·지도교수와 RISS 상세 화면 주소. 본문에서 자동으로 뽑은 인물·개념어 태그와, 보유 논문끼리의 참고문헌 연결도 싣는다. 본문에서 작가 이름을 세어 붙인 「주로 다룬 작가」 태그(자동, 연구자 검수 전)는 따로 싣는다.",
    "url": "https://kcritic.kr/data.html#theses",
    "inLanguage": "ko",
    "isAccessibleForFree": true,
@@ -439,6 +439,11 @@
     {
      "@type": "DataDownload",
      "contentUrl": "https://kcritic.kr/site/data/thesis-topics-public.json",
+     "encodingFormat": "application/json"
+    },
+    {
+     "@type": "DataDownload",
+     "contentUrl": "https://kcritic.kr/site/data/thesis-writers-public.json",
      "encodingFormat": "application/json"
     },
     {
