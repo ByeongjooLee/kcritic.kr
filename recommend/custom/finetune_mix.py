@@ -9,6 +9,8 @@
   - 박사논문은 평가할 때와 같은 꼴로 만든다: (제목 + 공개 태그) ⊕ 본문 조각 평균. 학습할 때는 논문마다 조각 --t-chunks 개를 무작위로 뽑는다.
   - --init 으로 앞서 미세조정한 모델에서 이어서 학습할 수 있다.
   - --hard-neg N: cite_kk 걸음에만, 인용하는 글마다 bge 이웃 10~100위 가운데 인용하지 않은 글 N편을 부정 예로 더한다.
+      --hard-neg-file 을 주면 build_hardneg.py 가 만든 목록에서 뽑는다(--hard-neg-kind w 같은 작가·비인용 / n 지금 모델의 이웃 / wn).
+      후보가 N편보다 적은 질의에는 아무 글이나 N편을 넣는다(묶음 안 부정 예와 같은 구실).
 모든 쌍은 1단계의 엄격한 나눔을 따른다 — val·test 글은 어느 쪽으로도, 부정 예로도 쓰지 않는다.
 조각·초록은 학습할 때만 읽고 어디에도 쓰지 않는다.
 
@@ -61,6 +63,8 @@ def main():
     ap.add_argument("--max-len", type=int, default=384); ap.add_argument("--lr", type=float, default=1e-5); ap.add_argument("--wd", type=float, default=0.01)
     ap.add_argument("--tau", type=float, default=0.02); ap.add_argument("--warmup", type=float, default=0.1); ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--hard-neg", type=int, default=0); ap.add_argument("--eval-every", type=int, default=0)
+    ap.add_argument("--hard-neg-file", help="build_hardneg.py 가 만든 오답 목록(npz). 주면 bge 이웃 대신 이것을 쓴다")
+    ap.add_argument("--hard-neg-kind", default="w", choices=["w", "n", "wn"], help="w 같은 작가·비인용 · n 지금 모델의 이웃 · wn 작가 오답, 없으면 이웃")
     ap.add_argument("--max-steps", type=int, default=0, help="시험용"); ap.add_argument("--no-eval", action="store_true")
     a = ap.parse_args(); t0 = time.time()
     out = os.path.join(os.path.abspath(a.out), a.name)
@@ -111,14 +115,19 @@ def main():
     for p in E.model.embeddings.parameters(): p.requires_grad_(False)
     params = [p for p in E.model.parameters() if p.requires_grad]
     desc = ", ".join("{}: {}쌍×{}걸음(묶음 {})".format(k, len(v["a"]), plan.count(k), v["bs"]) for k, v in tasks.items())
-    shown = {k: v for k, v in vars(a).items() if k not in ("priv", "kci_base", "thesis_docvec", "index", "pairs", "pairs2", "model", "init", "tokenizer", "out", "tasks")}
+    shown = {k: v for k, v in vars(a).items() if k not in ("priv", "kci_base", "thesis_docvec", "index", "pairs", "pairs2", "model", "init", "tokenizer", "out", "tasks", "hard_neg_file")}
     say(f"과제 {desc} · 모두 {total}걸음 · 조각을 읽은 박사논문 {len(chunks)} · 이어서 학습 {'예' if a.init else '아니오'} · 인자 {shown}")
 
     hn = None
     if a.hard_neg and "cite_kk" in tasks:
-        hn = hard_negatives(D, C.center(D.K["abs"]), np.unique(tasks["cite_kk"]["a"]), G["A"])
+        if a.hard_neg_file:
+            import build_hardneg as HN
+            hn = HN.load(a.hard_neg_file, a.hard_neg_kind)
+            assert set(int(q) for q in np.unique(tasks["cite_kk"]["a"])) <= set(hn), "오답 목록이 학습 쌍의 질의를 다 덮지 않는다"
+        else:
+            hn = hard_negatives(D, C.center(D.K["abs"]), np.unique(tasks["cite_kk"]["a"]), G["A"])
         ok = mask["k"] == 0; hn = {q: v[ok[v]] for q, v in hn.items()}
-        say(f"어려운 부정 예: 글마다 후보 {np.mean([len(v) for v in hn.values()]):.1f}편")
+        say(f"어려운 부정 예({a.hard_neg_kind if a.hard_neg_file else 'bge 이웃'}): 글마다 후보 {np.mean([len(v) for v in hn.values()]):.1f}편 · 후보가 있는 질의 {sum(len(v) >= a.hard_neg for v in hn.values())}/{len(hn)}")
 
     opt = torch.optim.AdamW(params, lr=a.lr, weight_decay=a.wd)
     wu = max(1, int(total * a.warmup))
@@ -146,7 +155,7 @@ def main():
         np.save(os.path.join(out, "kci_abs.f16.npy"), Xk.astype(np.float16)); np.save(os.path.join(out, "essay_plain.f16.npy"), Xe.astype(np.float16))
         E.save(out, a.model)
 
-    log = {"args": {k: v for k, v in vars(a).items() if k in ("tasks", "batch", "batch_t", "t_chunks", "max_len", "lr", "tau", "warmup", "seed", "hard_neg")},
+    log = {"args": {k: v for k, v in vars(a).items() if k in ("tasks", "batch", "batch_t", "t_chunks", "max_len", "lr", "tau", "warmup", "seed", "hard_neg", "hard_neg_kind")},
            "init": bool(a.init), "val": []}
     if not a.no_eval:
         r, _, _ = val("시작"); log["val"].append({"step": 0, **r})
