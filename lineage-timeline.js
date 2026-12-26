@@ -154,7 +154,7 @@ function paint(){
  $('tip').hidden=true
  const width=geo.clientWidth,height=geo.clientHeight,scale=Math.min(width/w,height/h)*z
  if(!scale)return
- let boxes=[],labels='',f=width>600?14:11
+ let boxes=[],labels='',f=width>600?14:width<200?9:11
  for(const el of [...$('dots').children].reverse()){
   let u=el.dataset.school,n=el.dataset.n,r=+el.dataset.radius*scale/z
   r*=Math.min(1,650/height)
@@ -470,26 +470,39 @@ function aggregateEra(g){
  }
  return {data,values,inferred}
 }
+function compact(){return innerWidth>=820||innerHeight>=600}
+function fitPanels(){
+ if(!compact()||$('mainViews').hidden)return
+ const box=$('grid'),root=$('timeline')
+ const space=Math.max(375,Math.min(1150,innerHeight-box.getBoundingClientRect().top-scrollY-14))
+ const upper=Math.round(innerWidth<820?space*.49+20:space*.565+20)
+ root.style.setProperty('--upper',upper+'px')
+ root.style.setProperty('--lower',space-upper+'px')
+}
 function inlineTrends(){
- const r=rows[idx],host=$('chart'),left=146
- const width=Math.max(482,host.clientWidth-left-1),dx=(width-36)/rows.length,x=i=>18+dx*(i+.5),cx=x(idx),height=24,base=128,end=base+decades.length*height,total=end+24
+ const r=rows[idx],host=$('chart'),left=innerWidth<820&&compact()?73:compact()&&host.clientWidth<610?126:146
+ const fit=compact(),H=host.clientHeight,base=fit?Math.max(48,Math.min(100,Math.round(H*.21))):128
+ const floor=fit?base-18:77
+ const width=Math.max(fit?85:482,host.clientWidth-left-1),dx=(width-36)/rows.length,x=i=>18+dx*(i+.5),cx=x(idx),height=fit?(H-base-1)/decades.length:24,end=base+decades.length*height,total=fit?H:end+24
+ host.style.setProperty('--bar',floor+'px')
+ host.style.setProperty('--rh',height+'px')
  const max=Math.max(1,...rows.map(o=>o.era.data.length)),peak=Math.max(1,...rows.flatMap(o=>decades.slice(0,-1).map(y=>o.era.values[y])))
  const text=(xx,y,t,color='#526879',size=12)=>'<text text-anchor="middle" x="'+xx+'" y="'+y+'" style="font-size:'+size+'px;fill:'+color+'">'+t+'</text>'
  const rect=(a,b,w,h,c,extra='')=>'<rect x="'+a+'" y="'+b+'" width="'+w+'" height="'+h+'" fill="'+c+'" '+extra+'/>'
  const line=(x1,y1,x2,y2,c)=>'<path d="M'+x1+' '+y1+' L'+x2+' '+y2+'" stroke="'+c+'"/>'
  const n=r.era.data.length
  let header='<div class="colTop"><div><b>학위 수여 연도 →</b><br>'+(cum?'누적 ':'기간 ')+n+'편</div><small>'+max+'편<br><br>0</small></div><div class="colSub">연구 대상 시대 ↓</div><div class="colNames"><span>대상 연대</span><span>편수</span><span id="rankMode">증감</span></div>'
- let art=line(0,19,width,19,'#dde5ea')+line(0,77,width,77,'#ccd9df'),over=''
+ let art=line(0,14,width,14,'#dde5ea')+line(0,floor,width,floor,'#ccd9df'),over=''
  rows.forEach((o,i)=>{
-  const xx=x(i),w=Math.min(62,dx*.68),h=o.era.data.length*58/max,hot=idx===i
-  if(step>1||o.b%5===0&&o.b<2025||i===0||i===rows.length-1){
-   const yr=step>1?o.l.replace(/(?:19|20)([0-9]{2})/g,'$1'):o.b
-   art+=text(xx,95,yr)+text(xx,end+17,yr)
+  const xx=x(i),w=Math.min(62,dx*.68),h=o.era.data.length*(floor-14)/max,hot=idx===i
+  if(width<380?(i===0||i===rows.length-1||i===Math.floor(rows.length/2)):step>1||o.b%5===0&&o.b<2025||i===0||i===rows.length-1){
+   const yr=width<380?o.b:step>1?o.l.replace(/(?:19|20)([0-9]{2})/g,'$1'):o.b
+   art+=text(xx,floor+14,yr,'#526879',width<490?10:11)+(fit?'':text(xx,end+17,yr))
   }
-  art+=rect(xx-w/2,77-h,w,h,hot?'#e8590c':i>idx?'#d6dbe3':'#64748b')
-  if(hot||step>1)art+=text(xx,72-h,o.era.data.length,hot?'#b34415':'#31596a')
+  art+=rect(xx-w/2,floor-h,w,h,hot?'#e8590c':i>idx?'#d6dbe3':'#64748b')
+  if(hot||step>1&&dx>30)art+=text(xx,floor-3-h,o.era.data.length,hot?'#b34415':'#31596a')
  })
- art+=text(width/2,118,(cum?'1976년부터 ':'')+r.b+'년'+(cum?'까지 누적':step===1?' 수여':(' 포함 · '+r.l+' 수여'))+'　·　진할수록 논문이 많습니다','#425d70')
+ if(!fit)art+=text(width/2,118,(cum?'1976년부터 ':'')+r.b+'년'+(cum?'까지 누적':step===1?' 수여':(' 포함 · '+r.l+' 수여'))+'　·　진할수록 논문이 많습니다','#425d70')
  const samples=decades.map(y=>idx&&(cum||r.b-r.a===rows[idx-1].b-rows[idx-1].a)?signed(r.era.values[y]-rows[idx-1].era.values[y]):'—')
  $('writerHits').hidden=true
 
@@ -518,8 +531,8 @@ function inlineTrends(){
   rows.forEach((o,i)=>{
    let v=o.era.values[k],level=Math.min(1,Math.sqrt(v/peak)),future=i>idx
    let color=!v?'#f0f3f6':k===0?'#727e90':'#405674',op=!v?1:(.14+.86*level)*(future?.38:1)
-   art+=rect(x(i)-dx/2+1,top+1,dx-2,height-2,color,'rx="2" opacity="'+op+'"')
-   if(v&&(dx>32||idx===i&&dx>20))art+=text(x(i),top+16,v,op>.58?'white':'#193a46',11)
+   art+=rect(x(i)-dx/2+Math.min(1,dx*.115),top+1,dx-Math.min(2,dx*.23),height-2,color,'rx="2" opacity="'+op+'"')
+   if(v&&(dx>32||idx===i&&dx>20))art+=text(x(i),top+height/2+4,v,op>.58?'white':'#193a46',11)
   })
   if(active)art+=rect(18,top,width-36,height,'none','stroke="#e8590c" stroke-width="1.7"')
   over+='<rect class="hit" data-k="'+k+'" y="'+top+'" width="'+width+'" height="'+height+'"/>'
@@ -561,13 +574,14 @@ function countWords(data){
 }
 function placeWords(counts,cloudNodes,previousLayout,host,wordFilter,click,design){
  let ranked=[...counts].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0],'ko')).slice(0,26)
+ const vh=520*host.clientHeight/Math.max(1,host.clientWidth),scale=Math.min(1.2,Math.max(.63,Math.sqrt(vh/272)))
  let boxes=[],layout=new Map(),max=ranked[0]?.[1]||1
  for(let [word,n] of ranked){
-  const style=design(word,n,ranked.length,max),size=Math.min(style.size,460/word.length),w=(size*word.length+14)/2,h=(size*1.1+10)/2
+  const style=design(word,n,ranked.length,max),size=Math.min(style.size*scale,460/word.length),w=(size*word.length+14)/2,h=(size*1.1+10)/2
   let prev=previousLayout.get(word),best=null,cost=Infinity
   for(let j=0;j<2500;j++){
-   let a=j*2.39996,rad=3.4*Math.sqrt(j),x=260+rad*1.9*Math.cos(a),y=136+rad*Math.sin(a)
-   if(x-w<1||x+w>519||y-h<1||y+h>271)continue
+   let a=j*2.39996,rad=3.4*Math.sqrt(j),x=260+rad*1.9*Math.cos(a),y=vh/2+rad*Math.sin(a)
+   if(x-w<1||x+w>519||y-h<1||y+h>vh-1)continue
    let score=rad+(prev?1.25*Math.hypot((prev.x-x)/1.9,prev.y-y):0)
    if(rad>cost)break
    if(score>=cost||boxes.some(b=>Math.abs(b.x-x)<w+b.w&&Math.abs(b.y-y)<h+b.h))continue
@@ -583,7 +597,7 @@ function placeWords(counts,cloudNodes,previousLayout,host,wordFilter,click,desig
   }
   el.dataset.tip=style.tip
   el.setAttribute('aria-label',word+' '+n+'편')
-  el.style.left=best.x/5.2+'%';el.style.top=best.y/2.72+'%'
+  el.style.left=best.x/5.2+'%';el.style.top=best.y*100/vh+'%'
   el.style.fontSize=size/5.2+'cqw'
   el.style.color=style.color
   el.style.fontWeight=style.weight
@@ -613,34 +627,43 @@ function draw(){
  keyWord='';$('tip').hidden=true;$('period').value=$('range').value=idx;$('prev').disabled=!idx;$('end').disabled=idx===50;$('next').disabled=idx===rows.length-1
  html('stat','<b>'+scope+'　'+r.l+(cum?' 누적':'')+'</b>　학위논문 <strong>'+r.era.data.length+'편</strong>')
  $('clearEra').hidden=mode||eraSelected===null
- map();inlineTrends()
+ fitPanels();map();inlineTrends()
  $('mapnote').textContent=$('mapnote').innerText.split('\n')[0]
  const sample=rows.find(o=>o.m)
  $('first').hidden=!sample||!!r.m
  html('pn',r.l+' · '+r.m+'편')
- let docs=o=>o?o.I.map(i=>R[p.h[i]]):[],counts=countWords(docs(r)),old=countWords(docs(rows[idx-1]))
- layout=placeWords(counts,cloudNodes,layout,$('sky'),'',w=>openList(true,w),(w,n,len,max)=>({size:Math.min(53,14+9*Math.sqrt(n)+Math.max(0,9-len)*1.5),weight:n>=max*.5?800:600,color:n>(old.get(w)||0)?'#b45309':'#394559',tip:w+' · '+n+'편'}))
+ const counts=countWords(r.I.map(i=>R[p.h[i]]))
+ layout=placeWords(counts,cloudNodes,layout,$('sky'),'',w=>openList(true,w),(w,n,len,max)=>{
+  const t=max===1?0:(Math.sqrt(n)-1)/(Math.sqrt(max)-1)
+  const color=['#66778c','#246389','#134574','#bc4a12','#922908'][Math.min(4,Math.floor(t*4.5))]
+  return {size:22+31*t,weight:t>.55?800:600,color,tip:w+' · '+n+'편'}
+ })
  $('cloudEmpty').hidden=!!layout.size
  $('cloudEmpty').textContent=!sample?'분석 대상 교수 없음':r.m?'제목에서 추출된 연구어 없음':'첫 지도논문 · '+(cum?sample.b:sample.l)+'년'
  let prior=rows.slice(0,idx).reverse().find(o=>o.x!=null&&(!cum||o.m!==r.m)),diff=prior&&r.x!=null?r.x-prior.x:null
  html('delta',r.x==null?'2편부터 산출':timeline_fmt(r.x)+(diff==null?'':'　'+(Math.abs(diff)<.0005?'변화 미미':diff>0?'분화 +'+timeline_fmt(diff):'수렴 −'+timeline_fmt(-diff))))
  html('explain',(diff==null?'':prior.l+' 대비　')+'거리 상승은 분화, 하락은 수렴'+(r.m<5&&r.m>=2?' · 5편 미만 해석 주의':''))
- let w=610/rows.length,peak=Math.max(1,...rows.map(o=>o.m)),last=null
- let s='<svg viewBox="0 0 710 198"><rect x="'+(84+idx*w)+'" width="'+w+'" height="195" fill="#fff0dc"/><path d="M84 78h610M84 103h610M84 169h610" stroke="#dce5e8"/><text x="0" y="36">지도논문</text><text x="0" y="58">'+peak+'편</text><text x="0" y="127">평균 거리</text><text x="0" y="149">0 – 1</text>',hit=''
+ const host=$('distance'),W=Math.max(310,host.clientWidth),H=compact()?host.clientHeight:Math.max(148,Math.round(W*.27))
+ const left=W<450?50:67,span=W-left-16,w=span/rows.length,peak=Math.max(1,...rows.map(o=>o.m)),base=Math.round((H-19)*.48),end=H-19
+ const lineH=Math.max(10,end-base-9),tx=(x,y,t,a='middle',size=11)=>'<text x="'+x+'" y="'+y+'" style="font-size:'+size+'px" text-anchor="'+a+'">'+t+'</text>'
+ let s='<svg viewBox="0 0 '+W+' '+H+'"><rect x="'+(left+idx*w)+'" width="'+w+'" height="'+H+'" fill="#fff0dc"/><path d="M'+left+' '+base+'h'+span+'M'+left+' '+end+'h'+span+'" stroke="#dce5e8"/>'
+ s+=tx(0,base*.53,'지도논문','start')+tx(0,base*.53+13,peak+'편','start')+tx(0,end-lineH*.5,'평균 거리','start')+tx(0,end-lineH*.5+13,'0 – 1','start')
+ let hit='',last=null
  rows.forEach((o,i)=>{
- let x=84+(i+.5)*w,y=169-66*o.x,h=o.m*60/peak,k=i===idx
- s+='<g opacity="'+(i>idx?.4:1)+'"><rect x="'+(x-.29*w)+'" width="'+(.58*w)+'" y="'+(78-h)+'" height="'+h+'" fill="'+(k?'#bf541d':'#64748b')+'"/>'
- if(k||step>1)s+='<text x="'+x+'" y="'+(73-h)+'" text-anchor="middle">'+o.m+'</text>'
- if(o.x!=null){
- if(last)s+='<path d="M'+last+'L'+x+' '+y+'" stroke="#7563b5" stroke-width="2"/>'
- s+='<circle cx="'+x+'" cy="'+y+'" r="'+(k?4:3)+'" fill="'+(k?'#bf541d':'#7563b5')+'"/>'
- last=x+' '+y
- }else last=null
- s+='</g>'
- if(step>1||!i||i===50||o.b%5===0&&o.b<2025)s+='<text style="font-size:11px" x="'+x+'" y="189" text-anchor="middle">'+(step>1?o.l.replace(/(?:19|20)([0-9]{2})/g,'$1'):o.b)+'</text>'
- hit+='<rect class=hit x="'+(x-w/2)+'" width="'+w+'" height="196" onclick="go('+i+')" data-tip="'+o.l+' · '+o.m+'편 · 거리 '+timeline_fmt(o.x)+'"/>'
+  let x=left+(i+.5)*w,y=end-lineH*o.x,h=o.m*(base-14)/peak,k=i===idx
+  s+='<g opacity="'+(i>idx?.46:1)+'"><rect x="'+(x-.29*w)+'" width="'+(.58*w)+'" y="'+(base-h)+'" height="'+h+'" fill="'+(k?'#e8590c':'#64748b')+'"/>'
+  if(k||step>1)s+=tx(x,base-h-3,o.m)
+  if(o.x!=null){
+   if(last)s+='<path d="M'+last+'L'+x+' '+y+'" stroke="#7563b5" stroke-width="2"/>'
+   s+='<circle cx="'+x+'" cy="'+y+'" r="'+(k?4:2.6)+'" fill="'+(k?'#bf541d':'#7563b5')+'"/>'
+   last=x+' '+y
+  }else last=null
+  s+='</g>'
+  if(W<450?(step>1?i%2===0:!i||i===50||o.b%10===0&&o.b>1980):step>1||!i||i===50||o.b%5===0&&o.b<2025)s+=tx(x,H-4,step>1?o.l.replace(/(?:19|20)([0-9]{2})/g,'$1'):o.b,'middle',W<550?10:11)
+  hit+='<rect class=hit x="'+(x-w/2)+'" width="'+w+'" height="'+H+'" onclick="go('+i+')" data-tip="'+o.l+' · '+o.m+'편 · 거리 '+timeline_fmt(o.x)+'"/>'
  })
  html('distance',s+hit+'</svg>')
+
  $('pairDetails').hidden=r.m<2
  if($('pairDetails').open)pairView()
  if($('listDetails').open)papers()
@@ -648,4 +671,12 @@ function draw(){
 $('pairDetails').ontoggle=()=>{if($('pairDetails').open){stop();pairView()}}
 $('listDetails').ontoggle=()=>{if($('listDetails').open)papers()}
 
+let panelFrame
+function refit(){
+ cancelAnimationFrame(panelFrame)
+ panelFrame=requestAnimationFrame(()=>{if(rows&&!$('mainViews').hidden){fitPanels();draw()}})
+}
+window.addEventListener('resize',refit)
+new ResizeObserver(refit).observe($('clock'))
+document.fonts.ready.then(refit)
 reset()
