@@ -202,8 +202,11 @@ section.sc-sec { margin: 30px 0; }
 .sc-region-label text { transform: scale(var(--kr, 1)); paint-order: stroke; stroke: #fcfcfb; stroke-width: 4px; stroke-linejoin: round; }
 .sc-region-label text.nm { font-size: 15px; font-weight: 700; fill: var(--ink); }
 .sc-region-label text.sub { font-size: 11px; fill: var(--muted); }
+.sc-region-label.sm text.nm { font-size: 12px; }
 .sc-region-label:hover text.nm, .sc-region-label:focus text.nm { fill: var(--accent); }
 .sc-region-label:focus { outline: none; }
+.sc-region-hull.on { fill-opacity: .09; stroke: var(--accent); stroke-opacity: .9; stroke-dasharray: none; }
+.sc-region-label.on text.nm { fill: var(--accent); }
 .sc-stage svg.brush { cursor: crosshair; }
 .sc-brush { fill: #2a78d6; fill-opacity: .08; stroke: #2a78d6; stroke-width: 1.5; stroke-dasharray: 4 3; pointer-events: none; }
 #brushBtn[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); color: var(--ink); }

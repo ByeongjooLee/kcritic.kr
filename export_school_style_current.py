@@ -42,6 +42,24 @@ def resid2(S): return S - S.mean(axis=1, keepdims=True) - S.mean(axis=0, keepdim
 def sq(M): S_ = np.sqrt(np.clip(M, 0, None)); return S_ / np.maximum(np.linalg.norm(S_, axis=1, keepdims=True), 1e-12)
 
 
+def map_coords(PROF, STU, body, seed):
+    """교수 묶음·박사논문 벡터 → 지도 좌표(0~1000). 행 순서 = 교수 다음 논문(edges 순서).
+
+    유형마다 평균을 따로 뺀다: 교수 · 본문이 있는 논문(제목 + 본문에서 뽑은 인물·개념어 태그) · 본문이 없는 논문(제목만).
+    2026-12-26 전에는 논문 평균을 한 번만 빼서, 태그가 없는 논문 251편이 그것만으로 한데 뭉쳤다(지도에서 이웃 10개 가운데
+    같은 부류 67%, 따로 빼면 26%; 전체 비율 13%). body = 논문별로 본문 토픽 표본에 든 것(th_theta 에 있는 것).
+    """
+    from sklearn.manifold import TSNE
+    from sklearn.decomposition import PCA
+    Pm = PROF.astype(np.float32); Sm = STU.astype(np.float32).copy(); body = np.asarray(body, bool)
+    Pm = Pm - Pm.mean(axis=0, keepdims=True)
+    for m in (body, ~body):
+        if m.any(): Sm[m] = Sm[m] - Sm[m].mean(axis=0, keepdims=True)
+    X = np.vstack([Pm, Sm]); X = X / (np.linalg.norm(X, axis=1, keepdims=True) + 1e-9)
+    Y = TSNE(n_components=2, perplexity=30, init='pca', random_state=seed, metric='cosine').fit_transform(PCA(n_components=50, random_state=seed).fit_transform(X))
+    return (Y - Y.min(axis=0)) / (Y.max(axis=0) - Y.min(axis=0)) * 1000.0
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('--prelim', required=True); ap.add_argument('--identify', required=True); ap.add_argument('--author-ids', required=True)
@@ -150,14 +168,8 @@ def main():
     def rel_mean(j, ks):
         m = np.isin(R[:, j], ks); return round(float(S[m, j].mean()), 4) if m.any() else None
 
-    # ---------- 2차원 좌표 (유형별 평균을 뺀 뒤 PCA 50 → t-SNE)
-    from sklearn.manifold import TSNE
-    from sklearn.decomposition import PCA
-    Pm = PROF.astype(np.float32); Sm = STU.astype(np.float32)
-    Pm = Pm - Pm.mean(axis=0, keepdims=True); Sm = Sm - Sm.mean(axis=0, keepdims=True)
-    X = np.vstack([Pm, Sm]); X = X / (np.linalg.norm(X, axis=1, keepdims=True) + 1e-9)
-    Y = TSNE(n_components=2, perplexity=30, init='pca', random_state=a.seed, metric='cosine').fit_transform(PCA(n_components=50, random_state=a.seed).fit_transform(X))
-    Y = (Y - Y.min(axis=0)) / (Y.max(axis=0) - Y.min(axis=0)) * 1000.0
+    # ---------- 2차원 좌표 (유형별 평균을 뺀 뒤 PCA 50 → t-SNE; 유형 = 교수 · 본문 있는 논문 · 제목만 있는 논문)
+    Y = map_coords(PROF, STU, np.array([e['edge_id'] in th_theta for e in edges]), a.seed)
     cp, ct = Y[:n_p], Y[n_p:]
     adv_idx = np.array([pidx[e['professor_id']] for e in edges])
     d2 = ((ct[:, None, :] - cp[None, :, :]) ** 2).sum(axis=2)
@@ -276,7 +288,7 @@ def main():
         'projection_check': {'nearest_is_advisor': round(near_adv, 4), 'chance': round(1 / n_p, 4), 'median_rank_advisor_2d': med_rank, 'top1_full_space': round(top1_raw, 4)},
         'method': {
             'sample': '지금 학맥 자료(%s)의 교수 가운데 KCI 저자 ID 가 확정(A 등급)되고 KCI 논문이 5편 이상인 %s명, 그리고 그 가운데 지도 간선이 있는 교수가 지도한 박사논문 %s편(공동지도는 지도교수마다 한 줄)' % (gl.get('as_of'), f'{n_p:,}', f'{n_e:,}'),
-            'embedding': 'bge-m3(제자 = 박사논문 제목+인물·개념어 태그, 교수 = KCI 논문 제목+키워드+국문 초록 600자 평균). 좌표는 교수 묶음·논문 벡터에서 유형별 평균을 뺀 뒤 PCA 50 → t-SNE 2차원(코사인, perplexity 30, seed %d)으로 내린 값이며 벡터 자체는 공개하지 않는다. 2차원에서 논문과 가장 가까운 교수가 지도교수인 비율 %.1f%%(우연 %.1f%%)' % (a.seed, near_adv * 100, 100 / n_p),
+            'embedding': 'bge-m3(제자 = 박사논문 제목+인물·개념어 태그, 교수 = KCI 논문 제목+키워드+국문 초록 600자 평균). 좌표는 교수 묶음·본문 있는 논문·제목만 있는 논문 벡터에서 유형별 평균을 따로 뺀 뒤 PCA 50 → t-SNE 2차원(코사인, perplexity 30, seed %d)으로 내린 값이며 벡터 자체는 공개하지 않는다. 2차원에서 논문과 가장 가까운 교수가 지도교수인 비율 %.1f%%(우연 %.1f%%)' % (a.seed, near_adv * 100, 100 / n_p),
             'topics': ('LDA 토픽 %d개(정식 모형, %s). 박사논문 본문을 낱말 1,000개쯤의 조각으로 나눠 KCI 논문(제목+국문 초록)과 함께 맞췄고, 난수를 바꿔 %d번 맞춘 가운데 다른 실행과 가장 닮은 실행을 대표로 삼았다. '
                        + (('박사논문 본문 %s편으로 다시 맞춘 모형이며, 토픽 번호는 예전 모형(%s)의 토픽과 낱말 분포가 가장 닮은 것끼리 맞췄다(겹침 0.7 이상 %d개, 가장 낮은 겹침 %.2f). '
                            % (f"{fm['n_thesis']:,}", '2026-11-21', refit['bc_ge_0.7'], refit['bc_min'])) if refit else '모형은 다시 맞추지 않고 그 실행의 논문별 비중을 지금 표본에 옮겼다. ')

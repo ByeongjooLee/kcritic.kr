@@ -7,9 +7,9 @@ const K=20;
 test('school-style data holds only derived, non-recoverable values and public bibliography',()=>{
  const text=JSON.stringify(data);
  for(const bad of ['CRT0','KAC2','abstract','onedrive','hgohg','Codex','\\Users'])assert(!text.includes(bad),bad);
- const allowedProf=new Set(['id','name','unis','root','advisor','identity','phd_year','n_articles','source','x','y','topics','group','n_advisees','top1_uni','n_ranked','resid','n_student_profs','near','cluster']);
+ const allowedProf=new Set(['id','name','unis','root','advisor','identity','phd_year','n_articles','source','x','y','topics','group','n_advisees','top1_uni','n_ranked','resid','n_student_profs','near','cluster','area']);
  for(const p of data.professors){for(const k of Object.keys(p))assert(allowedProf.has(k),k);assert(typeof p.x==='number'&&typeof p.y==='number');if(p.topics)assert(p.topics.length<=5);}
- const allowedThesis=new Set(['id','edge','title','year','uni','advisor','root','identity','riss','x','y','sim_advisor','rank_all','rank_uni','n_uni','topics','group','cluster']);
+ const allowedThesis=new Set(['id','edge','title','year','uni','advisor','root','identity','riss','x','y','sim_advisor','rank_all','rank_uni','n_uni','topics','group','cluster','area']);
  for(const t of data.theses){for(const k of Object.keys(t))assert(allowedThesis.has(k),k);if(t.topics)assert(t.topics.length<=5);}
  // 문서별 토픽 비중은 상위 5개까지만 싣는다. 20개 전체 비중은 계보(여러 논문의 평균)에만 있다
  const allowedTopic=new Set(['id','name','words','share_thesis','share_kci','n_top','n_ge10','stable','runs_matched','runs_other','review','group','prev_bc']);
@@ -173,7 +173,38 @@ test('school page ships its local dependencies and is linked from the lineage ta
 
 test('school map can name its areas and summarize a drawn region from public coordinates and topics only',()=>{
  const page=fs.readFileSync(path.join(root,'school.html'),'utf8'),js=fs.readFileSync(path.join(root,'school.js'),'utf8');
- for(const id of ['showRegions','regionK','brushBtn'])assert(page.includes(`id="${id}"`),id);
- for(const f of ['function computeRegions','function showArea','function kmeans','rng(42)'])assert(js.includes(f),f);
+ for(const id of ['showRegions','regionK','brushBtn','regionNote'])assert(page.includes(`id="${id}"`),id);
+ assert(/id="showRegions" type="checkbox" checked/.test(page),'area names are on by default');
+ for(const f of ['function placeLabels','function showArea','function showRegion','function areaOf','function regionLink','function markRegion'])assert(js.includes(f),f);
+ assert(!js.includes('function kmeans'),'areas come from the data, not from a k-means in the page');
  assert(!/fetch\([^)]*school-style-(?!public)/.test(js),'areas use only the public JSON');
+});
+
+test('school map areas: nested 6/10/16 pieces with distinct two-word names, counted once per thesis',()=>{
+ const A=data.areas; assert(A&&A.levels,'areas');
+ const LV=[6,10,16], ids=new Set(data.theses.map(t=>t.id)), banned=['소설','시','글쓰기','욕망','타자','환상','풍자','중국','섞임','여러','+'];
+ LV.forEach((K,li)=>{
+  const rows=A.levels[String(K)]; assert.equal(rows.length,K);
+  const words=rows.flatMap(r=>r.name.split('·')); assert.equal(new Set(words).size,words.length,`${K}: a word is used in two names`);
+  for(const r of rows){
+   const ws=r.name.split('·'); assert.equal(ws.length,2,r.name);
+   for(const w of ws){assert(w.length>=2,r.name);assert(!banned.includes(w),r.name);}
+   assert(/^[0-9가-힣]+·[0-9가-힣]+$/.test(r.name),r.name);
+   assert(r.ev.length===2&&r.ev.every(([w,s])=>ws.includes(w)&&s>0),r.name);
+   assert(r.rep.every(id=>ids.has(id)),r.name); assert(r.anchors.length>0);
+   if(li){const up=A.levels[String(LV[li-1])][r.parent]; assert(up,`${r.name} parent`);
+    if(up.n_theses===r.n_theses&&up.n_professors===r.n_professors)assert.equal(up.name,r.name,'the same area keeps its name across levels');}
+  }
+  // 박사논문 수 = 영역에 든 서로 다른 논문 id 수(공동지도 논문은 한 번)
+  const per=new Map(); for(const t of data.theses){const i=t.area[li]; if(!per.has(i))per.set(i,new Set()); per.get(i).add(t.id);}
+  rows.forEach(r=>assert.equal(per.get(r.i).size,r.n_theses,`${K} ${r.name}`));
+  const pc=new Map(); for(const p of data.professors){if(p.source==='descendants'){assert(!p.area);continue;} assert(p.area&&p.area.length===3); pc.set(p.area[li],(pc.get(p.area[li])||0)+1);}
+  rows.forEach(r=>assert.equal(pc.get(r.i)||0,r.n_professors,`${K} ${r.name} professors`));
+ });
+ // 층이 이어진다: 아래 층의 같은 영역에 든 점은 위 층에서도 한 영역이다
+ for(const n of [...data.theses,...data.professors.filter(p=>p.area)]){
+  assert.equal(A.levels['10'][n.area[1]].parent,n.area[0]); assert.equal(A.levels['16'][n.area[2]].parent,n.area[1]);
+ }
+ // 공동지도 논문은 줄마다 같은 자리·같은 영역
+ const first=new Map(); for(const t of data.theses){const f=first.get(t.id); if(f){assert.deepEqual([t.x,t.y,...t.area],[f.x,f.y,...f.area]);} else first.set(t.id,t);}
 });

@@ -8,9 +8,9 @@
 // 교수 사이 유사도(2026-12-12, export_school_style_profsim.py): professors[].near = 닮은 교수 8명과 z, edges[].w = 지도 간선 두 끝의 z.
 // 연구 분야 군집(같은 스크립트): professors[].cluster · theses[].cluster · clusters[] — 색 기준 「군집」, 범례를 누르면 그 군집만(clusterFocus), 아래 「군집과 계보」 표.
 // 계보 사이의 닮음(같은 스크립트): lineage_net = {nodes, matrix, check} — 지도 아래 「계보 사이의 닮음」 연결망(renderLnet).
-// 영역(2026-12-26, 연구자 「일정 군집이 어느 영역인지 표시할 수 있는 기능」): 지도의 2차원 좌표를 k-평균(씨앗 고정)으로 나눠 영역마다 이름표를 단다(showRegions, regionK).
-//   이름 = 그 영역의 평균 토픽 비중이 전체 평균보다 가장 크게 앞서는 주제의 낱말. 이름표를 누르거나 「영역 고르기」(또는 Shift+끌기)로 네모를 그리면
-//   그 안의 교수·논문을 요약한다(showArea: 두드러진 주제·계보·대학·연대·교수·논문). 공개 JSON 의 좌표·토픽만 쓰고 새 자료는 없다.
+// 영역(2026-12-26): export_school_style_areas.py 가 지도 좌표를 Ward 로 6·10·16개(층이 이어짐)로 나누고 연구자가 확인한 이름을 붙여 D.areas 와 점마다 area=[6,10,16 층 번호]로 싣는다.
+//   이름표(placeLabels: 제 영역 테두리 안, 서로 안 겹침, 자리가 없으면 숨김) · 점 설명 · 점 상세 · 영역 요약(showArea: 이름 근거·위아래 층·이름 낱말이 든 논문)이 모두 이 이름을 쓴다.
+//   「영역 고르기」(또는 Shift+끌기)로 네모를 그리면 그 안의 점을 토픽으로 요약한다.
 // 선 굵기는 화면 픽셀 기준이다(CSS vector-effect: non-scaling-stroke) — 확대해도 굵어지지 않는다.
 // 교수 간 지도 간선 굵기(edgeWeight) · 교수를 고르면 닮은 교수로 점선(sc-sim)과 상세의 목록 · 닮은 교수끼리 모두 잇기(simLinks: 서로 상위 3명 안, z ≥ SIM_MIN).
 (() => {
@@ -37,7 +37,7 @@ const simG = document.createElementNS(svgNS, 'g'); simG.setAttribute('class', 's
 let k = 1, tx = 0, ty = 0;   // 확대 배율·이동
 const hullG = document.createElementNS(svgNS, 'g'); hullG.setAttribute('class', 'sc-region-hulls');   // 영역 테두리(점 아래)
 const labelG = document.createElementNS(svgNS, 'g'); labelG.setAttribute('class', 'sc-region-labels');   // 영역 이름표(점 위)
-let showRegions = false, regionK = 10, regions = [], GTH = null, area = null, brushMode = false, brush = null;   // area = 지금 요약한 영역 {ids, title}
+let showRegions = true, regionK = 10, GTH = null, area = null, brushMode = false, brush = null;   // area = 지금 요약한 영역 {ids, title}
 
 function colorOf(n) {
   if (colorBy === 'group') return n.group == null ? OTHER : (n.group === 7 ? OTHER : PALETTE[n.group]);
@@ -100,39 +100,19 @@ function draw() {
   paint();
 }
 
-// ── 영역: 지도를 나누고 이름 붙이기
-function areaPoints() { return D.professors.filter(p => p.source !== 'descendants').concat(D.theses); }   // 제자 평균 위치에 둔 가상 교수는 영역을 정하는 데 넣지 않는다
-function rng(seed) { return () => { seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
-function kmeans(pts, K) {   // k-평균++ (씨앗 42 고정 — 다시 열어도 같은 영역)
-  const r = rng(42), p0 = pts[Math.floor(r() * pts.length)], C = [[p0.x, p0.y]], d2 = p => Math.min(...C.map(c => (p.x - c[0]) ** 2 + (p.y - c[1]) ** 2));
-  while (C.length < K) { const w = pts.map(d2), s = w.reduce((a, b) => a + b, 0); let u = r() * s, i = 0; while (i < pts.length - 1 && (u -= w[i]) > 0) i++; C.push([pts[i].x, pts[i].y]); }
-  const a = new Int16Array(pts.length);
-  for (let it = 0; it < 50; it++) {
-    let moved = 0;
-    pts.forEach((p, j) => { let b = 0, bd = Infinity; C.forEach((c, i) => { const d = (p.x - c[0]) ** 2 + (p.y - c[1]) ** 2; if (d < bd) { bd = d; b = i; } }); if (a[j] !== b) { a[j] = b; moved++; } });
-    const S = C.map(() => [0, 0, 0]); pts.forEach((p, j) => { const s = S[a[j]]; s[0] += p.x; s[1] += p.y; s[2]++; });
-    S.forEach((s, i) => { if (s[2]) C[i] = [s[0] / s[2], s[1] / s[2]]; });
-    if (!moved && it) break;
-  }
-  return { a, C };
-}
+// ── 영역: 지도 조각과 이름 (export_school_style_areas.py 가 미리 나누고 이름을 붙여 D.areas 에 싣는다)
+const LV = { 6: 0, 10: 1, 16: 2 };
+function areaPoints() { return D.professors.filter(p => p.source !== 'descendants').concat([...T.values()]); }   // 제자 평균 위치에 둔 가상 교수는 넣지 않는다 · 공동지도 논문은 한 번만
+function areaRows(K = regionK) { return D.areas?.levels?.[String(K)] || []; }
+function areaOf(n, K = regionK) { const i = n && n.area ? n.area[LV[K]] : null; return i == null ? null : areaRows(K)[i] || null; }
+function areaMembers(i, K = regionK) { return areaPoints().filter(n => n.area && n.area[LV[K]] === i); }
+function evText(r) { return r.ev.map(([w, s, x]) => `${w} ${pct(s)}${x != null ? ` (전체의 ${x.toFixed(1)}배)` : ''}`).join(' · '); }
 function theta(nodes) {   // 평균 토픽 비중(점마다 상위 5개만 실려 있어 그 밖은 0으로 센다) · 토픽이 붙은 점의 수
   const s = new Array(D.topics.length).fill(0); let n = 0;
   for (const x of nodes) { if (!x.topics) continue; n++; for (const [kk, v] of x.topics) s[kk] += v; }
   return { s: n ? s.map(v => v / n) : s, n };
 }
 function distinct(th) { return th.s.map((v, kk) => [kk, v, v - GTH.s[kk], GTH.s[kk] ? v / GTH.s[kk] : 0]).sort((a, b) => b[2] - a[2] || a[0] - b[0]); }   // 전체보다 앞서는 정도 순 [토픽, 비중, 차이, 배수]
-function computeRegions() {
-  const pts = areaPoints(); if (!GTH) GTH = theta(pts);
-  const { a, C } = kmeans(pts, regionK);
-  regions = C.map((c, i) => { const mem = pts.filter((_, j) => a[j] === i); return { i, x: c[0], y: c[1], mem, d: distinct(theta(mem)) }; }).filter(rg => rg.mem.length);
-  // 이름 붙이기: 앞섬이 큰 영역부터, 아직 쓰지 않은 주제 가운데 그 영역에서 앞서는(전체보다 비중이 큰) 상위 3개 안의 것을 고른다 — 옆 영역과 이름이 겹치지 않게
-  const used = new Set();
-  for (const rg of regions.slice().sort((x, y) => y.d[0][2] - x.d[0][2] || x.i - y.i)) {
-    const pick = rg.d.slice(0, 3).find(r => r[2] > 0 && !used.has(r[0])); rg.dup = !pick; rg.key = (pick || rg.d[0])[0]; used.add(rg.key);
-    rg.sub = rg.d.find(r => r[0] !== rg.key)[0];   // 둘째로 앞서는 주제 — 이름이 겹치는 영역은 이것을 이름에 섞는다
-  }
-}
 function hull(ps) {   // 볼록 껍질 (단조 사슬)
   const p = ps.slice().sort((a, b) => a[0] - b[0] || a[1] - b[1]); if (p.length < 3) return p;
   const cr = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]), lo = [], up = [];
@@ -140,64 +120,136 @@ function hull(ps) {   // 볼록 껍질 (단조 사슬)
   for (const q of p.slice().reverse()) { while (up.length >= 2 && cr(up[up.length - 2], up[up.length - 1], q) <= 0) up.pop(); up.push(q); }
   return lo.slice(0, -1).concat(up.slice(0, -1));
 }
-function regionName(rg) { const k0 = rg.key ?? rg.d[0][0]; return rg.dup ? `${topicLabel(k0, 1)}·${topicLabel(rg.sub, 1)}` : topicLabel(k0, 2); }
+function inPoly(x, y, poly) { let c = false; for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const [xi, yi] = poly[i], [xj, yj] = poly[j]; if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) c = !c; } return c; }
+let regionDrawn = [], placedK = null;   // 지금 그린 영역 {r, poly, gl, w} · 이름표를 마지막으로 놓은 배율
 function drawRegions() {
-  hullG.innerHTML = ''; labelG.innerHTML = '';
-  if (!showRegions) return;
-  if (!regions.length) computeRegions();
-  for (const rg of regions) {
-    const ds = rg.mem.map(p => Math.hypot(p.x - rg.x, p.y - rg.y)).sort((a, b) => a - b), cut = ds[Math.floor(ds.length * .85)] ?? 0;   // 떨어진 점 15%는 테두리에서 뺀다
-    const h = hull(rg.mem.filter(p => Math.hypot(p.x - rg.x, p.y - rg.y) <= cut).map(p => [p.x, p.y]));
-    if (h.length >= 3) { const path = document.createElementNS(svgNS, 'path'); path.setAttribute('d', 'M' + h.map(q => q.map(v => v.toFixed(1)).join(',')).join('L') + 'Z'); path.setAttribute('class', 'sc-region-hull'); path.dataset.region = rg.i; hullG.append(path); }
-    const nP = rg.mem.filter(x => P.has(x.id)).length, nT = rg.mem.length - nP;
-    const gl = document.createElementNS(svgNS, 'g'); gl.setAttribute('class', 'sc-region-label'); gl.setAttribute('transform', `translate(${rg.x.toFixed(1)},${rg.y.toFixed(1)})`); gl.dataset.region = rg.i;
-    gl.setAttribute('tabindex', '0'); gl.setAttribute('role', 'button'); gl.setAttribute('aria-label', `영역 ${regionName(rg)} — 교수 ${nP}명, 박사논문 ${nT}편. 눌러서 요약 보기`);
-    const t1 = document.createElementNS(svgNS, 'text'); t1.setAttribute('text-anchor', 'middle'); t1.setAttribute('class', 'nm'); t1.textContent = regionName(rg);
-    const t2 = document.createElementNS(svgNS, 'text'); t2.setAttribute('text-anchor', 'middle'); t2.setAttribute('y', 15); t2.setAttribute('class', 'sub'); t2.textContent = `${rg.dup ? topicLabel(rg.key, 2) : topicLabel(rg.sub, 2)} · ${nP + nT}개`;
-    const tt = document.createElementNS(svgNS, 'title'); tt.textContent = rg.d.slice(0, 3).map(([kk, v, , x]) => `${topicLabel(kk, 3)} ${pct(v)} (전체의 ${x.toFixed(1)}배)`).join(' / ') + ` · 교수 ${nP}명 · 박사논문 ${nT}편`;
+  hullG.innerHTML = ''; labelG.innerHTML = ''; regionDrawn = []; placedK = null;
+  if (!showRegions || !D.areas) { el('regionNote').textContent = ''; return; }
+  for (const r of areaRows()) {
+    const mem = areaMembers(r.i); if (!mem.length) continue;
+    const cx = mem.reduce((s, n) => s + n.x, 0) / mem.length, cy = mem.reduce((s, n) => s + n.y, 0) / mem.length;
+    const ds = mem.map(n => Math.hypot(n.x - cx, n.y - cy)).sort((a, b) => a - b), cut = ds[Math.floor(ds.length * .9)] ?? 0;   // 떨어진 점 10%는 테두리에서 뺀다
+    const poly = hull(mem.filter(n => Math.hypot(n.x - cx, n.y - cy) <= cut).map(n => [n.x, n.y]));
+    if (poly.length >= 3) { const path = document.createElementNS(svgNS, 'path'); path.setAttribute('d', 'M' + poly.map(q => q.map(v => v.toFixed(1)).join(',')).join('L') + 'Z'); path.setAttribute('class', 'sc-region-hull'); path.dataset.region = r.i; hullG.append(path); }
+    const gl = document.createElementNS(svgNS, 'g'); gl.setAttribute('class', 'sc-region-label'); gl.dataset.region = r.i;
+    gl.setAttribute('tabindex', '0'); gl.setAttribute('role', 'button'); gl.setAttribute('aria-label', `영역 ${r.name} — 박사논문 ${r.n_theses}편, 교수 ${r.n_professors}명. 눌러서 요약 보기`);
+    const t1 = document.createElementNS(svgNS, 'text'); t1.setAttribute('text-anchor', 'middle'); t1.setAttribute('class', 'nm');
+    const [w1, w2] = r.name.split('·'), s1 = document.createElementNS(svgNS, 'tspan'), s2 = document.createElementNS(svgNS, 'tspan');
+    s1.setAttribute('x', 0); s1.textContent = w1 + '·'; s2.textContent = w2; t1.append(s1, s2);   // 좁은 영역에서는 두 낱말을 두 줄로 쌓는다(stack)
+    const t2 = document.createElementNS(svgNS, 'text'); t2.setAttribute('text-anchor', 'middle'); t2.setAttribute('y', 15); t2.setAttribute('class', 'sub'); t2.textContent = `${fmt(r.n_theses)}편`;
+    const tt = document.createElementNS(svgNS, 'title'); tt.textContent = `${r.name} — 박사논문 ${fmt(r.n_theses)}편 · 교수 ${fmt(r.n_professors)}명\n이름 근거(제목·본문 개념어에 그 낱말이 든 박사논문): ${evText(r)}`;
     gl.append(tt, t1, t2);
-    const go = ev => { ev.stopPropagation(); showArea(rg.mem, `영역 「${regionName(rg)}」`); };
+    const go = ev => { ev.stopPropagation(); showRegion(r); };
     gl.onclick = go; gl.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(e); } };
     gl.onpointerdown = e => e.stopPropagation();
-    labelG.append(gl);
+    // 이름표 자리 후보: 점이 빽빽한 자리(anchors) 다음에 테두리 안 격자점(빽빽한 자리에 가까운 순)
+    const a0 = r.anchors[0] || [cx, cy], spots = r.anchors.concat([[cx, cy]]);
+    if (poly.length >= 3) { const xs = poly.map(q => q[0]), ys = poly.map(q => q[1]), grid = [];
+      for (let x = Math.min(...xs); x <= Math.max(...xs); x += 12) for (let y = Math.min(...ys); y <= Math.max(...ys); y += 12) if (inPoly(x, y, poly)) grid.push([x, y]);
+      grid.sort((p1, p2) => Math.hypot(p1[0] - a0[0], p1[1] - a0[1]) - Math.hypot(p2[0] - a0[0], p2[1] - a0[1])); spots.push(...grid); }
+    labelG.append(gl); regionDrawn.push({ r, poly: poly.length >= 3 ? poly : null, gl, t1, t2, s1, s2, cx, cy, spots });
   }
   g.prepend(hullG); g.append(labelG);
+  placeLabels(); markRegion();
+}
+// 이름표 놓기: 이름표는 화면에서 늘 같은 크기라 배율이 바뀔 때마다 다시 놓는다. 큰 영역부터, 자리 후보(점이 빽빽한 곳 → 테두리 안 격자) 가운데
+// ① 이름 한 줄과 「000편」 ② 두 줄로 쌓은 이름과 「000편」 ③ 이름 한 줄 ④ 두 줄로 쌓은 이름 ⑤ 작은 글자 한 줄 ⑥ 작은 글자 두 줄 — 이름표 전체가 제 영역 테두리 안에 드는 것만,
+// 순서로 먼저 놓은 이름표와 겹치지 않는 첫 자리에 둔다. 어디에도 없으면 숨긴다(확대하면 나온다). 가운데는 늘 다른 영역 테두리 밖이다.
+function stack(d, on) { if (on) { d.s2.setAttribute('x', 0); d.s2.setAttribute('dy', '1.15em'); } else { d.s2.removeAttribute('x'); d.s2.removeAttribute('dy'); } }
+function placeLabels() {
+  if (!regionDrawn.length) return;
+  placedK = k;
+  const pad = 3 / k, boxes = [];
+  const guess = n => [...n].reduce((s, c) => s + (/[가-힣]/.test(c) ? 15.2 : /\d/.test(c) ? 8.6 : c === '·' ? 5 : 8), 0);   // 굵은 15px 글자 폭 어림(숨겨진 동안에는 잴 수 없다)
+  for (const d of regionDrawn) if (!d.wpx) {   // 글자 폭은 한 번 재 둔다(한 줄 · 쌓은 두 줄)
+    const keep = [d.gl.style.display, d.t1.parentNode && d.gl.classList.contains('sm')]; d.gl.style.display = ''; d.gl.classList.remove('sm'); stack(d, false);
+    let a1 = 0, a2 = 0; try { a1 = d.s1.getComputedTextLength(); a2 = d.s2.getComputedTextLength(); } catch (_) {}
+    if (a1 > 0 && a2 > 0) d.wpx = { one: a1 + a2, stack: Math.max(a1, a2) };
+    d.gl.style.display = keep[0]; if (keep[1]) d.gl.classList.add('sm');
+  }
+  const order = regionDrawn.slice().sort((a, b) => (b.r.n_theses + b.r.n_professors) - (a.r.n_theses + a.r.n_professors) || a.r.i - b.r.i);
+  // [쌓기, 글자 크기 비, 위, 아래(화면 픽셀), 「000편」 줄] — 앞의 것부터 시도한다
+  const modes = [[false, 1, -14, 19, true], [true, 1, -14, 36, true], [false, 1, -14, 4, false], [true, 1, -14, 21, false], [false, .8, -11, 3, false], [true, .8, -11, 17, false]];
+  let hidden = 0;
+  for (const d of order) {
+    const [w1, w2] = d.r.name.split('·'), wp = d.wpx || { one: guess(d.r.name), stack: Math.max(guess(w1 + '·'), guess(w2)) }, oth = regionDrawn.filter(o => o !== d && o.poly);
+    let done = null;
+    for (const [st, sc, t0, b0, sub] of modes) {
+      const w = (Math.max(st ? wp.stack : wp.one, 30) * sc + 8) / k;
+      for (const [x, y] of d.spots) {
+        const b = [x - w / 2 - pad, y + t0 / k - pad, x + w / 2 + pad, y + b0 / k + pad];
+        if (boxes.some(o => b[0] < o[2] && b[2] > o[0] && b[1] < o[3] && b[3] > o[1])) continue;
+        if (oth.some(o => inPoly(x, y, o.poly))) continue;
+        const corners = [[b[0], b[1]], [b[2], b[1]], [b[0], b[3]], [b[2], b[3]], [x, b[1]], [x, b[3]], [b[0], y], [b[2], y]];
+        if (d.poly && !corners.every(([u, v]) => inPoly(u, v, d.poly))) continue;
+        done = { x, y, b, sub, sm: sc < 1, st }; break;
+      }
+      if (done) break;
+    }
+    if (!done) { d.gl.style.display = 'none'; d.shown = false; hidden++; continue; }
+    boxes.push(done.b); d.shown = true; d.gl.style.display = ''; d.t2.style.display = done.sub ? '' : 'none'; d.t2.setAttribute('y', done.st ? 32 : 15); d.gl.classList.toggle('sm', done.sm); stack(d, done.st);
+    d.gl.setAttribute('transform', `translate(${done.x.toFixed(1)},${done.y.toFixed(1)})`); d.lx = done.x; d.ly = done.y; d.box = done.b; d.mode = (done.st ? 'stack' : 'one') + (done.sm ? '-small' : '') + (done.sub ? '+n' : '');
+  }
+  el('regionNote').textContent = hidden ? `이름표가 들어갈 자리가 없는 영역 ${hidden}곳은 이름을 숨겼습니다 — 확대하면 나옵니다(테두리는 그대로).` : '';
 }
 
 // ── 영역 요약 (이름표를 누르거나 네모를 그렸을 때)
 function top(arr, n) { const m = new Map(); for (const x of arr) if (x != null && x !== '') m.set(x, (m.get(x) || 0) + 1); return [...m.entries()].sort((a, b) => b[1] - a[1] || String(a[0]).localeCompare(String(b[0]))).slice(0, n); }
-function showArea(nodes, title) {
+function regionLink(n) { const r = showRegions ? areaOf(n) : null; return r ? ` · 영역 <a href="#" data-region="${r.i}">「${esc(r.name)}」</a>` : ''; }
+function showRegion(r) { showArea(areaMembers(r.i), `영역 「${r.name}」`, r); }
+function showArea(nodes, title, r = null) {
   if (!GTH) GTH = theta(areaPoints());
   selected = null; hideTip();
-  const profs = nodes.filter(x => P.has(x.id)), ths = nodes.filter(x => T.has(x.id));
-  area = { ids: new Set(nodes.map(x => x.id)), title };
+  const seen = new Set(); nodes = nodes.filter(x => !seen.has(x.id) && seen.add(x.id));   // 공동지도 논문(줄이 둘)은 한 번만
+  const profs = nodes.filter(x => P.has(x.id)), ths = nodes.filter(x => T.has(x.id) && !P.has(x.id));
+  area = { ids: new Set(nodes.map(x => x.id)), title, region: r, K: regionK };
   const box = el('detail');
+  markRegion();
   if (!nodes.length) { box.innerHTML = `<div class="sc-detail-head"><div><h2>${esc(title)}</h2><p class="muted">고른 자리에 교수·논문 점이 없습니다.</p></div></div>`; paint(); return; }
-  const th = theta(nodes), d = distinct(th), max = Math.max(...d.slice(0, 6).map(r => r[1]), .01);
-  const rows = d.filter(r => r[1] > 0).slice(0, 6);
+  const th = theta(nodes), d = distinct(th), max = Math.max(...d.slice(0, 6).map(x => x[1]), .01);
+  const rows = d.filter(x => x[1] > 0).slice(0, 6);
   const dec = top(ths.map(t => t.year ? String(t.year).slice(0, 3) + '0년대' : null), 6).sort((a, b) => a[0].localeCompare(b[0]));
-  const lins = top(nodes.map(x => x.root).filter(r => r), 6), unis = top(profs.map(p => (p.unis || [])[0]).concat(ths.map(t => t.uni)), 6);
+  const lins = top(nodes.map(x => x.root).filter(x => x), 6), unis = top(profs.map(p => (p.unis || [])[0]).concat(ths.map(t => t.uni)), 6);
   const lead = profs.slice().sort((a, b) => (b.n_advisees || 0) - (a.n_advisees || 0) || (b.n_articles || 0) - (a.n_articles || 0) || a.name.localeCompare(b.name)).slice(0, 12);
-  const k0 = d[0][0], ex = ths.filter(t => t.topics).map(t => [t, share(t, k0)]).sort((a, b) => b[1] - a[1] || (a[0].year || '').localeCompare(b[0].year || '')).slice(0, 8);
   const chips = (arr, f) => arr.map(([kk, n]) => `<span class="sc-chip">${esc(f(kk))} <b>${n}</b></span>`).join('');
-  box.innerHTML = `<div class="sc-detail-head"><div><h2>${esc(title)}<span class="sc-badge">교수 ${fmt(profs.length)}명 · 박사논문 ${fmt(ths.length)}편</span></h2>
-<p class="muted">이 영역을 다른 곳과 가르는 주제: ${d.slice(0, 3).map(([kk, , , x]) => `<b>${esc(topicLabel(kk, 3))}</b> (전체 평균의 ${x.toFixed(1)}배)`).join(' · ')}</p></div>
+  const li = (t, extra) => `<li><a href="#" data-thesis="${esc(t.id)}">${esc(t.title)}</a> <span class="muted">${esc(t.year)} · ${esc(t.uni)} · ${esc(nameOf(t.advisor))}${extra || ''}</span></li>`;
+  let head, ex;
+  if (r) {   // 이름 붙은 영역: 이름 근거가 먼저, 위·아래 층의 영역, 이름 낱말이 든 박사논문
+    const up = LV[regionK] > 0 ? areaRows([6, 10, 16][LV[regionK] - 1])[r.parent] : null;
+    const down = LV[regionK] < 2 ? areaRows([6, 10, 16][LV[regionK] + 1]).filter(x => x.parent === r.i) : [];
+    const same = x => x.n_theses === r.n_theses && x.n_professors === r.n_professors;
+    head = `<p class="muted">이름 근거 — 제목이나 본문 개념어 태그에 그 낱말이 든 박사논문의 비율(괄호는 지도 전체와 견준 배수): ${r.ev.map(([w, s, x]) => `<b>${esc(w)}</b> ${pct(s)}${x != null ? ` (${x.toFixed(1)}배)` : ''}`).join(' · ')} · 둘 중 하나라도 든 논문 ${pct(r.any)}</p>`
+      + (up && !same(up) ? `<p class="muted">영역 ${[6, 10, 16][LV[regionK] - 1]}개로 보면 「${esc(up.name)}」 영역 안입니다.</p>` : '')
+      + (down.length > 1 ? `<p class="muted">영역 ${[6, 10, 16][LV[regionK] + 1]}개로 보면 ${down.map(x => `「${esc(x.name)}」 ${fmt(x.n_theses)}편`).join(' · ')}으로 나뉩니다.</p>` : '');
+    const reps = r.rep.map(id => T.get(id)).filter(Boolean);
+    ex = reps.length ? `<h3>이름 낱말이 든 박사논문 (영역의 중심에 가까운 순)</h3><ol>${reps.map(t => li(t)).join('')}</ol>` : '';
+  } else {
+    head = `<p class="muted">이 자리를 다른 곳과 가르는 주제(토픽): ${d.slice(0, 3).map(([kk, , , x]) => `<b>${esc(topicLabel(kk, 3))}</b> (전체 평균의 ${x.toFixed(1)}배)`).join(' · ')}</p>`;
+    const k0 = d[0][0], e8 = ths.filter(t => t.topics).map(t => [t, share(t, k0)]).sort((a, b) => b[1] - a[1] || (a[0].year || '').localeCompare(b[0].year || '')).slice(0, 8);
+    ex = e8.length ? `<h3>「${esc(topicLabel(k0, 2))}」 비중이 큰 박사논문</h3><ol>${e8.map(([t, v]) => li(t, ' · ' + pct(v))).join('')}</ol>` : '';
+  }
+  box.innerHTML = `<div class="sc-detail-head"><div><h2>${esc(title)}<span class="sc-badge">박사논문 ${fmt(ths.length)}편 · 교수 ${fmt(profs.length)}명</span></h2>${head}</div>
 <div class="actions"><button class="sc-btn" id="areaClear" type="button">영역 해제</button></div></div>
-<h3>주제 (평균 비중 · 세로선은 전체 평균)</h3><div class="sc-bars sc-area-bars">${rows.map(([kk, v, , x]) => `<span>${esc(topicLabel(kk, 3))}</span><div class="bar"><i style="width:${(v / max * 100).toFixed(0)}%;background:${BAR}"></i><b style="left:${(GTH.s[kk] / max * 100).toFixed(0)}%"></b></div><span class="v">${pct(v)} <small>${x.toFixed(1)}배</small></span>`).join('')}</div>
-<p class="muted">토픽이 붙은 점 ${fmt(th.n)}개의 평균입니다. 「배」는 지도 전체 평균과 견준 값이라 1보다 크면 이 영역에서 두드러지는 주제입니다.</p>
-<h3>계보</h3><p class="sc-chips">${chips(lins, r => rootName(r) + ' 계보') || '<span class="muted">—</span>'}</p>
+<h3>주제 (토픽 모형 평균 비중 · 세로선은 지도 전체 평균)</h3><div class="sc-bars sc-area-bars">${rows.map(([kk, v, , x]) => `<span>${esc(topicLabel(kk, 3))}</span><div class="bar"><i style="width:${(v / max * 100).toFixed(0)}%;background:${BAR}"></i><b style="left:${(GTH.s[kk] / max * 100).toFixed(0)}%"></b></div><span class="v">${pct(v)} <small>${x.toFixed(1)}배</small></span>`).join('')}</div>
+<p class="muted">본문 토픽이 붙은 점 ${fmt(th.n)}개의 평균입니다(본문이 없는 박사논문은 빠집니다). 「배」는 지도 전체 평균과 견준 값입니다.</p>
+<h3>계보</h3><p class="sc-chips">${chips(lins, x => rootName(x) + ' 계보') || '<span class="muted">—</span>'}</p>
 <h3>대학</h3><p class="sc-chips">${chips(unis, u => u) || '<span class="muted">—</span>'}</p>
 ${dec.length ? `<h3>박사논문 연대</h3><p class="sc-chips">${chips(dec, x => x)}</p>` : ''}
 ${lead.length ? `<h3>교수 ${profs.length > lead.length ? `(지도논문 많은 순 ${lead.length}명)` : ''}</h3><p class="sc-chips">${lead.map(p => `<a class="sc-chip" href="#" data-prof="${esc(p.id)}">${esc(p.name)} <small>${esc((p.unis || [])[0] || '')}</small></a>`).join('')}</p>` : ''}
-${ex.length ? `<h3>「${esc(topicLabel(k0, 2))}」 비중이 큰 박사논문</h3><ol>${ex.map(([t, v]) => `<li><a href="#" data-thesis="${esc(t.id)}">${esc(t.title)}</a> <span class="muted">${esc(t.year)} · ${esc(t.uni)} · ${esc(nameOf(t.advisor))} · ${pct(v)}</span></li>`).join('')}</ol>` : ''}
-<div class="callout">영역은 t-SNE 지도의 자리로 나눈 것이라, 경계 가까운 점은 옆 영역과 섞여 있고 거리는 상대적입니다. 주제 비중은 점마다 상위 5개 토픽만 센 값입니다.</div>`;
+${ex}
+<div class="callout">${r ? '영역은 지도 위 자리로 나눈 것(16개를 합치면 10개, 10개를 합치면 6개)이고, 이름은 그 영역에서 다른 곳보다 두드러지는 낱말이지 모든 논문의 주제가 아닙니다. 경계 가까운 점은 옆 영역과 섞여 있습니다.' : '네모 안의 점만 센 것입니다.'} 주제 비중은 점마다 상위 5개 토픽만 센 값입니다.</div>`;
   el('areaClear').onclick = clearArea;
   box.querySelectorAll('[data-thesis]').forEach(x => x.onclick = e => { e.preventDefault(); area = null; select(x.dataset.thesis, 'thesis'); });
   box.querySelectorAll('[data-prof]').forEach(x => x.onclick = e => { e.preventDefault(); area = null; select(x.dataset.prof, 'prof'); });
   paint();
   box.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
 }
-function clearArea() { area = null; el('detail').innerHTML = ''; paint(); }
+function clearArea() { area = null; el('detail').innerHTML = ''; markRegion(); paint(); }
+function markRegion() {   // 요약 중인 영역의 테두리·이름표를 진하게
+  const on = area && area.region && area.K === regionK ? area.region.i : null;
+  hullG.querySelectorAll('[data-region]').forEach(x => x.classList.toggle('on', +x.dataset.region === on)); labelG.querySelectorAll('[data-region]').forEach(x => x.classList.toggle('on', +x.dataset.region === on));
+}
+
 function node(n, cls, r) {
   const gr = document.createElementNS(svgNS, 'g'); gr.setAttribute('class', 'sc-node ' + cls); gr.setAttribute('transform', `translate(${n.x},${n.y})`); gr.dataset.id = n.id; gr.dataset.kind = cls.startsWith('prof') ? 'prof' : 'thesis';
   const c = document.createElementNS(svgNS, 'circle'); c.setAttribute('r', r); c.setAttribute('fill', colorOf(n)); if (cls.includes('virtual')) c.setAttribute('stroke', colorOf(n)); gr.append(c);
@@ -248,6 +300,7 @@ function tip(n, kind, ev) {
   t.innerHTML = kind === 'prof' ? `<b>${esc(n.name)}</b><span class="k">${esc((n.unis || []).join(' · ') || '소속 미확인')}${n.source === 'descendants' ? ' · KCI 묶음 없음(제자 평균 위치)' : ` · KCI 논문 ${fmt(n.n_articles)}편`}</span><br>${esc(rootName(n.root))} 계보 · 표본 안 지도논문 ${n.n_advisees}편<br>${n.topics ? '주제 ' + esc(n.topics.slice(0, 2).map(([k, v]) => topicLabel(k, 2) + ' ' + pct(v)).join(', ')) : ''}`
     : `<b>${esc(n.title)}</b><span class="k">${esc(n.year)} · ${esc(n.uni)} · 지도 ${esc(nameOf(n.advisor))}</span><br>${n.rank_uni ? `지도교수 묶음 순위 같은 대학 ${n.rank_uni}/${n.n_uni} · 전체 ${n.rank_all}/${D.summary.professors}` : ''}${n.topics ? '<br>주제 ' + esc(n.topics.slice(0, 2).map(([k, v]) => topicLabel(k, 2) + ' ' + pct(v)).join(', ')) : ''}`;
   if (n.cluster != null && CL.size) t.innerHTML += `<br><span class="k">${esc(clusterLabel(n.cluster, 2))}${kind === 'thesis' ? ' (주제가 가장 닮은 교수 군집)' : ''}</span>`;
+  { const r = showRegions ? areaOf(n) : null; if (r) t.innerHTML += `<br><span class="k">영역 「${esc(r.name)}」 (영역 ${regionK}개로 나눴을 때)</span>`; }
   if (topicFocus != null) t.innerHTML += `<br><span class="k">고른 주제(${esc(topicLabel(topicFocus, 3))}) 비중 ${n.topics ? pct(share(n, topicFocus)) + (share(n, topicFocus) ? '' : ' (상위 5개 밖)') : '— (토픽 없음)'}</span>`;
   t.style.display = 'block'; moveTip(ev);
 }
@@ -257,7 +310,8 @@ function hideTip() { el('tip').style.display = 'none'; }
 // ── 확대·이동
 function apply() { g.setAttribute('transform', `translate(${tx},${ty}) scale(${k})`); g.style.setProperty('--ks', (Math.max(1, k) ** -.7).toFixed(3));   // 확대할 때 점·이름표는 조금만 커진다(선은 그대로)
   g.style.setProperty('--kr', (1 / k).toFixed(3));   // 영역 이름표는 화면에서 늘 같은 크기
-  el('zoomLabel').textContent = Math.round(k * 100) + '%'; }
+  el('zoomLabel').textContent = Math.round(k * 100) + '%';
+  if (showRegions && placedK != null && placedK !== k) placeLabels(); }
 function fitAll() { const r = svg.getBoundingClientRect(); k = Math.min(r.width, r.height) / 1080; tx = (r.width - 1000 * k) / 2; ty = (r.height - 1000 * k) / 2; apply(); }
 function zoomTo(nk, ax, ay) { nk = Math.max(.3, Math.min(8, nk)); tx = ax - (ax - tx) * nk / k; ty = ay - (ay - ty) * nk / k; k = nk; apply(); }
 svg.addEventListener('wheel', e => { e.preventDefault(); const r = svg.getBoundingClientRect(); zoomTo(k * (e.deltaY < 0 ? 1.15 : 1 / 1.15), e.clientX - r.left, e.clientY - r.top); }, { passive: false });
@@ -307,14 +361,14 @@ function relOf(a, b) {   // 두 교수의 관계 (닮은 교수 목록의 꼬리
   const u = new Set(a.unis || []); return (b.unis || []).some(x => u.has(x)) ? '같은 대학' : '';
 }
 function tile(v, label, sub) { return `<div class="sc-tile"><b>${v}</b><span>${label}</span>${sub ? `<small>${sub}</small>` : ''}</div>`; }
-function select(id, kind) { selected = { id, kind }; area = null; showDetail(); paint(); }
+function select(id, kind) { selected = { id, kind }; area = null; markRegion(); showDetail(); paint(); }
 function showDetail() {
   const box = el('detail'); if (!selected) { box.innerHTML = ''; return; }
   if (selected.kind === 'prof') {
     const p = P.get(selected.id), adv = (byAdv.get(p.id) || []).slice().sort((a, b) => (a.year || '').localeCompare(b.year || '')), col = colorOf(p), rs = p.resid;
     const edgesIn = D.edges.filter(e => e.t === p.id), edgesOut = D.edges.filter(e => e.s === p.id);
     box.innerHTML = `<div class="sc-detail-head"><div><h2>${esc(p.name)}<span class="sc-badge">${p.source === 'descendants' ? 'KCI 묶음 없음 · 제자 평균' : `KCI 논문 ${fmt(p.n_articles)}편 묶음`}</span></h2>
-<p class="muted">${esc((p.unis || []).join(' · ') || '소속 미확인')} · ${esc(rootName(p.root))} 계보${p.advisor ? ` · 지도교수 ${esc(nameOf(p.advisor))}` : ''}${p.phd_year ? ` · 박사 ${esc(p.phd_year)}` : ''} · 동일인 판정 ${esc(p.identity || '—')}${p.cluster != null && CL.size ? ` · ${esc(clusterLabel(p.cluster, 2))}` : ''}</p></div>
+<p class="muted">${esc((p.unis || []).join(' · ') || '소속 미확인')} · ${esc(rootName(p.root))} 계보${p.advisor ? ` · 지도교수 ${esc(nameOf(p.advisor))}` : ''}${p.phd_year ? ` · 박사 ${esc(p.phd_year)}` : ''} · 동일인 판정 ${esc(p.identity || '—')}${p.cluster != null && CL.size ? ` · ${esc(clusterLabel(p.cluster, 2))}` : ''}${regionLink(p)}</p></div>
 <div class="actions"><a class="sc-btn" href="/lineage.html?person=${encodeURIComponent(p.id)}">학맥에서 보기 →</a><a class="sc-btn" href="/academic-network.html?name=${encodeURIComponent(p.name)}#faculty">학교·소속 →</a><button class="sc-btn" id="flyBtn" type="button">지도에서 찾기</button></div></div>
 <h3>연구 주제 (토픽 비중 상위 5)</h3>${bars(p.topics, col)}
 ${p.source === 'descendants' ? `<p class="muted">이 교수는 KCI 수집 범위(2000년 이후) 안에 본인 논문 묶음이 없어, 토픽은 ${esc(rootName(p.root))} 계보 박사논문의 평균이고 위치는 표본 안 제자 교수 ${p.n_student_profs}명의 평균입니다.</p>` : `
@@ -327,7 +381,7 @@ ${edgesIn.length || edgesOut.length ? `<h3>교수 간 지도 간선</h3><p>${edg
     el('flyBtn').onclick = () => flyTo(p);
   } else {
     const t = T.get(selected.id), a = P.get(t.advisor), col = colorOf(t);
-    box.innerHTML = `<div class="sc-detail-head"><div><h2>${esc(t.title)}</h2><p class="muted">${esc(t.year)} · ${esc(t.uni)} · 지도교수 <a href="#" data-prof="${esc(t.advisor)}">${esc(nameOf(t.advisor))}</a> · ${esc(rootName(t.root))} 계보 · 학위자 동일인 판정 ${esc(t.identity)}${t.cluster != null && CL.size ? ` · 주제가 가장 닮은 ${esc(clusterLabel(t.cluster, 2))}` : ''}</p></div>
+    box.innerHTML = `<div class="sc-detail-head"><div><h2>${esc(t.title)}</h2><p class="muted">${esc(t.year)} · ${esc(t.uni)} · 지도교수 <a href="#" data-prof="${esc(t.advisor)}">${esc(nameOf(t.advisor))}</a> · ${esc(rootName(t.root))} 계보 · 학위자 동일인 판정 ${esc(t.identity)}${t.cluster != null && CL.size ? ` · 주제가 가장 닮은 ${esc(clusterLabel(t.cluster, 2))}` : ''}${regionLink(t)}</p></div>
 <div class="actions">${t.riss ? `<a class="sc-btn" href="${esc(t.riss)}" target="_blank" rel="noopener">RISS 서지 →</a>` : ''}<button class="sc-btn" id="flyBtn" type="button">지도에서 찾기</button></div></div>
 <h3>연구 주제 (박사논문 본문 토픽 상위 5)</h3>${bars(t.topics, col)}
 <h3>지도교수와의 닮음 (bge-m3)</h3><div class="sc-tiles">${tile(t.sim_advisor == null ? '—' : t.sim_advisor.toFixed(3), '지도교수 묶음과의 코사인', a ? `${esc(a.name)} 묶음 ${fmt(a.n_articles)}편` : '')}${tile(t.rank_uni ? `${t.rank_uni} / ${t.n_uni}` : '—', '같은 대학 교수 중 순위', '1위 = 지도교수 묶음이 가장 닮음')}${tile(t.rank_all ? `${t.rank_all} / ${D.summary.professors}` : '—', '교수 전체 중 순위', '')}</div>
@@ -336,6 +390,7 @@ ${edgesIn.length || edgesOut.length ? `<h3>교수 간 지도 간선</h3><p>${edg
   }
   box.querySelectorAll('[data-thesis]').forEach(x => x.onclick = e => { e.preventDefault(); select(x.dataset.thesis, 'thesis'); });
   box.querySelectorAll('[data-prof]').forEach(x => x.onclick = e => { e.preventDefault(); select(x.dataset.prof, 'prof'); });
+  box.querySelectorAll('[data-region]').forEach(x => x.onclick = e => { e.preventDefault(); const r = areaRows()[+x.dataset.region]; if (r) showRegion(r); });
   box.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
 }
 
@@ -424,7 +479,7 @@ el('search').oninput = e => { query = e.target.value.trim(); paint(); };
 el('clearFocus').onclick = () => { lineageFocus = null; renderLineages(); paint(); markHeatRow(); el('clearFocus').disabled = true; };
 el('clearSel').onclick = () => { selected = null; area = null; showDetail(); paint(); };
 el('showRegions').onchange = e => { showRegions = e.target.checked; el('regionK').disabled = !showRegions; drawRegions(); };
-el('regionK').onchange = e => { regionK = +e.target.value; regions = []; drawRegions(); };
+el('regionK').onchange = e => { regionK = +e.target.value; if (area && area.region) clearArea(); drawRegions(); };
 el('csv').onclick = () => {
   const rows = [['id', 'name', 'universities', 'lineage_root', 'source', 'n_kci_articles', 'n_advisees_in_sample', 'top1_share_same_uni', 'resid_advisees', 'resid_sibling', 'resid_uncle', 'resid_same_uni', 'top_topics', 'similar_professors', 'cluster', 'x', 'y']];
   for (const p of D.professors) rows.push([p.id, p.name, (p.unis || []).join(';'), rootName(p.root), p.source, p.n_articles, p.n_advisees, p.top1_uni ?? '', p.resid?.advisees ?? '', p.resid?.sibling ?? '', p.resid?.uncle ?? '', p.resid?.same_uni ?? '', (p.topics || []).map(([kk, v]) => `t${kk}:${v}`).join(' '), (p.near || []).map(([id, z]) => `${nameOf(id)}:${z}`).join(' '), p.cluster == null ? '' : p.cluster + 1, p.x, p.y]);
@@ -545,6 +600,6 @@ fetch('/site/data/school-style-public.json' + (VER ? '?v=' + VER : '')).then(r =
   }
   showView(v0);
   if (v0 === 'map' && tw0 != null) setTopicFocus(tw0);
-  window.schoolState = () => ({ view, topic: topicSel, topicLineage: topicLin, topicFocus, colorBy, lineageFocus, selected, professors: D.professors.length, theses: D.theses.length, heatCols, sizeBy, topicGrade, lineWeight, allLines, lines: adviseeG.childNodes.length, edgeWeight, simLinks, clusterFocus, clusters: CL.size, lnetSel, lnetNodes: document.querySelectorAll('#lnet .sc-lnet-node').length, lnetLinks: document.querySelectorAll('#lnet .sc-lnet-link').length, simLines: simG.childNodes.length, simPairs: simPairs.length, showRegions, regionK, regions: regions.map(rg => ({ name: regionName(rg), n: rg.mem.length, x: rg.x, y: rg.y })), area: area ? { title: area.title, n: area.ids.size } : null, brushMode });
+  window.schoolState = () => ({ view, topic: topicSel, topicLineage: topicLin, topicFocus, colorBy, lineageFocus, selected, professors: D.professors.length, theses: D.theses.length, heatCols, sizeBy, topicGrade, lineWeight, allLines, lines: adviseeG.childNodes.length, edgeWeight, simLinks, clusterFocus, clusters: CL.size, lnetSel, lnetNodes: document.querySelectorAll('#lnet .sc-lnet-node').length, lnetLinks: document.querySelectorAll('#lnet .sc-lnet-link').length, simLines: simG.childNodes.length, simPairs: simPairs.length, showRegions, regionK, regions: regionDrawn.map(d => ({ name: d.r.name, n: d.r.n_theses, shown: !!d.shown, x: d.lx, y: d.ly, sub: d.t2.style.display !== 'none', mode: d.mode, box: d.shown ? d.box : null, inOwn: d.shown && d.poly ? inPoly(d.lx, d.ly, d.poly) : null, inOther: d.shown ? regionDrawn.some(o => o !== d && o.poly && inPoly(d.lx, d.ly, o.poly)) : null })), zoom: k, area: area ? { title: area.title, n: area.ids.size } : null, brushMode });
 }).catch(err => { console.error(err); el('status').hidden = false; el('status').textContent = '학풍 데이터를 불러오지 못했습니다. 새로고침해 주세요.'; });
 })();
