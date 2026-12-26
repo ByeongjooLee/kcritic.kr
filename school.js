@@ -66,6 +66,7 @@ function rootName(id) { return L.get(id)?.name || P.get(id)?.name || String(id ?
 
 // ── 범례와 목록
 function renderLegend() {
+  el('legend').toggleAttribute('data-guide', colorBy !== 'cluster');   // 범례는 「설명 펼치기」 때만 보인다(2026-12-26 연구자 「그 설명 다 숨겨줘」). 군집 색일 때는 범례가 군집 고르기 단추라 늘 보인다
   const items = colorBy === 'group' ? D.groups.map(gr => [gr.i === 7 ? OTHER : PALETTE[gr.i], gr.label + (TP.get(gr.topic)?.review ? ' (검토 중)' : ''), gr.words.slice(0, 5).join(' · ')])
     : colorBy === 'root' ? [...topRoots.map(r => [rootColor.get(r), rootName(r) + ' 계보', '']), [OTHER, '그 밖의 계보', '']]
     : [...topUnis.map(u => [uniColor.get(u), u, '']), [OTHER, '그 밖의 대학', '']];
