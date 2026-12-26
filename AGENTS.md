@@ -1089,3 +1089,4 @@ py -c "import json,sys; sys.stdout.reconfigure(encoding='utf-8'); [print(c['name
 
 ## 학맥·학풍 첫 화면 (2026-12-26)
 상단 메뉴와 학술연구의 묶음 링크는 /lineage-timeline.html 로 연결한다. 탭 순서는 시계열, 학맥, 학풍, 학교·소속이다. 인물별 계보 링크는 기존 /lineage.html?person= 주소를 유지한다.
+학맥·학풍·학교·소속은 설명을 기본으로 접고 제목 옆 버튼으로 펼친다. 검색, 범례, 선택 결과와 상태는 계속 표시한다.
