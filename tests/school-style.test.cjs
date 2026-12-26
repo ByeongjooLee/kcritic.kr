@@ -208,3 +208,13 @@ test('school map areas: nested 6/10/16 pieces with distinct two-word names, coun
  // 공동지도 논문은 줄마다 같은 자리·같은 영역
  const first=new Map(); for(const t of data.theses){const f=first.get(t.id); if(f){assert.deepEqual([t.x,t.y,...t.area],[f.x,f.y,...f.area]);} else first.set(t.id,t);}
 });
+
+test('school map can overlay where one degree university\'s theses cluster, and tabulate universities by area',()=>{
+ const page=fs.readFileSync(path.join(root,'school.html'),'utf8'),js=fs.readFileSync(path.join(root,'school.js'),'utf8');
+ for(const id of ['schoolOverlay','schoolNote','schools','schoolsNote'])assert(page.includes(`id="${id}"`),id);
+ for(const f of ['function drawSchool','function schoolZoneMask','function contourPath','function renderSchools','function areaShares'])assert(js.includes(f),f);
+ assert(page.includes('학위 대학')&&page.includes('재직 소속은 섞지 않았습니다'),'the page says which university is used');
+ // 표에 오르는 학교(박사논문 20편 이상)는 학위 대학이 적힌 논문으로만 센다
+ const per=new Map(); for(const t of new Map(data.theses.map(t=>[t.id,t])).values()){assert(typeof t.uni==='string'); per.set(t.uni,(per.get(t.uni)||0)+1);}
+ assert([...per.values()].filter(n=>n>=20).length>=10);
+});

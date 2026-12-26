@@ -218,3 +218,8 @@ section.sc-sec { margin: 30px 0; }
 .sc-chip b { font-variant-numeric: tabular-nums; color: var(--muted); font-weight: 600; }
 .sc-chip small { color: var(--muted); }
 a.sc-chip:hover { border-color: var(--ink); }
+.sc-school-line { fill: none; stroke: #e34948; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; pointer-events: none; }
+.sc-stage svg.school-on .sc-node.thesis:not(.school-hi) circle { opacity: .22; }
+.sc-stage svg.school-on .sc-node.thesis.school-hi circle { stroke: #1f2733; stroke-width: .8; vector-effect: non-scaling-stroke; }
+.sc-heat.sc-sch td { color: var(--ink); } .sc-heat.sc-sch td.dark { color: #fff; } .sc-heat.sc-sch thead th[data-region] { cursor: pointer; } .sc-heat.sc-sch thead th[data-region]:hover { color: var(--ink); }
+.sc-heat.sc-sch thead th { white-space: nowrap; max-width: none; }
