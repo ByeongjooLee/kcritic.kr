@@ -2976,8 +2976,8 @@ kc:p-an-hwak a critic:Thinker, foaf:Person ;
   schema:url <https://kcritic.kr/resource/p-an-hwak> .
 
 kc:p-an-jaechan a critic:Writer, foaf:Person ;
-  foaf:name "안재찬"@ko ;
-  rdfs:label "안재찬"@ko ;
+  foaf:name "류시화"@ko ;
+  rdfs:label "류시화"@ko ;
   owl:sameAs <http://www.wikidata.org/entity/Q12594294> ;
   owl:sameAs <http://lod.nl.go.kr/resource/KAC2018L9570> ;
   owl:sameAs <http://viaf.org/viaf/23155104009476202413> ;
@@ -5071,11 +5071,6 @@ kc:p-boccaccio a critic:Writer, foaf:Person ;
   rdfs:label "보카치오"@ko ;
   schema:url <https://kcritic.kr/resource/p-boccaccio> .
 
-kc:p-bogdanov a critic:Thinker, foaf:Person ;
-  foaf:name "보그다노프"@ko ;
-  rdfs:label "보그다노프"@ko ;
-  schema:url <https://kcritic.kr/resource/p-bogdanov> .
-
 kc:p-bohr a critic:Thinker, foaf:Person ;
   foaf:name "보어"@ko ;
   rdfs:label "보어"@ko ;
@@ -5921,11 +5916,6 @@ kc:p-chalseu-tilri a critic:Thinker, foaf:Person ;
   owl:sameAs <https://isni.org/isni/0000000121468217> ;
   schema:url <https://kcritic.kr/resource/p-chalseu-tilri> .
 
-kc:p-chameoseu-jonseun a critic:Thinker, foaf:Person ;
-  foaf:name "차머스 존슨"@ko ;
-  rdfs:label "차머스 존슨"@ko ;
-  schema:url <https://kcritic.kr/resource/p-chameoseu-jonseun> .
-
 kc:p-chang-rae-lee a critic:Writer, foaf:Person ;
   foaf:name "이창래"@ko ;
   rdfs:label "이창래"@ko ;
@@ -5972,11 +5962,6 @@ kc:p-charles-sorel a critic:Writer, foaf:Person ;
   foaf:name "소렐"@ko ;
   rdfs:label "소렐"@ko ;
   schema:url <https://kcritic.kr/resource/p-charles-sorel> .
-
-kc:p-charlesfourier a critic:Thinker, foaf:Person ;
-  foaf:name "샤를 푸리에"@ko ;
-  rdfs:label "샤를 푸리에"@ko ;
-  schema:url <https://kcritic.kr/resource/p-charlesfourier> .
 
 kc:p-charlotte-kerner a critic:Thinker, foaf:Person ;
   foaf:name "샤를로테 케르너"@ko ;
@@ -6238,11 +6223,6 @@ kc:p-cho-haeil a critic:Writer, foaf:Person ;
   owl:sameAs <http://viaf.org/viaf/111679189> ;
   owl:sameAs <https://isni.org/isni/000000008178373X> ;
   schema:url <https://kcritic.kr/resource/p-cho-haeil> .
-
-kc:p-cho-hyejeong a critic:Thinker, foaf:Person ;
-  foaf:name "조혜정"@ko ;
-  rdfs:label "조혜정"@ko ;
-  schema:url <https://kcritic.kr/resource/p-cho-hyejeong> .
 
 kc:p-cho-jeonggwon a critic:Writer, foaf:Person ;
   foaf:name "조정권"@ko ;
@@ -6840,6 +6820,10 @@ kc:p-choe-sihyeon a critic:Critic, foaf:Person ;
 kc:p-choe-sihyeong a critic:Thinker, foaf:Person ;
   foaf:name "최시형"@ko ;
   rdfs:label "최시형"@ko ;
+  owl:sameAs <http://www.wikidata.org/entity/Q11274270> ;
+  owl:sameAs <http://lod.nl.go.kr/resource/KAC201623942> ;
+  owl:sameAs <http://viaf.org/viaf/36756911> ;
+  owl:sameAs <https://isni.org/isni/0000000076915451> ;
   schema:url <https://kcritic.kr/resource/p-choe-sihyeong> .
 
 kc:p-choe-sil a critic:Writer, foaf:Person ;
@@ -8717,8 +8701,8 @@ kc:p-foucault a critic:Thinker, foaf:Person ;
   schema:url <https://kcritic.kr/resource/p-foucault> .
 
 kc:p-fourier a critic:Thinker, foaf:Person ;
-  foaf:name "푸리에"@ko ;
-  rdfs:label "푸리에"@ko ;
+  foaf:name "샤를 푸리에"@ko ;
+  rdfs:label "샤를 푸리에"@ko ;
   owl:sameAs <http://www.wikidata.org/entity/Q181707> ;
   owl:sameAs <http://lod.nl.go.kr/resource/KAC200704501> ;
   owl:sameAs <http://viaf.org/viaf/9846308> ;
@@ -8879,7 +8863,7 @@ kc:p-frolich a critic:Thinker, foaf:Person ;
   owl:sameAs <https://isni.org/isni/000000011036114X> ;
   schema:url <https://kcritic.kr/resource/p-frolich> .
 
-kc:p-frost a critic:Thinker, foaf:Person ;
+kc:p-frost a critic:Writer, foaf:Person ;
   foaf:name "로버트 프로스트"@ko ;
   rdfs:label "로버트 프로스트"@ko ;
   owl:sameAs <http://www.wikidata.org/entity/Q168728> ;
@@ -9392,15 +9376,6 @@ kc:p-gato-norihiro a critic:Thinker, foaf:Person ;
   owl:sameAs <http://viaf.org/viaf/108146382> ;
   owl:sameAs <https://isni.org/isni/0000000082880494> ;
   schema:url <https://kcritic.kr/resource/p-gato-norihiro> .
-
-kc:p-gato-syuichi a critic:Thinker, foaf:Person ;
-  foaf:name "가토 슈이치"@ko ;
-  rdfs:label "가토 슈이치"@ko ;
-  owl:sameAs <http://www.wikidata.org/entity/Q661802> ;
-  owl:sameAs <http://lod.nl.go.kr/resource/KAC200005114> ;
-  owl:sameAs <http://viaf.org/viaf/89807889> ;
-  owl:sameAs <https://isni.org/isni/0000000114772579> ;
-  schema:url <https://kcritic.kr/resource/p-gato-syuichi> .
 
 kc:p-gato-yoko a critic:Thinker, foaf:Person ;
   foaf:name "가토 요코"@ko ;
@@ -12382,15 +12357,6 @@ kc:p-habiereu-koralreseu a critic:Thinker, foaf:Person ;
   rdfs:label "하비에르 코랄레스"@ko ;
   schema:url <https://kcritic.kr/resource/p-habiereu-koralreseu> .
 
-kc:p-haewol a critic:Writer, foaf:Person ;
-  foaf:name "해월"@ko ;
-  rdfs:label "해월"@ko ;
-  owl:sameAs <http://www.wikidata.org/entity/Q11274270> ;
-  owl:sameAs <http://lod.nl.go.kr/resource/KAC201623942> ;
-  owl:sameAs <http://viaf.org/viaf/36756911> ;
-  owl:sameAs <https://isni.org/isni/0000000076915451> ;
-  schema:url <https://kcritic.kr/resource/p-haewol> .
-
 kc:p-hafiz a critic:Writer, foaf:Person ;
   foaf:name "하피즈"@ko ;
   rdfs:label "하피즈"@ko ;
@@ -12570,6 +12536,9 @@ kc:p-han-geonsu a critic:Critic, foaf:Person ;
 kc:p-han-gi a critic:Critic, foaf:Person ;
   foaf:name "한기"@ko ;
   rdfs:label "한기"@ko ;
+  owl:sameAs <http://lod.nl.go.kr/resource/KAC201602306> ;
+  owl:sameAs <http://viaf.org/viaf/37160483745204991689> ;
+  owl:sameAs <https://isni.org/isni/0000000474949788> ;
   schema:url <https://kcritic.kr/resource/p-han-gi> .
 
 kc:p-han-gihyeong a critic:Critic, foaf:Person ;
@@ -12610,14 +12579,6 @@ kc:p-han-honggu a critic:Critic, foaf:Person ;
   foaf:name "한홍구"@ko ;
   rdfs:label "한홍구"@ko ;
   schema:url <https://kcritic.kr/resource/p-han-honggu> .
-
-kc:p-han-hyeonggu a critic:Thinker, foaf:Person ;
-  foaf:name "한형구"@ko ;
-  rdfs:label "한형구"@ko ;
-  owl:sameAs <http://lod.nl.go.kr/resource/KAC201602306> ;
-  owl:sameAs <http://viaf.org/viaf/37160483745204991689> ;
-  owl:sameAs <https://isni.org/isni/0000000474949788> ;
-  schema:url <https://kcritic.kr/resource/p-han-hyeonggu> .
 
 kc:p-han-hyeongjo a critic:Thinker, foaf:Person ;
   foaf:name "한형조"@ko ;
@@ -12952,11 +12913,6 @@ kc:p-hayasi-taiseuke a critic:Thinker, foaf:Person ;
   owl:sameAs <http://viaf.org/viaf/53088071> ;
   owl:sameAs <https://isni.org/isni/0000000082336747> ;
   schema:url <https://kcritic.kr/resource/p-hayasi-taiseuke> .
-
-kc:p-hayasi-taiseukke a critic:Thinker, foaf:Person ;
-  foaf:name "하야시 타이스께"@ko ;
-  rdfs:label "하야시 타이스께"@ko ;
-  schema:url <https://kcritic.kr/resource/p-hayasi-taiseukke> .
 
 kc:p-hayden-white a critic:Thinker, foaf:Person ;
   foaf:name "화이트"@ko ;
@@ -13691,11 +13647,6 @@ kc:p-hu-feng a critic:Thinker, foaf:Person ;
   foaf:name "호풍"@ko ;
   rdfs:label "호풍"@ko ;
   schema:url <https://kcritic.kr/resource/p-hu-feng> .
-
-kc:p-hu-kuyama a critic:Thinker, foaf:Person ;
-  foaf:name "후쿠야마"@ko ;
-  rdfs:label "후쿠야마"@ko ;
-  schema:url <https://kcritic.kr/resource/p-hu-kuyama> .
 
 kc:p-hu-shi a critic:Thinker, foaf:Person ;
   foaf:name "후스"@ko ;
@@ -14686,6 +14637,10 @@ kc:p-i-hyeonu a critic:Critic, foaf:Person ;
 kc:p-i-hyojae a critic:Thinker, foaf:Person ;
   foaf:name "이효재"@ko ;
   rdfs:label "이효재"@ko ;
+  owl:sameAs <http://www.wikidata.org/entity/Q12613269> ;
+  owl:sameAs <http://lod.nl.go.kr/resource/KAC201208202> ;
+  owl:sameAs <http://viaf.org/viaf/30854027> ;
+  owl:sameAs <https://isni.org/isni/0000000024678239> ;
   schema:url <https://kcritic.kr/resource/p-i-hyojae> .
 
 kc:p-i-ihwa a critic:Critic, foaf:Person ;
@@ -14696,15 +14651,6 @@ kc:p-i-ihwa a critic:Critic, foaf:Person ;
   owl:sameAs <http://viaf.org/viaf/100328911> ;
   owl:sameAs <https://isni.org/isni/0000000122424574> ;
   schema:url <https://kcritic.kr/resource/p-i-ihwa> .
-
-kc:p-i-ihyojae a critic:Thinker, foaf:Person ;
-  foaf:name "이이효재"@ko ;
-  rdfs:label "이이효재"@ko ;
-  owl:sameAs <http://www.wikidata.org/entity/Q12613269> ;
-  owl:sameAs <http://lod.nl.go.kr/resource/KAC201208202> ;
-  owl:sameAs <http://viaf.org/viaf/30854027> ;
-  owl:sameAs <https://isni.org/isni/0000000024678239> ;
-  schema:url <https://kcritic.kr/resource/p-i-ihyojae> .
 
 kc:p-i-ilyeong a critic:Critic, foaf:Person ;
   foaf:name "이일영"@ko ;
@@ -16126,11 +16072,6 @@ kc:p-jacques-leenhardt a critic:Thinker, foaf:Person ;
   foaf:name "레나르트"@ko ;
   rdfs:label "레나르트"@ko ;
   schema:url <https://kcritic.kr/resource/p-jacques-leenhardt> .
-
-kc:p-jaereodeu-daiamondeu a critic:Thinker, foaf:Person ;
-  foaf:name "재러드 다이아몬드"@ko ;
-  rdfs:label "재러드 다이아몬드"@ko ;
-  schema:url <https://kcritic.kr/resource/p-jaereodeu-daiamondeu> .
 
 kc:p-jageudisi-bageuwati a critic:Thinker, foaf:Person ;
   foaf:name "자그디시 바그와티"@ko ;
@@ -19407,8 +19348,12 @@ kc:p-kathryn-hume a critic:Thinker, foaf:Person ;
   schema:url <https://kcritic.kr/resource/p-kathryn-hume> .
 
 kc:p-kato-shuichi a critic:Thinker, foaf:Person ;
-  foaf:name "가또 슈우치"@ko ;
-  rdfs:label "가또 슈우치"@ko ;
+  foaf:name "가토 슈이치"@ko ;
+  rdfs:label "가토 슈이치"@ko ;
+  owl:sameAs <http://www.wikidata.org/entity/Q661802> ;
+  owl:sameAs <http://lod.nl.go.kr/resource/KAC200005114> ;
+  owl:sameAs <http://viaf.org/viaf/89807889> ;
+  owl:sameAs <https://isni.org/isni/0000000114772579> ;
   schema:url <https://kcritic.kr/resource/p-kato-shuichi> .
 
 kc:p-kaufmann a critic:Thinker, foaf:Person ;
@@ -23411,11 +23356,6 @@ kc:p-mauriac a critic:Writer, foaf:Person ;
   rdfs:label "모리악"@ko ;
   schema:url <https://kcritic.kr/resource/p-mauriac> .
 
-kc:p-maurichio-racharato a critic:Thinker, foaf:Person ;
-  foaf:name "마우리치오 라차라토"@ko ;
-  rdfs:label "마우리치오 라차라토"@ko ;
-  schema:url <https://kcritic.kr/resource/p-maurichio-racharato> .
-
 kc:p-max-brod a critic:Writer, foaf:Person ;
   foaf:name "막스 브로트"@ko ;
   rdfs:label "막스 브로트"@ko ;
@@ -24462,11 +24402,6 @@ kc:p-nakazawa-kei a critic:Writer, foaf:Person ;
   foaf:name "나카자와 게이"@ko ;
   rdfs:label "나카자와 게이"@ko ;
   schema:url <https://kcritic.kr/resource/p-nakazawa-kei> .
-
-kc:p-nakkagami-nori a critic:Writer, foaf:Person ;
-  foaf:name "나까가미 노리"@ko ;
-  rdfs:label "나까가미 노리"@ko ;
-  schema:url <https://kcritic.kr/resource/p-nakkagami-nori> .
 
 kc:p-nam-gihak a critic:Thinker, foaf:Person ;
   foaf:name "남기학"@ko ;
@@ -26370,11 +26305,6 @@ kc:p-petronius a critic:Writer, foaf:Person ;
   owl:sameAs <https://isni.org/isni/0000000081678155> ;
   schema:url <https://kcritic.kr/resource/p-petronius> .
 
-kc:p-peu-roseuteu a critic:Writer, foaf:Person ;
-  foaf:name "프로스트"@ko ;
-  rdfs:label "프로스트"@ko ;
-  schema:url <https://kcritic.kr/resource/p-peu-roseuteu> .
-
 kc:p-peuraengkeu-hwiteupodeu a critic:Thinker, foaf:Person ;
   foaf:name "프랭크 휘트포드"@ko ;
   rdfs:label "프랭크 휘트포드"@ko ;
@@ -26384,11 +26314,6 @@ kc:p-peuraideuseun a critic:Thinker, foaf:Person ;
   foaf:name "프라이드슨"@ko ;
   rdfs:label "프라이드슨"@ko ;
   schema:url <https://kcritic.kr/resource/p-peuraideuseun> .
-
-kc:p-peurangko-mankujo a critic:Thinker, foaf:Person ;
-  foaf:name "프랑코 만쿠조"@ko ;
-  rdfs:label "프랑코 만쿠조"@ko ;
-  schema:url <https://kcritic.kr/resource/p-peurangko-mankujo> .
 
 kc:p-peuredeorik-baijeo a critic:Thinker, foaf:Person ;
   foaf:name "프레더릭 바이저"@ko ;
@@ -27699,11 +27624,6 @@ kc:p-ryu-oehyang a critic:Writer, foaf:Person ;
   foaf:name "류외향"@ko ;
   rdfs:label "류외향"@ko ;
   schema:url <https://kcritic.kr/resource/p-ryu-oehyang> .
-
-kc:p-ryu-sihwa a critic:Writer, foaf:Person ;
-  foaf:name "류시화"@ko ;
-  rdfs:label "류시화"@ko ;
-  schema:url <https://kcritic.kr/resource/p-ryu-sihwa> .
 
 kc:p-ryu-sin a critic:Critic, foaf:Person ;
   foaf:name "류신"@ko ;
@@ -30509,11 +30429,6 @@ kc:p-tessa-morris-suzuki a critic:Thinker, foaf:Person ;
   owl:sameAs <https://isni.org/isni/0000000084063762> ;
   schema:url <https://kcritic.kr/resource/p-tessa-morris-suzuki> .
 
-kc:p-teu-reompeu a critic:Thinker, foaf:Person ;
-  foaf:name "트럼프"@ko ;
-  rdfs:label "트럼프"@ko ;
-  schema:url <https://kcritic.kr/resource/p-teu-reompeu> .
-
 kc:p-thales a critic:Thinker, foaf:Person ;
   foaf:name "탈레스"@ko ;
   rdfs:label "탈레스"@ko ;
@@ -31423,11 +31338,6 @@ kc:p-wataya-risa a critic:Writer, foaf:Person ;
   owl:sameAs <http://viaf.org/viaf/117492913> ;
   owl:sameAs <https://isni.org/isni/0000000122843760> ;
   schema:url <https://kcritic.kr/resource/p-wataya-risa> .
-
-kc:p-wattaya-risa a critic:Writer, foaf:Person ;
-  foaf:name "와따야 리사"@ko ;
-  rdfs:label "와따야 리사"@ko ;
-  schema:url <https://kcritic.kr/resource/p-wattaya-risa> .
 
 kc:p-weber a critic:Thinker, foaf:Person ;
   foaf:name "베베르"@ko ;
@@ -32497,11 +32407,6 @@ kc:p-yi-ok a critic:Writer, foaf:Person ;
   rdfs:label "이옥"@ko ;
   schema:url <https://kcritic.kr/resource/p-yi-ok> .
 
-kc:p-yi-ryung a critic:Writer, foaf:Person ;
-  foaf:name "이륭"@ko ;
-  rdfs:label "이륭"@ko ;
-  schema:url <https://kcritic.kr/resource/p-yi-ryung> .
-
 kc:p-yi-saek a critic:Writer, foaf:Person ;
   foaf:name "이색"@ko ;
   rdfs:label "이색"@ko ;
@@ -33289,11 +33194,6 @@ kc:p-yun-sangcheol a critic:Critic, foaf:Person ;
   owl:sameAs <http://viaf.org/viaf/11757875> ;
   owl:sameAs <https://isni.org/isni/0000000034898331> ;
   schema:url <https://kcritic.kr/resource/p-yun-sangcheol> .
-
-kc:p-yun-sanggyu a critic:Writer, foaf:Person ;
-  foaf:name "윤상규"@ko ;
-  rdfs:label "윤상규"@ko ;
-  schema:url <https://kcritic.kr/resource/p-yun-sanggyu> .
 
 kc:p-yun-sangin a critic:Critic, foaf:Person ;
   foaf:name "윤상인"@ko ;
@@ -36237,7 +36137,7 @@ kce:cb2701 a critic:CriticalEssay ;
   cito:discusses kc:p-kim-jonghwan ;
   cito:discusses kc:p-kim-seunghui ;
   cito:discusses kc:p-ko-jeonghui ;
-  cito:citesAsAuthority kc:p-cho-hyejeong ;
+  cito:citesAsAuthority kc:p-jo-hanhyejeong ;
   dcterms:subject "고정희"@ko ;
   dcterms:subject "죽음 인식"@ko ;
   dcterms:subject "기독교"@ko ;
@@ -38120,7 +38020,7 @@ kce:cb2925 a critic:CriticalEssay ;
   cito:discusses kc:p-go-jongseok ;
   cito:discusses kc:p-jo-jungrae ;
   cito:discusses kc:p-yuha ;
-  cito:citesAsAuthority kc:p-cho-hyejeong ;
+  cito:citesAsAuthority kc:p-jo-hanhyejeong ;
   cito:citesAsAuthority kc:p-m-foucault ;
   cito:citesAsAuthority kc:p-wilhelm-reich ;
   dcterms:subject "성담론"@ko ;
@@ -39031,10 +38931,10 @@ kce:cb3041 a critic:CriticalEssay ;
   schema:url <https://kcritic.kr/site/essays/cb3041.html> ;
   dcterms:creator kc:p-im-hyeongtaek ;
   cito:citesAsAuthority kc:p-chen-mu ;
-  cito:citesAsAuthority kc:p-gato-syuichi ;
   cito:citesAsAuthority kc:p-hu-shi ;
   cito:citesAsAuthority kc:p-jang-bingrin ;
   cito:citesAsAuthority kc:p-ju-sigyeong ;
+  cito:citesAsAuthority kc:p-kato-shuichi ;
   cito:citesAsAuthority kc:p-maruyama-masao ;
   cito:citesAsAuthority kc:p-shin-chaeho ;
   cito:citesAsAuthority kc:p-ssun-won ;
@@ -42796,7 +42696,7 @@ kce:cb3472 a critic:CriticalEssay ;
   cito:citesAsAuthority kc:p-baek-yeongseo ;
   cito:citesAsAuthority kc:p-bak-myeongrim ;
   cito:citesAsAuthority kc:p-bruce-cumings ;
-  cito:citesAsAuthority kc:p-chameoseu-jonseun ;
+  cito:citesAsAuthority kc:p-chalmeoseu-jonseun ;
   cito:citesAsAuthority kc:p-choe-jangjip ;
   cito:citesAsAuthority kc:p-e-hobsbawm ;
   cito:citesAsAuthority kc:p-im-jihyeon ;
@@ -43964,7 +43864,7 @@ kce:cb3613 a critic:CriticalEssay ;
   schema:isPartOf "창작과비평" ;
   schema:url <https://kcritic.kr/site/essays/cb3613.html> ;
   dcterms:creator kc:p-i-ilyeong ;
-  cito:discusses kc:p-peu-roseuteu ;
+  cito:discusses kc:p-frost ;
   dcterms:subject "북한 핵실험"@ko ;
   dcterms:subject "한미FTA"@ko ;
   dcterms:subject "분단체제"@ko ;
@@ -45839,9 +45739,9 @@ kce:cb3845 a critic:CriticalEssay ;
   cito:discusses kc:p-yi-inhwa ;
   cito:citesAsAuthority kc:p-00093 ;
   cito:citesAsAuthority kc:p-00146 ;
-  cito:citesAsAuthority kc:p-charlesfourier ;
   cito:citesAsAuthority kc:p-deleuze ;
   cito:citesAsAuthority kc:p-foucault ;
+  cito:citesAsAuthority kc:p-fourier ;
   cito:citesAsAuthority kc:p-guattari ;
   cito:citesAsAuthority kc:p-jameson ;
   cito:citesAsAuthority kc:p-rebiseuteuroseu ;
@@ -47656,7 +47556,7 @@ kce:cb4055 a critic:CriticalEssay ;
   schema:url <https://kcritic.kr/site/essays/cb4055.html> ;
   dcterms:creator kc:p-kim-heunggyu ;
   cito:citesAsAuthority kc:p-dipesh-chakrabarty ;
-  cito:citesAsAuthority kc:p-hayasi-taiseukke ;
+  cito:citesAsAuthority kc:p-hayasi-taiseuke ;
   cito:citesAsAuthority kc:p-hwang-jongyeon ;
   cito:citesAsAuthority kc:p-mun-ilpyeong ;
   cito:citesAsAuthority kc:p-yun-seontae ;
@@ -48564,7 +48464,7 @@ kce:cb4156 a critic:CriticalEssay ;
   schema:isPartOf "창작과비평" ;
   schema:url <https://kcritic.kr/site/essays/cb4156.html> ;
   dcterms:creator kc:p-ju-gyeongcheol ;
-  cito:citesAsAuthority kc:p-peurangko-mankujo ;
+  cito:citesAsAuthority kc:p-franco-mancuso ;
   dcterms:subject "광장"@ko ;
   dcterms:subject "유럽 도시"@ko ;
   dcterms:subject "공공성"@ko ;
@@ -51236,7 +51136,7 @@ kce:cb4503 a critic:CriticalEssay ;
   cito:discusses kc:p-hwang-jeongeun ;
   cito:discusses kc:p-pyeon-hyeyeong ;
   cito:citesAsAuthority kc:p-blake ;
-  cito:citesAsAuthority kc:p-hu-kuyama ;
+  cito:citesAsAuthority kc:p-fukuyama ;
   cito:citesAsAuthority kc:p-i-soyeon ;
   cito:citesAsAuthority kc:p-keurisyan-kumareu ;
   cito:citesAsAuthority kc:p-rang-siereu ;
@@ -52329,7 +52229,7 @@ kce:cb4631 a critic:CriticalEssay ;
   cito:citesAsAuthority kc:p-gim-won ;
   cito:citesAsAuthority kc:p-giorgio-agamben ;
   cito:citesAsAuthority kc:p-go-byeonggwon ;
-  cito:citesAsAuthority kc:p-maurichio-racharato ;
+  cito:citesAsAuthority kc:p-m-lazzarato ;
   cito:citesAsAuthority kc:p-son-namhun ;
   dcterms:subject "르뽀르따주"@ko ;
   dcterms:subject "르뽀문학"@ko ;
@@ -53371,7 +53271,7 @@ kce:cb4761 a critic:CriticalEssay ;
   schema:url <https://kcritic.kr/site/essays/cb4761.html> ;
   dcterms:creator kc:p-jang-daeik ;
   cito:citesAsAuthority kc:p-carl-zimmer ;
-  cito:citesAsAuthority kc:p-jaereodeu-daiamondeu ;
+  cito:citesAsAuthority kc:p-jared-m-diamond ;
   cito:citesAsAuthority kc:p-stephen-hawking ;
   dcterms:subject "바이러스"@ko ;
   dcterms:subject "바이러스 행성"@ko ;
@@ -59077,7 +58977,7 @@ kce:cb5487 a critic:CriticalEssay ;
   cito:citesAsAuthority kc:p-f-lix-guattari ;
   cito:citesAsAuthority kc:p-han-yeongin ;
   cito:citesAsAuthority kc:p-m-foucault ;
-  cito:citesAsAuthority kc:p-maurichio-racharato ;
+  cito:citesAsAuthority kc:p-m-lazzarato ;
   cito:citesAsAuthority kc:p-seo-dongjin ;
   dcterms:subject "파레시아"@ko ;
   dcterms:subject "미학적 윤리"@ko ;
@@ -59198,10 +59098,10 @@ kce:cb5504 a critic:CriticalEssay ;
   schema:url <https://kcritic.kr/site/essays/cb5504.html> ;
   dcterms:creator kc:p-ha-daecheong ;
   cito:citesAsAuthority kc:p-aendeuru-reosel ;
+  cito:citesAsAuthority kc:p-doneoldeu-teureompeu ;
   cito:citesAsAuthority kc:p-hong-seonguk ;
   cito:citesAsAuthority kc:p-ri-binsel ;
   cito:citesAsAuthority kc:p-sheila-jasanoff ;
-  cito:citesAsAuthority kc:p-teu-reompeu ;
   dcterms:subject "과학비평"@ko ;
   dcterms:subject "과학잡지 에피"@ko ;
   dcterms:subject "가짜 과학"@ko ;
@@ -59394,10 +59294,10 @@ kce:cb5519 a critic:CriticalEssay ;
   dcterms:creator kc:p-gim-junhyeong ;
   cito:citesAsAuthority kc:p-bak-geunhye ;
   cito:citesAsAuthority kc:p-donald-gregg ;
+  cito:citesAsAuthority kc:p-doneoldeu-teureompeu ;
   cito:citesAsAuthority kc:p-i-myeongbak ;
   cito:citesAsAuthority kc:p-i-samseong ;
   cito:citesAsAuthority kc:p-no-muhyeon ;
-  cito:citesAsAuthority kc:p-teu-reompeu ;
   dcterms:subject "한미동맹"@ko ;
   dcterms:subject "동맹절대주의"@ko ;
   dcterms:subject "동맹 세속화"@ko ;
@@ -60244,9 +60144,9 @@ kce:cb5619 a critic:CriticalEssay ;
   schema:isPartOf "창작과비평" ;
   schema:url <https://kcritic.kr/site/essays/cb5619.html> ;
   dcterms:creator kc:p-gu-giyeon ;
+  cito:citesAsAuthority kc:p-doneoldeu-teureompeu ;
   cito:citesAsAuthority kc:p-gim-hyeonmi ;
   cito:citesAsAuthority kc:p-gim-nami ;
-  cito:citesAsAuthority kc:p-teu-reompeu ;
   cito:citesAsAuthority kc:p-zygmunt-bauman ;
   dcterms:subject "이슬람포비아"@ko ;
   dcterms:subject "예멘 난민"@ko ;
@@ -60781,9 +60681,9 @@ kce:cb5684 a critic:CriticalEssay ;
   schema:isPartOf "창작과비평" ;
   schema:url <https://kcritic.kr/site/essays/cb5684.html> ;
   dcterms:creator kc:p-han-jaegak ;
+  cito:citesAsAuthority kc:p-doneoldeu-teureompeu ;
   cito:citesAsAuthority kc:p-elmar-altvater ;
   cito:citesAsAuthority kc:p-george-marshall ;
-  cito:citesAsAuthority kc:p-teu-reompeu ;
   dcterms:subject "기후변화"@ko ;
   dcterms:subject "탄소 환원주의"@ko ;
   dcterms:subject "기후정의"@ko ;
@@ -61344,11 +61244,11 @@ kce:cb5770 a critic:CriticalEssay ;
   schema:url <https://kcritic.kr/site/essays/cb5770.html> ;
   dcterms:creator kc:p-i-hyejeong ;
   cito:citesAsAuthority kc:p-bikteo-cha ;
+  cito:citesAsAuthority kc:p-doneoldeu-teureompeu ;
   cito:citesAsAuthority kc:p-h-j-kazianis ;
   cito:citesAsAuthority kc:p-h-r-mcmaster ;
   cito:citesAsAuthority kc:p-i-seongyun ;
   cito:citesAsAuthority kc:p-l-v-sigal ;
-  cito:citesAsAuthority kc:p-teu-reompeu ;
   cito:citesAsAuthority kc:p-william-j-perry ;
   dcterms:subject "북한 예외주의"@ko ;
   dcterms:subject "현실주의"@ko ;
@@ -61670,9 +61570,9 @@ kce:cb5809 a critic:CriticalEssay ;
   cito:discusses kc:p-gim-gyeonghwa ;
   cito:discusses kc:p-hujeukki-yumi ;
   cito:discusses kc:p-jeong-syaochung ;
-  cito:discusses kc:p-nakkagami-nori ;
+  cito:discusses kc:p-nakagami-nori ;
   cito:discusses kc:p-ru-nei ;
-  cito:discusses kc:p-wattaya-risa ;
+  cito:discusses kc:p-wataya-risa ;
   dcterms:subject "한중일 청년작가회의"@ko ;
   dcterms:subject "동아시아 문학 교류"@ko ;
   dcterms:subject "소수자문학"@ko ;
@@ -62846,7 +62746,7 @@ kce:cb5970 a critic:CriticalEssay ;
   schema:url <https://kcritic.kr/site/essays/cb5970.html> ;
   dcterms:creator kc:p-gang-insun ;
   cito:discusses kc:p-cheon-sangbyeong ;
-  cito:citesAsAuthority kc:p-i-ihyojae ;
+  cito:citesAsAuthority kc:p-i-hyojae ;
   dcterms:subject "이이효재"@ko ;
   dcterms:subject "분단시대의 사회학"@ko ;
   dcterms:subject "여성운동"@ko ;
@@ -63071,9 +62971,9 @@ kce:cb5997 a critic:CriticalEssay ;
   schema:isPartOf "창작과비평" ;
   schema:url <https://kcritic.kr/site/essays/cb5997.html> ;
   dcterms:creator kc:p-gim-yeoncheol ;
+  cito:citesAsAuthority kc:p-doneoldeu-teureompeu ;
   cito:citesAsAuthority kc:p-jeong-yeongcheol ;
   cito:citesAsAuthority kc:p-reosi-dosi ;
-  cito:citesAsAuthority kc:p-teu-reompeu ;
   dcterms:subject "남북관계"@ko ;
   dcterms:subject "북핵 협상"@ko ;
   dcterms:subject "미중 전략경쟁"@ko ;
@@ -68562,7 +68462,7 @@ kce:cb7124 a critic:CriticalEssay ;
   cito:discusses kc:p-yun-seokyeol ;
   cito:citesAsAuthority kc:p-choe-sihyeong ;
   cito:citesAsAuthority kc:p-do-won ;
-  cito:citesAsAuthority kc:p-teu-reompeu ;
+  cito:citesAsAuthority kc:p-doneoldeu-teureompeu ;
   dcterms:subject "K민주주의"@ko ;
   dcterms:subject "12·3 계엄"@ko ;
   dcterms:subject "촛불혁명"@ko ;
@@ -69302,7 +69202,7 @@ kce:cb7212 a critic:CriticalEssay ;
   schema:url <https://kcritic.kr/site/essays/cb7212.html> ;
   dcterms:creator kc:p-jeong-uksik ;
   cito:discusses kc:p-yun-seokyeol ;
-  cito:citesAsAuthority kc:p-teu-reompeu ;
+  cito:citesAsAuthority kc:p-doneoldeu-teureompeu ;
   dcterms:subject "대만해협"@ko ;
   dcterms:subject "양안관계"@ko ;
   dcterms:subject "주한미군 전략적 유연성"@ko ;
@@ -69352,13 +69252,13 @@ kce:cb7233 a critic:CriticalEssay ;
   schema:isPartOf "창작과비평" ;
   schema:url <https://kcritic.kr/site/essays/cb7233.html> ;
   dcterms:creator kc:p-gim-hyeonu ;
+  cito:citesAsAuthority kc:p-doneoldeu-teureompeu ;
   cito:citesAsAuthority kc:p-jameson ;
   cito:citesAsAuthority kc:p-jason-hickel ;
   cito:citesAsAuthority kc:p-jem-bendel ;
   cito:citesAsAuthority kc:p-jo-hyoje ;
   cito:citesAsAuthority kc:p-kate-raworth ;
   cito:citesAsAuthority kc:p-reseuteo-beuraun ;
-  cito:citesAsAuthority kc:p-teu-reompeu ;
   dcterms:subject "기후붕괴"@ko ;
   dcterms:subject "근대의 이중과제"@ko ;
   dcterms:subject "변혁적 중도"@ko ;
@@ -70491,8 +70391,8 @@ kce:cb7381 a critic:CriticalEssay ;
   schema:isPartOf "창작과비평" ;
   schema:url <https://kcritic.kr/site/essays/cb7381.html> ;
   dcterms:creator kc:p-gim-yeoncheol ;
+  cito:citesAsAuthority kc:p-doneoldeu-teureompeu ;
   cito:citesAsAuthority kc:p-matiaseu-seupekteo ;
-  cito:citesAsAuthority kc:p-teu-reompeu ;
   cito:citesAsAuthority kc:p-yu-giljun ;
   cito:citesAsAuthority kc:p-브레진스키 ;
   dcterms:subject "전략적 자율성"@ko ;
@@ -70528,7 +70428,7 @@ kce:cb7383 a critic:CriticalEssay ;
   schema:isPartOf "창작과비평" ;
   schema:url <https://kcritic.kr/site/essays/cb7383.html> ;
   dcterms:creator kc:p-i-hyejeong ;
-  cito:citesAsAuthority kc:p-chameoseu-jonseun ;
+  cito:citesAsAuthority kc:p-chalmeoseu-jonseun ;
   cito:citesAsAuthority kc:p-doneoldeu-teureompeu ;
   cito:citesAsAuthority kc:p-joji-w-busi ;
   dcterms:subject "이란전쟁"@ko ;
@@ -77351,7 +77251,7 @@ kce:kim-cheol_division-literary-history_1988 a critic:CriticalEssay ;
   cito:citesAsAuthority kc:p-bakhtin ;
   cito:citesAsAuthority kc:p-cha-wonhyeon ;
   cito:citesAsAuthority kc:p-goldmann ;
-  cito:citesAsAuthority kc:p-han-hyeonggu ;
+  cito:citesAsAuthority kc:p-han-gi ;
   cito:citesAsAuthority kc:p-jeong-howung ;
   cito:citesAsAuthority kc:p-kang-yeongju ;
   cito:citesAsAuthority kc:p-kim-yunsik ;
@@ -79598,7 +79498,7 @@ kce:kim-hyon_industrialization-poetry_1980 a critic:CriticalEssay ;
   cito:discusses kc:p-mun-chungsong ;
   cito:discusses kc:p-park-jecheon ;
   cito:discusses kc:p-shin-daechul ;
-  cito:discusses kc:p-yun-sanggyu ;
+  cito:discusses kc:p-yun-humyeong ;
   cito:citesAsAuthority kc:p-yu-pyonggeun ;
   dcterms:subject "산업 사회"@ko ;
   dcterms:subject "익명의 사회"@ko ;
@@ -80285,7 +80185,7 @@ kce:kim-hyon_kim-junghwan_1984 a critic:CriticalEssay ;
   cito:discusses kc:p-kim-jonghwan ;
   cito:discusses kc:p-lee-seongbok ;
   cito:discusses kc:p-park-namchul ;
-  cito:discusses kc:p-yi-ryung ;
+  cito:discusses kc:p-yi-sanha ;
   cito:citesAsAuthority kc:p-00227 ;
   cito:citesAsAuthority kc:p-kayser ;
   dcterms:subject "근본적 참여"@ko ;
@@ -81051,7 +80951,7 @@ kce:kim-hyon_literary-situation-1969a_1969 a critic:CriticalEssay ;
   cito:discusses kc:p-lee-seunghun ;
   cito:discusses kc:p-park-uisang ;
   cito:discusses kc:p-yu-gyeonghwan ;
-  cito:discusses kc:p-yun-sanggyu ;
+  cito:discusses kc:p-yun-humyeong ;
   cito:citesAsAuthority kc:p-bachelard ;
   cito:citesAsAuthority kc:p-jung ;
   dcterms:subject "시평"@ko ;
@@ -81089,7 +80989,7 @@ kce:kim-hyon_literary-situation-1969b_1969 a critic:CriticalEssay ;
   cito:discusses kc:p-kim-hyeongyeong ;
   cito:discusses kc:p-lee-seunghun ;
   cito:discusses kc:p-park-ido ;
-  cito:discusses kc:p-yun-sanggyu ;
+  cito:discusses kc:p-yun-humyeong ;
   cito:citesAsAuthority kc:p-00018 ;
   cito:citesAsAuthority kc:p-00192 ;
   cito:citesAsAuthority kc:p-antonioni ;
@@ -81135,7 +81035,7 @@ kce:kim-hyon_literary-situation-1970_1970 a critic:CriticalEssay ;
   cito:discusses kc:p-seo-imhwan ;
   cito:discusses kc:p-shin-dongjip ;
   cito:discusses kc:p-yun-gongang ;
-  cito:discusses kc:p-yun-sanggyu ;
+  cito:discusses kc:p-yun-humyeong ;
   cito:citesAsAuthority kc:p-00005 ;
   cito:citesAsAuthority kc:p-00018 ;
   cito:citesAsAuthority kc:p-00049 ;
@@ -81432,7 +81332,7 @@ kce:kim-hyon_monthly-review_1973 a critic:CriticalEssay ;
   cito:discusses kc:p-park-ido ;
   cito:discusses kc:p-park-namsu ;
   cito:discusses kc:p-shin-dongyeop ;
-  cito:discusses kc:p-yun-sanggyu ;
+  cito:discusses kc:p-yun-humyeong ;
   cito:citesAsAuthority kc:p-00018 ;
   cito:citesAsAuthority kc:p-00022 ;
   cito:citesAsAuthority kc:p-00040 ;
@@ -87840,8 +87740,8 @@ kce:kim-uchang_shin-dongyeop_1977 a critic:CriticalEssay ;
   dcterms:creator kc:p-00117 ;
   cito:discusses kc:p-00031 ;
   cito:discusses kc:p-00195 ;
+  cito:discusses kc:p-choe-sihyeong ;
   cito:discusses kc:p-choe-suun ;
-  cito:discusses kc:p-haewol ;
   cito:discusses kc:p-jeon-bongjun ;
   cito:discusses kc:p-kim-gaenam ;
   cito:discusses kc:p-shin-dongyeop ;
@@ -88621,7 +88521,6 @@ kce:kim-yeongmin_on-lightness_1996 a critic:CriticalEssay ;
   cito:citesAsAuthority kc:p-barthes ;
   cito:citesAsAuthority kc:p-baudrillard ;
   cito:citesAsAuthority kc:p-carr ;
-  cito:citesAsAuthority kc:p-cho-hyejeong ;
   cito:citesAsAuthority kc:p-deleuze ;
   cito:citesAsAuthority kc:p-derrida ;
   cito:citesAsAuthority kc:p-edward-said ;
@@ -88630,6 +88529,7 @@ kce:kim-yeongmin_on-lightness_1996 a critic:CriticalEssay ;
   cito:citesAsAuthority kc:p-gregory-bateson ;
   cito:citesAsAuthority kc:p-griselda-pollock ;
   cito:citesAsAuthority kc:p-guattari ;
+  cito:citesAsAuthority kc:p-jo-hanhyejeong ;
   cito:citesAsAuthority kc:p-jung ;
   cito:citesAsAuthority kc:p-stephen-greenblatt ;
   cito:citesAsAuthority kc:p-susan-sontag ;
@@ -89017,8 +88917,8 @@ kce:kim-yunsik_how-to-face-north-korean-literature_1989 a critic:CriticalEssay ;
   cito:citesAsAuthority kc:p-00152 ;
   cito:citesAsAuthority kc:p-00174 ;
   cito:citesAsAuthority kc:p-00192 ;
+  cito:citesAsAuthority kc:p-alreksandeureu-bogeudanopeu ;
   cito:citesAsAuthority kc:p-ban-seongwan ;
-  cito:citesAsAuthority kc:p-bogdanov ;
   cito:citesAsAuthority kc:p-choe-takho ;
   cito:citesAsAuthority kc:p-eorsi ;
   cito:citesAsAuthority kc:p-godel ;
@@ -93397,6 +93297,7 @@ kce:pyo-jeonghun_foreign-fiction-korean-publishing_2005 a critic:CriticalEssay ;
   cito:discusses kc:p-00049 ;
   cito:discusses kc:p-00068 ;
   cito:discusses kc:p-alain-de-botton ;
+  cito:discusses kc:p-an-jaechan ;
   cito:discusses kc:p-bernard-werber ;
   cito:discusses kc:p-dan-brown ;
   cito:discusses kc:p-ekuni-kaori ;
@@ -93413,7 +93314,6 @@ kce:pyo-jeonghun_foreign-fiction-korean-publishing_2005 a critic:CriticalEssay ;
   cito:discusses kc:p-michael-crichton ;
   cito:discusses kc:p-michael-ende ;
   cito:discusses kc:p-paulo-coelho ;
-  cito:discusses kc:p-ryu-sihwa ;
   cito:discusses kc:p-shiono-nanami ;
   cito:discusses kc:p-walter-moers ;
   cito:discusses kc:p-yamaoka-sohachi ;
@@ -100517,12 +100417,12 @@ kc:p-00117 critic:analyzes kc:p-cho-seonggi .
 kc:p-00117 critic:analyzes kc:p-cho-seonjak .
 kc:p-00117 critic:analyzes kc:p-choe-gyerak .
 kc:p-00117 critic:analyzes kc:p-choe-seohae .
+kc:p-00117 critic:analyzes kc:p-choe-sihyeong .
 kc:p-00117 critic:analyzes kc:p-choe-suun .
 kc:p-00117 critic:analyzes kc:p-cleaver .
 kc:p-00117 critic:analyzes kc:p-ellison .
 kc:p-00117 critic:analyzes kc:p-gu-jaun .
 kc:p-00117 critic:analyzes kc:p-ha-geunchan .
-kc:p-00117 critic:analyzes kc:p-haewol .
 kc:p-00117 critic:analyzes kc:p-hwang-hyeon .
 kc:p-00117 critic:analyzes kc:p-hwang-jini .
 kc:p-00117 critic:analyzes kc:p-hyeon-jingeon .
@@ -101283,9 +101183,9 @@ kc:p-bak-sangyeong foaf:made kce:cb5809 .
 kc:p-bak-sangyeong critic:analyzes kc:p-gim-gyeonghwa .
 kc:p-bak-sangyeong critic:analyzes kc:p-hujeukki-yumi .
 kc:p-bak-sangyeong critic:analyzes kc:p-jeong-syaochung .
-kc:p-bak-sangyeong critic:analyzes kc:p-nakkagami-nori .
+kc:p-bak-sangyeong critic:analyzes kc:p-nakagami-nori .
 kc:p-bak-sangyeong critic:analyzes kc:p-ru-nei .
-kc:p-bak-sangyeong critic:analyzes kc:p-wattaya-risa .
+kc:p-bak-sangyeong critic:analyzes kc:p-wataya-risa .
 
 kc:p-bak-seokjin foaf:made kce:cb7198 .
 kc:p-bak-seokjin critic:analyzes kc:p-yun-seokyeol .
@@ -103862,7 +103762,7 @@ kc:p-i-ilyeong foaf:made kce:cb5696 .
 kc:p-i-ilyeong foaf:made kce:cb6930 .
 kc:p-i-ilyeong foaf:made kce:cb7191 .
 kc:p-i-ilyeong foaf:made kce:cb7375 .
-kc:p-i-ilyeong critic:analyzes kc:p-peu-roseuteu .
+kc:p-i-ilyeong critic:analyzes kc:p-frost .
 kc:p-i-ilyeong critic:analyzes kc:p-yun-seokyeol .
 
 kc:p-i-inhye foaf:made kce:cb6319 .
@@ -106102,15 +106002,15 @@ kc:p-kim-hyon critic:analyzes kc:p-yi-injik .
 kc:p-kim-hyon critic:analyzes kc:p-yi-inseong .
 kc:p-kim-hyon critic:analyzes kc:p-yi-jeha .
 kc:p-kim-hyon critic:analyzes kc:p-yi-munyol .
-kc:p-kim-hyon critic:analyzes kc:p-yi-ryung .
+kc:p-kim-hyon critic:analyzes kc:p-yi-sanha .
 kc:p-kim-hyon critic:analyzes kc:p-yi-taejun .
 kc:p-kim-hyon critic:analyzes kc:p-yu-gyeonghwan .
 kc:p-kim-hyon critic:analyzes kc:p-yu-ikseo .
 kc:p-kim-hyon critic:analyzes kc:p-yuha .
 kc:p-kim-hyon critic:analyzes kc:p-yun-gongang .
 kc:p-kim-hyon critic:analyzes kc:p-yun-heunggil .
+kc:p-kim-hyon critic:analyzes kc:p-yun-humyeong .
 kc:p-kim-hyon critic:analyzes kc:p-yun-jaechul .
-kc:p-kim-hyon critic:analyzes kc:p-yun-sanggyu .
 kc:p-kim-hyon critic:analyzes kc:p-yun-seondo .
 kc:p-kim-hyon critic:analyzes kc:p-yungcheon .
 
@@ -108301,6 +108201,7 @@ kc:p-pyo-jeonghun critic:analyzes kc:p-00045 .
 kc:p-pyo-jeonghun critic:analyzes kc:p-00049 .
 kc:p-pyo-jeonghun critic:analyzes kc:p-00068 .
 kc:p-pyo-jeonghun critic:analyzes kc:p-alain-de-botton .
+kc:p-pyo-jeonghun critic:analyzes kc:p-an-jaechan .
 kc:p-pyo-jeonghun critic:analyzes kc:p-bernard-werber .
 kc:p-pyo-jeonghun critic:analyzes kc:p-dan-brown .
 kc:p-pyo-jeonghun critic:analyzes kc:p-ekuni-kaori .
@@ -108319,7 +108220,6 @@ kc:p-pyo-jeonghun critic:analyzes kc:p-michael-crichton .
 kc:p-pyo-jeonghun critic:analyzes kc:p-michael-ende .
 kc:p-pyo-jeonghun critic:analyzes kc:p-park-sangryung .
 kc:p-pyo-jeonghun critic:analyzes kc:p-paulo-coelho .
-kc:p-pyo-jeonghun critic:analyzes kc:p-ryu-sihwa .
 kc:p-pyo-jeonghun critic:analyzes kc:p-shiono-nanami .
 kc:p-pyo-jeonghun critic:analyzes kc:p-walter-moers .
 kc:p-pyo-jeonghun critic:analyzes kc:p-yamaoka-sohachi .

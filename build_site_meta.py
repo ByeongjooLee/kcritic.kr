@@ -164,7 +164,8 @@ def counts_for(did):
             s = g["summary"]
             add("교수", s.get("faculty_nodes"))
             add("지도논문이 있는 교수", s.get("faculty_with_advisees"))
-            add("지도 관계(논문 단위)", s.get("advisor_thesis_edges"))
+            add("박사 지도 관계", s.get("advisor_thesis_edges"))
+            add("석사 지도 논문", len(g.get("master_theses", [])))
             lv = (s.get("identity_levels") or {}).get("edges") or {}
             for k in ("확정", "추론", "미확인"):
                 if k in lv:
@@ -175,7 +176,8 @@ def counts_for(did):
             s = a["summary"]
             add("논문 기록", s.get("thesis_records"))
             add("학위 수여 기관", s.get("normalized_degree_institutions"))
-            add("소속을 확인한 교수", s.get("web_reviewed_faculty_profiles"))
+            fa = load("site/data/faculty-affiliations-public.json")   # 2026-12-26 연구자 정리 소속표가 있으면 그 인원
+            add("소속을 확인한 교수", len(fa["people"]) if fa else s.get("web_reviewed_faculty_profiles"))
             add("관계", len(a.get("relationships") or []))
     elif did == "school-style":
         s = load("site/data/school-style-public.json")
@@ -191,6 +193,31 @@ def counts_for(did):
             add("논문", k.get("article_count"))
             add("인용 관계", k.get("edges"))
             add("수집 대상 전체 논문", (k.get("coverage") or {}).get("list_articles"))
+    elif did == "kci-search":
+        k = load("site/data/kci/index.json")
+        if k:
+            add("논문", k.get("count"))
+            add("낱말 열쇠", k.get("keys"))
+            add("저자 이름으로 찾는 대상(현대문학 판정)", k.get("author_indexed"))
+    elif did == "recommend-neighbors":
+        r = load("site/data/recommend/index.json")
+        if r:
+            c = r.get("counts") or {}
+            add("현장비평 글", c.get("e"))
+            add("박사논문", c.get("t"))
+            add("KCI 논문", c.get("k"))
+            add("항목마다 갈래별 이웃", r.get("n"))
+            sh = (r.get("view") or {}).get("shown") or {}
+            add("화면에 이웃이 보이는 글", (sh.get("e") or {}).get("items"))
+            add("화면에 이웃이 보이는 박사논문", (sh.get("t") or {}).get("items"))
+            add("화면의 인용 확인 표시", ((sh.get("e") or {}).get("cited") or 0) + ((sh.get("t") or {}).get("cited") or 0) or None)
+    elif did == "name-trends":
+        t = load("site/data/trend/index.json")
+        if t:
+            add("인물", t.get("names"))
+            add("주제", t.get("topics"))
+            add("학술지 논문", t.get("kci_articles"))
+            add("저자 키워드가 확인된 논문", t.get("kci_with_keywords"))
     elif did == "theses-legacy":
         b = load("site/data/bibliography.json")
         if b is not None:
@@ -217,6 +244,12 @@ def as_of_for(did):
         k = load("site/data/kci-citations-public.json")
         t = ((k or {}).get("coverage") or {}).get("latest_retrieved_at")
         return t[:10] if t else None
+    if did == "recommend-neighbors":
+        return (load("site/data/recommend/index.json") or {}).get("as_of")
+    if did == "kci-search":
+        return (load("site/data/kci/index.json") or {}).get("as_of")
+    if did == "name-trends":
+        return (load("site/data/trend/index.json") or {}).get("as_of")
     if did == "find-index":
         m = load("site/data/find/meta.json")
         b = (m or {}).get("built")

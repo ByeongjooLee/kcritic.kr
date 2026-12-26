@@ -1,0 +1,9 @@
+.chapter-title{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.chapter-toggle{display:inline-flex;align-items:center;gap:9px;color:var(--muted);background:white;border:1px solid var(--line-2);border-radius:8px;font-size:13px;padding:5px 11px;cursor:pointer}
+.chapter-toggle:hover,.chapter-toggle[aria-expanded=true]{color:var(--ink);background:var(--panel)}
+.chapter-toggle:after{content:'';width:6px;height:6px;transform:translateY(-2px) rotate(45deg);border:solid currentColor;border-width:0 1.5px 1.5px 0}
+.chapter-toggle[aria-expanded=true]:after{transform:translateY(2px) rotate(225deg)}
+main:not(.with-guide) :is([data-guide],#metrics-note,#levelNote,#coverage,#regionNote,#topicList p.sc-muted,#topicPanel .sc-sec-head p.sc-muted,#topicPanel #tl-title+p.sc-muted,#topicPanel .sc-sec>p.sc-muted:not(:last-child),#topicPanel>p.callout){display:none!important}
+main:not(.with-guide) #topicPanel .sc-sec:has(#tl-title)>p.sc-muted{display:none}
+main:not(.with-guide) .sc-filter #topicSelect,main:not(.with-guide) .ln-filter h3+ p+input{margin-top:8px}
+main:not(.with-guide) #lnetDetail:not(:has(b)){display:none}

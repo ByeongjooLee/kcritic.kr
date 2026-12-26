@@ -2956,6 +2956,35 @@
     "context_count": 25
   },
   {
+    "id": "p-doneoldeu-teureompeu",
+    "name": "도널드 트럼프",
+    "en": "",
+    "ref": "",
+    "lod": [],
+    "essay_count": 23,
+    "critics": [
+      "p-an-byeongjin",
+      "p-baek-minjeong",
+      "p-bak-gihak",
+      "p-gim-hyeonu",
+      "p-gim-junhyeong",
+      "p-gim-yeoncheol",
+      "p-gu-gapu",
+      "p-gu-giyeon",
+      "p-ha-daecheong",
+      "p-han-giuk",
+      "p-han-jaegak",
+      "p-i-hyejeong",
+      "p-i-jeongcheol",
+      "p-jeong-hyeongon",
+      "p-jeong-uksik",
+      "p-seo-jaejeong",
+      "p-seo-jeonggeon",
+      "p-김동석"
+    ],
+    "context_count": 0
+  },
+  {
     "id": "p-girard",
     "name": "르네 지라르",
     "en": "René Girard",
@@ -4744,27 +4773,6 @@
     "context_count": 12
   },
   {
-    "id": "p-doneoldeu-teureompeu",
-    "name": "도널드 트럼프",
-    "en": "",
-    "ref": "",
-    "lod": [],
-    "essay_count": 13,
-    "critics": [
-      "p-an-byeongjin",
-      "p-bak-gihak",
-      "p-gu-gapu",
-      "p-han-giuk",
-      "p-i-hyejeong",
-      "p-i-jeongcheol",
-      "p-jeong-hyeongon",
-      "p-seo-jaejeong",
-      "p-seo-jeonggeon",
-      "p-김동석"
-    ],
-    "context_count": 0
-  },
-  {
     "id": "p-husserl",
     "name": "후설",
     "en": "Edmund Husserl",
@@ -6155,8 +6163,23 @@
     "id": "p-choe-sihyeong",
     "name": "최시형",
     "en": "",
-    "ref": "",
-    "lod": [],
+    "ref": "https://www.wikidata.org/wiki/Q11274270 http://lod.nl.go.kr/resource/KAC201623942 https://isni.org/isni/0000000076915451 http://viaf.org/viaf/36756911",
+    "lod": [
+      {
+        "href": "http://lod.nl.go.kr/resource/KAC201623942",
+        "label": "NLK",
+        "full": "NLK LOD",
+        "bg": "#e8eef5",
+        "fg": "#1a3a5a"
+      },
+      {
+        "href": "https://www.wikidata.org/wiki/Q11274270",
+        "label": "W",
+        "full": "Wikidata",
+        "bg": "",
+        "fg": ""
+      }
+    ],
     "essay_count": 10,
     "critics": [
       "p-00014",
@@ -6295,6 +6318,42 @@
       "p-yang-jaehun"
     ],
     "context_count": 0
+  },
+  {
+    "id": "p-jo-hanhyejeong",
+    "name": "조한혜정",
+    "en": "",
+    "ref": "https://www.wikidata.org/wiki/Q12617140 http://lod.nl.go.kr/resource/KAC201429164 https://isni.org/isni/0000000036015950 http://viaf.org/viaf/24148147840896812390",
+    "lod": [
+      {
+        "href": "http://lod.nl.go.kr/resource/KAC201429164",
+        "label": "NLK",
+        "full": "NLK LOD",
+        "bg": "#e8eef5",
+        "fg": "#1a3a5a"
+      },
+      {
+        "href": "https://www.wikidata.org/wiki/Q12617140",
+        "label": "W",
+        "full": "Wikidata",
+        "bg": "",
+        "fg": ""
+      }
+    ],
+    "essay_count": 10,
+    "critics": [
+      "p-gim-elri",
+      "p-gwon-insuk",
+      "p-ha-seungsu",
+      "p-im-jihyeon",
+      "p-jeong-jieun",
+      "p-jo-hyoje",
+      "p-kim-yeongmin-philosopher",
+      "p-na-huideok",
+      "p-sin-saetbyeol",
+      "p-yi-namhui"
+    ],
+    "context_count": 1
   },
   {
     "id": "p-kierkegaard",
@@ -6484,26 +6543,6 @@
       "p-seo-eunju",
       "p-so-yujeong",
       "p-u-seokgyun"
-    ],
-    "context_count": 0
-  },
-  {
-    "id": "p-teu-reompeu",
-    "name": "트럼프",
-    "en": "",
-    "ref": "",
-    "lod": [],
-    "essay_count": 10,
-    "critics": [
-      "p-baek-minjeong",
-      "p-gim-hyeonu",
-      "p-gim-junhyeong",
-      "p-gim-yeoncheol",
-      "p-gu-giyeon",
-      "p-ha-daecheong",
-      "p-han-jaegak",
-      "p-i-hyejeong",
-      "p-jeong-uksik"
     ],
     "context_count": 0
   },
@@ -8344,6 +8383,23 @@
     "context_count": 2
   },
   {
+    "id": "p-fukuyama",
+    "name": "프랜시스 후쿠야마",
+    "en": "",
+    "ref": "",
+    "lod": [],
+    "essay_count": 7,
+    "critics": [
+      "p-choe-taeuk",
+      "p-gim-yungyeong",
+      "p-hwang-jeonga",
+      "p-i-namju",
+      "p-kim-jongyeop",
+      "p-park-cheolhwa"
+    ],
+    "context_count": 1
+  },
+  {
     "id": "p-gadamer",
     "name": "가다머",
     "en": "Hans-Georg Gadamer",
@@ -8520,39 +8576,6 @@
       "p-jeong-hyeongon",
       "p-jeong-uksik",
       "p-jo-seongryeol"
-    ],
-    "context_count": 0
-  },
-  {
-    "id": "p-jo-hanhyejeong",
-    "name": "조한혜정",
-    "en": "",
-    "ref": "https://www.wikidata.org/wiki/Q12617140 http://lod.nl.go.kr/resource/KAC201429164 https://isni.org/isni/0000000036015950 http://viaf.org/viaf/24148147840896812390",
-    "lod": [
-      {
-        "href": "http://lod.nl.go.kr/resource/KAC201429164",
-        "label": "NLK",
-        "full": "NLK LOD",
-        "bg": "#e8eef5",
-        "fg": "#1a3a5a"
-      },
-      {
-        "href": "https://www.wikidata.org/wiki/Q12617140",
-        "label": "W",
-        "full": "Wikidata",
-        "bg": "",
-        "fg": ""
-      }
-    ],
-    "essay_count": 7,
-    "critics": [
-      "p-gim-elri",
-      "p-gwon-insuk",
-      "p-ha-seungsu",
-      "p-im-jihyeon",
-      "p-jeong-jieun",
-      "p-jo-hyoje",
-      "p-sin-saetbyeol"
     ],
     "context_count": 0
   },
@@ -9522,22 +9545,6 @@
     "context_count": 0
   },
   {
-    "id": "p-fukuyama",
-    "name": "프랜시스 후쿠야마",
-    "en": "",
-    "ref": "",
-    "lod": [],
-    "essay_count": 6,
-    "critics": [
-      "p-choe-taeuk",
-      "p-gim-yungyeong",
-      "p-i-namju",
-      "p-kim-jongyeop",
-      "p-park-cheolhwa"
-    ],
-    "context_count": 1
-  },
-  {
     "id": "p-gayatri-spivak",
     "name": "스피박",
     "en": "",
@@ -10113,6 +10120,23 @@
       "p-kim-youngsik"
     ],
     "context_count": 4
+  },
+  {
+    "id": "p-m-lazzarato",
+    "name": "마우리치오 라자라토",
+    "en": "",
+    "ref": "",
+    "lod": [],
+    "essay_count": 6,
+    "critics": [
+      "p-bok-dohun",
+      "p-han-yeongin",
+      "p-i-seonghyeok",
+      "p-jang-eunyeong",
+      "p-kim-sui",
+      "p-seong-hyeona"
+    ],
+    "context_count": 0
   },
   {
     "id": "p-malk-seu",
@@ -10798,6 +10822,36 @@
       "p-yu-huiseok"
     ],
     "context_count": 4
+  },
+  {
+    "id": "p-chalmeoseu-jonseun",
+    "name": "찰머스 존슨",
+    "en": "",
+    "ref": "https://www.wikidata.org/wiki/Q1060181 http://lod.nl.go.kr/resource/KAC199613973 https://isni.org/isni/0000000120325783 http://viaf.org/viaf/108554857",
+    "lod": [
+      {
+        "href": "http://lod.nl.go.kr/resource/KAC199613973",
+        "label": "NLK",
+        "full": "NLK LOD",
+        "bg": "#e8eef5",
+        "fg": "#1a3a5a"
+      },
+      {
+        "href": "https://www.wikidata.org/wiki/Q1060181",
+        "label": "W",
+        "full": "Wikidata",
+        "bg": "",
+        "fg": ""
+      }
+    ],
+    "essay_count": 5,
+    "critics": [
+      "p-i-hyejeong",
+      "p-jeon-changhwan",
+      "p-yu-jaegeon",
+      "p-yun-yeonggwan"
+    ],
+    "context_count": 0
   },
   {
     "id": "p-cicero",
@@ -13830,21 +13884,6 @@
     "context_count": 4
   },
   {
-    "id": "p-m-lazzarato",
-    "name": "마우리치오 라자라토",
-    "en": "",
-    "ref": "",
-    "lod": [],
-    "essay_count": 4,
-    "critics": [
-      "p-han-yeongin",
-      "p-jang-eunyeong",
-      "p-kim-sui",
-      "p-seong-hyeona"
-    ],
-    "context_count": 0
-  },
-  {
     "id": "p-makeu-pisyeo",
     "name": "마크 피셔",
     "en": "",
@@ -15677,48 +15716,6 @@
     "context_count": 3
   },
   {
-    "id": "p-chalmeoseu-jonseun",
-    "name": "찰머스 존슨",
-    "en": "",
-    "ref": "https://www.wikidata.org/wiki/Q1060181 http://lod.nl.go.kr/resource/KAC199613973 https://isni.org/isni/0000000120325783 http://viaf.org/viaf/108554857",
-    "lod": [
-      {
-        "href": "http://lod.nl.go.kr/resource/KAC199613973",
-        "label": "NLK",
-        "full": "NLK LOD",
-        "bg": "#e8eef5",
-        "fg": "#1a3a5a"
-      },
-      {
-        "href": "https://www.wikidata.org/wiki/Q1060181",
-        "label": "W",
-        "full": "Wikidata",
-        "bg": "",
-        "fg": ""
-      }
-    ],
-    "essay_count": 3,
-    "critics": [
-      "p-jeon-changhwan",
-      "p-yun-yeonggwan"
-    ],
-    "context_count": 0
-  },
-  {
-    "id": "p-cho-hyejeong",
-    "name": "조혜정",
-    "en": "",
-    "ref": "",
-    "lod": [],
-    "essay_count": 3,
-    "critics": [
-      "p-kim-yeongmin-philosopher",
-      "p-na-huideok",
-      "p-yi-namhui"
-    ],
-    "context_count": 1
-  },
-  {
     "id": "p-choe-jeongmu",
     "name": "최정무",
     "en": "",
@@ -16150,6 +16147,20 @@
       "p-kim-hyon"
     ],
     "context_count": 3
+  },
+  {
+    "id": "p-franco-mancuso",
+    "name": "프랑코 만쿠소",
+    "en": "",
+    "ref": "",
+    "lod": [],
+    "essay_count": 3,
+    "critics": [
+      "p-gim-seokcheol",
+      "p-ju-gyeongcheol",
+      "p-sin-hyegyeong"
+    ],
+    "context_count": 0
   },
   {
     "id": "p-frost",
@@ -16794,6 +16805,35 @@
     "context_count": 0
   },
   {
+    "id": "p-i-hyojae",
+    "name": "이효재",
+    "en": "",
+    "ref": "https://www.wikidata.org/wiki/Q12613269 http://lod.nl.go.kr/resource/KAC201208202 https://isni.org/isni/0000000024678239 http://viaf.org/viaf/30854027",
+    "lod": [
+      {
+        "href": "http://lod.nl.go.kr/resource/KAC201208202",
+        "label": "NLK",
+        "full": "NLK LOD",
+        "bg": "#e8eef5",
+        "fg": "#1a3a5a"
+      },
+      {
+        "href": "https://www.wikidata.org/wiki/Q12613269",
+        "label": "W",
+        "full": "Wikidata",
+        "bg": "",
+        "fg": ""
+      }
+    ],
+    "essay_count": 3,
+    "critics": [
+      "p-00014",
+      "p-gang-insun",
+      "p-jo-eun"
+    ],
+    "context_count": 0
+  },
+  {
     "id": "p-i-useong",
     "name": "이우성",
     "en": "",
@@ -16959,6 +16999,35 @@
       "p-baek-jiyeon",
       "p-gim-seongho",
       "p-seo-dongjin"
+    ],
+    "context_count": 0
+  },
+  {
+    "id": "p-jared-m-diamond",
+    "name": "재레드 다이아몬드",
+    "en": "",
+    "ref": "https://www.wikidata.org/wiki/Q205772 http://lod.nl.go.kr/resource/KAC200105466 https://isni.org/isni/0000000110309413 http://viaf.org/viaf/90709225",
+    "lod": [
+      {
+        "href": "http://lod.nl.go.kr/resource/KAC200105466",
+        "label": "NLK",
+        "full": "NLK LOD",
+        "bg": "#e8eef5",
+        "fg": "#1a3a5a"
+      },
+      {
+        "href": "https://www.wikidata.org/wiki/Q205772",
+        "label": "W",
+        "full": "Wikidata",
+        "bg": "",
+        "fg": ""
+      }
+    ],
+    "essay_count": 3,
+    "critics": [
+      "p-i-pilryeol",
+      "p-jang-daeik",
+      "p-jang-munseok"
     ],
     "context_count": 0
   },
@@ -17350,6 +17419,35 @@
     "critics": [
       "p-choe-seongsil",
       "p-woo-chanje"
+    ],
+    "context_count": 3
+  },
+  {
+    "id": "p-kato-shuichi",
+    "name": "가토 슈이치",
+    "en": "",
+    "ref": "https://www.wikidata.org/wiki/Q661802 http://lod.nl.go.kr/resource/KAC200005114 https://isni.org/isni/0000000114772579 http://viaf.org/viaf/89807889",
+    "lod": [
+      {
+        "href": "http://lod.nl.go.kr/resource/KAC200005114",
+        "label": "NLK",
+        "full": "NLK LOD",
+        "bg": "#e8eef5",
+        "fg": "#1a3a5a"
+      },
+      {
+        "href": "https://www.wikidata.org/wiki/Q661802",
+        "label": "W",
+        "full": "Wikidata",
+        "bg": "",
+        "fg": ""
+      }
+    ],
+    "essay_count": 3,
+    "critics": [
+      "p-im-hyeongtaek",
+      "p-jeon-hongcheol",
+      "p-lee-gyeonghun"
     ],
     "context_count": 3
   },
@@ -19886,6 +19984,19 @@
     "context_count": 0
   },
   {
+    "id": "p-alreksandeureu-bogeudanopeu",
+    "name": "알렉산드르 보그다노프",
+    "en": "",
+    "ref": "",
+    "lod": [],
+    "essay_count": 2,
+    "critics": [
+      "p-kim-yunsik",
+      "p-seo-dongjin"
+    ],
+    "context_count": 1
+  },
+  {
     "id": "p-alvin-kernan",
     "name": "앨빈 커넌",
     "en": "",
@@ -20899,19 +21010,6 @@
     "context_count": 0
   },
   {
-    "id": "p-chameoseu-jonseun",
-    "name": "차머스 존슨",
-    "en": "",
-    "ref": "",
-    "lod": [],
-    "essay_count": 2,
-    "critics": [
-      "p-i-hyejeong",
-      "p-yu-jaegeon"
-    ],
-    "context_count": 0
-  },
-  {
     "id": "p-charles-babbage",
     "name": "찰스 바베지",
     "en": "",
@@ -21605,6 +21703,34 @@
     "context_count": 2
   },
   {
+    "id": "p-fourier",
+    "name": "샤를 푸리에",
+    "en": "Charles Fourier",
+    "ref": "https://www.wikidata.org/wiki/Q181707 http://lod.nl.go.kr/resource/KAC200704501 https://isni.org/isni/0000000120955646 http://viaf.org/viaf/9846308",
+    "lod": [
+      {
+        "href": "http://lod.nl.go.kr/resource/KAC200704501",
+        "label": "NLK",
+        "full": "NLK LOD",
+        "bg": "#e8eef5",
+        "fg": "#1a3a5a"
+      },
+      {
+        "href": "https://www.wikidata.org/wiki/Q181707",
+        "label": "W",
+        "full": "Wikidata",
+        "bg": "",
+        "fg": ""
+      }
+    ],
+    "essay_count": 2,
+    "critics": [
+      "p-00117",
+      "p-bok-dohun"
+    ],
+    "context_count": 1
+  },
+  {
     "id": "p-fr-d-ric-lordon",
     "name": "프레데리크 로르동",
     "en": "",
@@ -21629,19 +21755,6 @@
     "critics": [
       "p-gim-seongho",
       "p-hwang-jeonga"
-    ],
-    "context_count": 0
-  },
-  {
-    "id": "p-franco-mancuso",
-    "name": "프랑코 만쿠소",
-    "en": "",
-    "ref": "",
-    "lod": [],
-    "essay_count": 2,
-    "critics": [
-      "p-gim-seokcheol",
-      "p-sin-hyegyeong"
     ],
     "context_count": 0
   },
@@ -22637,6 +22750,34 @@
     "context_count": 1
   },
   {
+    "id": "p-hayasi-taiseuke",
+    "name": "하야시 타이스케",
+    "en": "",
+    "ref": "https://www.wikidata.org/wiki/Q6533371 http://lod.nl.go.kr/resource/KAC201319772 https://isni.org/isni/0000000082336747 http://viaf.org/viaf/53088071",
+    "lod": [
+      {
+        "href": "http://lod.nl.go.kr/resource/KAC201319772",
+        "label": "NLK",
+        "full": "NLK LOD",
+        "bg": "#e8eef5",
+        "fg": "#1a3a5a"
+      },
+      {
+        "href": "https://www.wikidata.org/wiki/Q6533371",
+        "label": "W",
+        "full": "Wikidata",
+        "bg": "",
+        "fg": ""
+      }
+    ],
+    "essay_count": 2,
+    "critics": [
+      "p-kim-heunggyu",
+      "p-yun-seontae"
+    ],
+    "context_count": 0
+  },
+  {
     "id": "p-heinrich-rickert",
     "name": "리케르트",
     "en": "",
@@ -22929,19 +23070,6 @@
     "critics": [
       "p-chin-eunyoung",
       "p-han-giuk"
-    ],
-    "context_count": 0
-  },
-  {
-    "id": "p-i-hyojae",
-    "name": "이효재",
-    "en": "",
-    "ref": "",
-    "lod": [],
-    "essay_count": 2,
-    "critics": [
-      "p-00014",
-      "p-jo-eun"
     ],
     "context_count": 0
   },
@@ -23478,34 +23606,6 @@
       "p-lee-hyeonsik"
     ],
     "context_count": 2
-  },
-  {
-    "id": "p-jared-m-diamond",
-    "name": "재레드 다이아몬드",
-    "en": "",
-    "ref": "https://www.wikidata.org/wiki/Q205772 http://lod.nl.go.kr/resource/KAC200105466 https://isni.org/isni/0000000110309413 http://viaf.org/viaf/90709225",
-    "lod": [
-      {
-        "href": "http://lod.nl.go.kr/resource/KAC200105466",
-        "label": "NLK",
-        "full": "NLK LOD",
-        "bg": "#e8eef5",
-        "fg": "#1a3a5a"
-      },
-      {
-        "href": "https://www.wikidata.org/wiki/Q205772",
-        "label": "W",
-        "full": "Wikidata",
-        "bg": "",
-        "fg": ""
-      }
-    ],
-    "essay_count": 2,
-    "critics": [
-      "p-i-pilryeol",
-      "p-jang-munseok"
-    ],
-    "context_count": 0
   },
   {
     "id": "p-jason-w-moore",
@@ -24177,19 +24277,6 @@
       "p-gu-inhoe"
     ],
     "context_count": 0
-  },
-  {
-    "id": "p-kato-shuichi",
-    "name": "가또 슈우치",
-    "en": "",
-    "ref": "",
-    "lod": [],
-    "essay_count": 2,
-    "critics": [
-      "p-jeon-hongcheol",
-      "p-lee-gyeonghun"
-    ],
-    "context_count": 3
   },
   {
     "id": "p-kearney",
@@ -25295,19 +25382,6 @@
     "critics": [
       "p-jeong-eunjeong",
       "p-kang-junman"
-    ],
-    "context_count": 0
-  },
-  {
-    "id": "p-maurichio-racharato",
-    "name": "마우리치오 라차라토",
-    "en": "",
-    "ref": "",
-    "lod": [],
-    "essay_count": 2,
-    "critics": [
-      "p-bok-dohun",
-      "p-i-seonghyeok"
     ],
     "context_count": 0
   },
@@ -29932,18 +30006,6 @@
     "context_count": 0
   },
   {
-    "id": "p-alreksandeureu-bogeudanopeu",
-    "name": "알렉산드르 보그다노프",
-    "en": "",
-    "ref": "",
-    "lod": [],
-    "essay_count": 1,
-    "critics": [
-      "p-seo-dongjin"
-    ],
-    "context_count": 0
-  },
-  {
     "id": "p-alvin-toffler",
     "name": "앨빈 토플러",
     "en": "",
@@ -31679,18 +31741,6 @@
     "context_count": 0
   },
   {
-    "id": "p-bogdanov",
-    "name": "보그다노프",
-    "en": "",
-    "ref": "",
-    "lod": [],
-    "essay_count": 1,
-    "critics": [
-      "p-kim-yunsik"
-    ],
-    "context_count": 1
-  },
-  {
     "id": "p-bohr",
     "name": "보어",
     "en": "Niels Bohr",
@@ -32774,18 +32824,6 @@
     "essay_count": 1,
     "critics": [
       "p-jang-daeik"
-    ],
-    "context_count": 0
-  },
-  {
-    "id": "p-charlesfourier",
-    "name": "샤를 푸리에",
-    "en": "",
-    "ref": "",
-    "lod": [],
-    "essay_count": 1,
-    "critics": [
-      "p-bok-dohun"
     ],
     "context_count": 0
   },
@@ -35473,33 +35511,6 @@
     "context_count": 1
   },
   {
-    "id": "p-fourier",
-    "name": "푸리에",
-    "en": "Charles Fourier",
-    "ref": "https://www.wikidata.org/wiki/Q181707 http://lod.nl.go.kr/resource/KAC200704501 https://isni.org/isni/0000000120955646 http://viaf.org/viaf/9846308",
-    "lod": [
-      {
-        "href": "http://lod.nl.go.kr/resource/KAC200704501",
-        "label": "NLK",
-        "full": "NLK LOD",
-        "bg": "#e8eef5",
-        "fg": "#1a3a5a"
-      },
-      {
-        "href": "https://www.wikidata.org/wiki/Q181707",
-        "label": "W",
-        "full": "Wikidata",
-        "bg": "",
-        "fg": ""
-      }
-    ],
-    "essay_count": 1,
-    "critics": [
-      "p-00117"
-    ],
-    "context_count": 1
-  },
-  {
     "id": "p-frances-cairncross",
     "name": "프랜시스 케언크로스",
     "en": "",
@@ -36117,33 +36128,6 @@
     "essay_count": 1,
     "critics": [
       "p-park-yuha"
-    ],
-    "context_count": 0
-  },
-  {
-    "id": "p-gato-syuichi",
-    "name": "가토 슈이치",
-    "en": "",
-    "ref": "https://www.wikidata.org/wiki/Q661802 http://lod.nl.go.kr/resource/KAC200005114 https://isni.org/isni/0000000114772579 http://viaf.org/viaf/89807889",
-    "lod": [
-      {
-        "href": "http://lod.nl.go.kr/resource/KAC200005114",
-        "label": "NLK",
-        "full": "NLK LOD",
-        "bg": "#e8eef5",
-        "fg": "#1a3a5a"
-      },
-      {
-        "href": "https://www.wikidata.org/wiki/Q661802",
-        "label": "W",
-        "full": "Wikidata",
-        "bg": "",
-        "fg": ""
-      }
-    ],
-    "essay_count": 1,
-    "critics": [
-      "p-im-hyeongtaek"
     ],
     "context_count": 0
   },
@@ -38505,20 +38489,8 @@
     "context_count": 0
   },
   {
-    "id": "p-han-gyeonggu",
-    "name": "한경구",
-    "en": "",
-    "ref": "",
-    "lod": [],
-    "essay_count": 1,
-    "critics": [
-      "p-00014"
-    ],
-    "context_count": 0
-  },
-  {
-    "id": "p-han-hyeonggu",
-    "name": "한형구",
+    "id": "p-han-gi",
+    "name": "한기",
     "en": "",
     "ref": "http://lod.nl.go.kr/resource/KAC201602306 https://isni.org/isni/0000000474949788 http://viaf.org/viaf/37160483745204991689",
     "lod": [
@@ -38535,6 +38507,18 @@
       "p-kim-cheol-critic"
     ],
     "context_count": 1
+  },
+  {
+    "id": "p-han-gyeonggu",
+    "name": "한경구",
+    "en": "",
+    "ref": "",
+    "lod": [],
+    "essay_count": 1,
+    "critics": [
+      "p-00014"
+    ],
+    "context_count": 0
   },
   {
     "id": "p-han-hyeongjo",
@@ -38875,45 +38859,6 @@
     "essay_count": 1,
     "critics": [
       "p-eom-gyeonghui"
-    ],
-    "context_count": 0
-  },
-  {
-    "id": "p-hayasi-taiseuke",
-    "name": "하야시 타이스케",
-    "en": "",
-    "ref": "https://www.wikidata.org/wiki/Q6533371 http://lod.nl.go.kr/resource/KAC201319772 https://isni.org/isni/0000000082336747 http://viaf.org/viaf/53088071",
-    "lod": [
-      {
-        "href": "http://lod.nl.go.kr/resource/KAC201319772",
-        "label": "NLK",
-        "full": "NLK LOD",
-        "bg": "#e8eef5",
-        "fg": "#1a3a5a"
-      },
-      {
-        "href": "https://www.wikidata.org/wiki/Q6533371",
-        "label": "W",
-        "full": "Wikidata",
-        "bg": "",
-        "fg": ""
-      }
-    ],
-    "essay_count": 1,
-    "critics": [
-      "p-yun-seontae"
-    ],
-    "context_count": 0
-  },
-  {
-    "id": "p-hayasi-taiseukke",
-    "name": "하야시 타이스께",
-    "en": "",
-    "ref": "",
-    "lod": [],
-    "essay_count": 1,
-    "critics": [
-      "p-kim-heunggyu"
     ],
     "context_count": 0
   },
@@ -39538,18 +39483,6 @@
     "context_count": 1
   },
   {
-    "id": "p-hu-kuyama",
-    "name": "후쿠야마",
-    "en": "",
-    "ref": "",
-    "lod": [],
-    "essay_count": 1,
-    "critics": [
-      "p-hwang-jeonga"
-    ],
-    "context_count": 0
-  },
-  {
     "id": "p-hubble",
     "name": "허블",
     "en": "",
@@ -40098,33 +40031,6 @@
     "essay_count": 1,
     "critics": [
       "p-jo-seonghwan"
-    ],
-    "context_count": 0
-  },
-  {
-    "id": "p-i-ihyojae",
-    "name": "이이효재",
-    "en": "",
-    "ref": "https://www.wikidata.org/wiki/Q12613269 http://lod.nl.go.kr/resource/KAC201208202 https://isni.org/isni/0000000024678239 http://viaf.org/viaf/30854027",
-    "lod": [
-      {
-        "href": "http://lod.nl.go.kr/resource/KAC201208202",
-        "label": "NLK",
-        "full": "NLK LOD",
-        "bg": "#e8eef5",
-        "fg": "#1a3a5a"
-      },
-      {
-        "href": "https://www.wikidata.org/wiki/Q12613269",
-        "label": "W",
-        "full": "Wikidata",
-        "bg": "",
-        "fg": ""
-      }
-    ],
-    "essay_count": 1,
-    "critics": [
-      "p-gang-insun"
     ],
     "context_count": 0
   },
@@ -41194,18 +41100,6 @@
       "p-hong-seongho"
     ],
     "context_count": 2
-  },
-  {
-    "id": "p-jaereodeu-daiamondeu",
-    "name": "재러드 다이아몬드",
-    "en": "",
-    "ref": "",
-    "lod": [],
-    "essay_count": 1,
-    "critics": [
-      "p-jang-daeik"
-    ],
-    "context_count": 0
   },
   {
     "id": "p-jageudisi-bageuwati",
@@ -49420,18 +49314,6 @@
     "essay_count": 1,
     "critics": [
       "p-jo-hyoje"
-    ],
-    "context_count": 0
-  },
-  {
-    "id": "p-peurangko-mankujo",
-    "name": "프랑코 만쿠조",
-    "en": "",
-    "ref": "",
-    "lod": [],
-    "essay_count": 1,
-    "critics": [
-      "p-ju-gyeongcheol"
     ],
     "context_count": 0
   },

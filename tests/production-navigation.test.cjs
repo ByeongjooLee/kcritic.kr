@@ -7,7 +7,7 @@ test('both headers carry the same four navigation destinations (학맥·학풍 a
   const source=fs.readFileSync(path.join(root,file),'utf8');
   const declaration=source.match(/const NAV = \[[\s\S]*?\];/)[0];
   const nav=JSON.parse(JSON.stringify(vm.runInNewContext(declaration+'NAV')));
-  assert.deepEqual(nav,[['search','통합검색','/search.html'],['find','현장비평','/explore.html?p=find'],['theses','학술연구','/theses/'],['lineage','학맥·학풍','/lineage.html']]);
+  assert.deepEqual(nav,[['search','통합검색','/search.html'],['find','현장비평','/explore.html?p=find'],['theses','학술연구','/theses/'],['lineage','학맥·학풍','/lineage-timeline.html']]);
   assert(fs.existsSync(path.join(root,'lineage.html')));
  }
 });

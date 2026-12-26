@@ -9,7 +9,9 @@
 </head>
 <body>
 <main class="wrap" id="root"></main>
-<script src="kc.js"></script>
+<script src="kc.js?v=20261226m"></script>
+<script src="kc-recommend.js?v=20261205b"></script>
+<script src="kc-trend.js?v=20261212e"></script>
 <script>
 const T = qs.get("t"), ID = qs.get("id");
 // _redirects 의 「/resource/* → 인물」 넘침 규칙이 「/resource/essay/*」보다 먼저 잡혀 글 IRI 가 여기로 온다(2026-11-10 확인) — 글 페이지로 넘긴다
@@ -49,7 +51,14 @@ db().then(D => {
   // ── 인물 ──
   if (T === "person") {
     const p = D.P.get(ID);
-    if (!p) return root.innerHTML = `<div class="empty">인물을 찾을 수 없습니다.</div>`;
+    if (!p) {
+      // 같은 사람 두 줄을 합쳐 없어진 옛 id 는 정본 화면으로 넘긴다 (people_alias.json ← build_site_v2.py, 2026-12-26)
+      root.innerHTML = `<div class="empty">인물을 찾을 수 없습니다.</div>`;
+      fetch("/site/data/v2/people_alias.json").then(r => r.ok ? r.json() : {}).then(a => {
+        if (a[ID] && D.P.get(a[ID])) location.replace(`entity.html?t=person&id=${encodeURIComponent(a[ID])}${location.hash}`);
+      }).catch(() => {});
+      return;
+    }
     document.title = `${p.name} — kcritic`;
     const wrote = D.essays.filter(e => e.critic === ID), about = D.essays.filter(e => e.subjects.includes(ID)), cites = D.essays.filter(e => e.theorists.includes(ID));
     const role = mainRole(p), oldDir = { critic: "critics", writer: "writers", theorist: "thinkers" }[role];
@@ -81,6 +90,7 @@ db().then(D => {
         
         ${lodLinks(p)}
       </div>
+      <section id="trend" aria-label="연구 동향" hidden></section>
       <div class="ent"><div>${kv([[p.wrote, "쓴 글"], [p.discussed, "다뤄진 글"], [p.cited, "인용된 글"]].filter(x => x[0]).concat([[p.from ? `${p.from}–${p.to}` : "–", "등장 연도"]]))}${tabs(defs)}</div>
         <aside class="aside">
           <div class="panel"><h5>기본 정보</h5><dl><dt>식별자</dt><dd class="num">${esc(p.id)}</dd><dt>대표 역할</dt><dd>${TYPE[role].label}</dd><dt>외부 전거</dt><dd>${p.lod.length ? p.lod.map(b => esc(lodName(b))).join(", ") : "연결 없음"}</dd></dl></div>
@@ -90,6 +100,8 @@ db().then(D => {
             <dt>IRI</dt><dd style="word-break:break-all;font-size:12px">${IRI}${esc(p.id)}</dd></dl></div>
         </aside></div>`;
     wireTabs();
+    // 연구 동향 띠(시안): 학술지 논문이나 박사논문에서 다뤄진 인물이면 이름 아래에 끼워 넣는다(통합검색과 같은 묶음, kc-trend.js). 비평 글만 있는 인물은 아래 탭이 이미 보여 주므로 넣지 않는다.
+    globalThis.KcTrend?.render(p.name, document.getElementById("trend"), () => false, { embed: true, need: t => t.n[0] + t.n[1] > 0 }).catch(() => {});
     // 인용 문맥: 다룬·인용한 비평 목록의 글마다 이 인물이 나온 문장을 제목·서지와 개념어 사이에 넣는다(이 화면에서만 따로 읽음)
     if (about.length || cites.length) fetch("site/data/v2/contexts.json").then(r => r.json()).then(C => {
       const by = {};
@@ -136,6 +148,7 @@ db().then(D => {
         <div class="block"><h3><span class="dot t-concept"></span>개념어 <span>${cons.length}</span></h3>${chips(cons.map(c => [c, 1]), "t-concept", href.concept, x => x)}</div>
         <div class="block"><h3>주장·근거 구조 <span>${entry.c.length}</span></h3>
           <div class="rows">${entry.c.map(claim => `<article class="row"><div class="yr">${esc(claim[1])}</div><div><p style="margin:0;line-height:1.7">${esc(claim[0])}</p></div><div class="side"></div></article>`).join("")}</div></div>
+        <div id="rec-box"></div>
         <div class="block"><h3>개념어를 공유하는 글</h3>${share.length ? `<div class="rows">${share.map(o => `<article class="row"><div class="yr num">${o.x.year}</div><div><h4><a href="${href.essay(o.x.id)}">${esc(o.x.title)}</a></h4><div class="meta"><span>${esc(o.x.critic_name)}</span><span>${venueLine(o.x)}</span></div><div class="tags">${o.s.map(c => `<a class="hl" href="${href.concept(c)}">${esc(c)}</a>`).join("")}</div></div><div class="side">공유 ${o.s.length}</div></article>`).join("")}</div>` : `<p class="note">공유하는 글이 없습니다.</p>`}</div>
         ${sameIssue.length ? `<div class="block"><h3>같은 호에 실린 비평 <span>${sameIssue.length}</span></h3><div class="rows">${sameIssue.map(x => essayRow(x)).join("")}</div></div>` : ""}
       </div>
@@ -148,6 +161,8 @@ db().then(D => {
           <p class="note" style="margin-top:10px">원문은 저작권에 따라 제공하지 않습니다. 원문은 발행처에서 확인할 수 있습니다.</p>
           <a class="btn btn-block" style="margin-top:10px" href="${web}" target="_blank" rel="noopener">원문 정보 ↗<small>창비 웹진 『창작과비평』</small></a></div>
       </aside></div>`;
+      // 함께 읽을 글·논문(kc-recommend.js, 2026-12-05) — 이웃 목록에 든 글만
+      if (e) globalThis.KcRecommend?.render("e", ID, document.getElementById("rec-box"));
     }).catch(() => { root.innerHTML = `<div class="empty">글을 불러오지 못했습니다.</div>`; });
     return;
   }
@@ -175,6 +190,7 @@ db().then(D => {
         <div class="block"><h3><span class="dot t-theorist"></span>인용 이론가 <span>${e.theorists.length}</span></h3>${e.theorists.length ? chips(e.theorists.map(i => [i, 1]), "t-theorist", href.person, nm) : `<p class="note">없음</p>`}</div>
         <div class="block"><h3><span class="dot t-concept"></span>개념어 <span>${e.concepts.length}</span></h3>${chips(e.concepts.map(c => [c, 1]), "t-concept", href.concept, x => x)}</div>
         ${e.coll === "mhs" ? `<div id="mhs-claims"></div>` : ""}
+        <div id="rec-box"></div>
         <div class="block"><h3>개념어를 공유하는 글</h3>${share.length ? `<div class="rows">${share.map(o => `<article class="row"><div class="yr num">${o.x.year}</div><div><h4><a href="${href.essay(o.x.id)}">${esc(o.x.title)}</a></h4><div class="meta"><span>${esc(o.x.critic_name)}</span></div><div class="tags">${o.s.map(c => `<a class="hl" href="${href.concept(c)}">${esc(c)}</a>`).join("")}</div></div><div class="side">공유 ${o.s.length}</div></article>`).join("")}</div>` : `<p class="note">공유하는 글이 없습니다.</p>`}</div>
         ${sameIssue.length ? `<div class="block"><h3>같은 호에 실린 비평 <span>${sameIssue.length}</span></h3><div class="rows">${sameIssue.map(e => essayRow(e)).join("")}</div></div>` : ""}
       </div>
@@ -187,6 +203,7 @@ db().then(D => {
           ${VENUE_LINK[e.coll] ? `<a class="btn btn-block" style="margin-top:10px" href="${VENUE_LINK[e.coll].url}" target="_blank" rel="noopener">원문 정보 ↗<small>${esc(VENUE_LINK[e.coll].label)}</small></a>` : ""}
           ${e.coll === "mhs" ? `<p class="note" id="mhs-sum-note" style="margin-top:10px" hidden>요지·해제·주장은 이 글의 TEI 구조화 요약을 바탕으로 AI 보조로 『창작과비평』 해제와 같은 형식으로 쓰고, 본문과 끝까지 대조해 검수를 통과한 요약이며 원문이 아닙니다.</p>` : ""}</div>
       </aside></div>`;
+    globalThis.KcRecommend?.render("e", e.id, document.getElementById("rec-box"));   // 함께 읽을 글·논문(kc-recommend.js, 2026-12-05)
     // 『문학과사회』: 창비 글 화면과 같은 요지·해제·주장·근거 구조 — 그 호 파일(mhs_sum/<호>.json, build_mhs_summaries.py)만 읽는다(2026-11-14)
     if (e.coll === "mhs" && issueId) load(`mhs_sum/${issueId}`).then(m => {
       const x = m[e.id], box = document.getElementById("mhs-sum"), cl = document.getElementById("mhs-claims");

@@ -12,10 +12,10 @@
 <https://kcritic.kr/data.html> a dcat:Catalog ;
   dcterms:title "kcritic — 한국 비평사 온톨로지 — 데이터와 출처"@ko ;
   foaf:homepage <https://kcritic.kr> ;
-  dcterms:creator "kcritic.kr 운영자"@ko ;
-  dcterms:publisher "kcritic.kr 운영자"@ko ;
+  dcterms:creator "이병주"@ko ;
+  dcterms:publisher "이병주"@ko ;
   dcterms:modified "2026-11-21"^^xsd:date ;
-  dcat:dataset kcd:essays-collected, kcd:essays-mhs, kcd:essays-changbi, kcd:persons-authority, kcd:concepts, kcd:graph-rdf, kcd:quoted-sentences, kcd:find-index, kcd:theses, kcd:lineage, kcd:academic-network, kcd:school-style, kcd:kci-citations, kcd:theses-legacy, kcd:criticism-2000s .
+  dcat:dataset kcd:essays-collected, kcd:essays-mhs, kcd:essays-changbi, kcd:persons-authority, kcd:concepts, kcd:graph-rdf, kcd:quoted-sentences, kcd:find-index, kcd:theses, kcd:lineage, kcd:academic-network, kcd:school-style, kcd:kci-citations, kcd:kci-search, kcd:recommend-neighbors, kcd:name-trends, kcd:theses-legacy, kcd:criticism-2000s .
 
 kcd:essays-collected a dcat:Dataset ;
   dcterms:title "비평가 전집·평론집의 글"@ko ;
@@ -52,7 +52,7 @@ kcd:essays-changbi a dcat:Dataset ;
 kcd:persons-authority a dcat:Dataset ;
   dcterms:title "인물과 외부 전거 연결"@ko ;
   dcterms:description "글에 나오는 비평가·작가·이론가의 정본 이름과 외부 식별자(국립중앙도서관 전거, Wikidata, VIAF, ISNI, 한국민족문화대백과사전·한국현대문학대사전 항목 주소)."@ko ;
-  dcterms:modified "2026-11-14"^^xsd:date ;
+  dcterms:modified "2026-12-26"^^xsd:date ;
   dcterms:source <https://lod.nl.go.kr> ;
   dcterms:source <https://www.wikidata.org> ;
   dcterms:source <https://encykorea.aks.ac.kr> ;
@@ -79,9 +79,9 @@ kcd:concepts a dcat:Dataset ;
 kcd:graph-rdf a dcat:Dataset, void:Dataset ;
   dcterms:title "관계망과 RDF · 온톨로지"@ko ;
   dcterms:description "위 자료를 합친 관계망(점·선)과 그것을 RDF 로 옮긴 파일, 그리고 OWL 온톨로지 v8(스키마와 파일럿 데이터)."@ko ;
-  dcterms:modified "2026-11-14"^^xsd:date ;
+  dcterms:modified "2026-12-26"^^xsd:date ;
   dcterms:license <https://creativecommons.org/licenses/by/4.0/> ;
-  void:triples 105620 ;
+  void:triples 105520 ;
   void:dataDump <https://kcritic.kr/site/data/graph.ttl> ;
   void:uriSpace "https://kcritic.kr/resource/" ;
   void:vocabulary <http://kcritic.kr/ontology/critic#>, <http://purl.org/dc/terms/>, <http://xmlns.com/foaf/0.1/>, <http://purl.org/spar/cito/> ;
@@ -129,7 +129,7 @@ kcd:theses a dcat:Dataset ;
 kcd:lineage a dcat:Dataset ;
   dcterms:title "학맥(지도교수–제자 계보)"@ko ;
   dcterms:description "박사논문의 지도교수에서 제자로, 그 제자가 교수가 되어 지도한 다음 세대로 이어지는 관계."@ko ;
-  dcterms:modified "2026-11-29"^^xsd:date ;
+  dcterms:modified "2026-12-26"^^xsd:date ;
   dcterms:source <https://www.riss.kr> ;
   dcterms:source <https://lod.nl.go.kr> ;
   dcterms:rights "서지 항목(제목·저자·연도·제어번호)은 RISS 등 원 제공처의 조건을 따른다. CC BY 4.0 은 이 사이트가 더한 부분(관계 판정, 표기 통일, 태그, 연결)에만 적용된다."@ko ;
@@ -143,12 +143,13 @@ kcd:academic-network a dcat:Dataset ;
   dcterms:source <https://www.riss.kr> ;
   dcterms:rights "서지 항목(제목·저자·연도·제어번호)은 RISS 등 원 제공처의 조건을 따른다. CC BY 4.0 은 이 사이트가 더한 부분(관계 판정, 표기 통일, 태그, 연결)에만 적용된다."@ko ;
   dcat:distribution <https://kcritic.kr/site/data/academic-network-public.json> ;
+  dcat:distribution <https://kcritic.kr/site/data/faculty-affiliations-public.json> ;
   dcat:landingPage <https://kcritic.kr/data.html#academic-network> .
 
 kcd:school-style a dcat:Dataset ;
   dcterms:title "학풍(연구 주제의 닮음) 분석"@ko ;
-  dcterms:description "지도교수의 논문 묶음과 제자의 박사논문이 주제에서 얼마나 닮았는지 계산한 결과: 2차원 지도 좌표, 토픽 비중, 관계별 효과."@ko ;
-  dcterms:modified "2026-11-02"^^xsd:date ;
+  dcterms:description "지도교수의 논문 묶음과 제자의 박사논문이 주제에서 얼마나 닮았는지 계산한 결과: 2차원 지도 좌표, 토픽 비중, 관계별 효과, 교수마다 논문 묶음이 닮은 교수 여덟 명, 닮은 교수끼리 묶은 연구 분야 군집, 계보 사이의 닮음."@ko ;
+  dcterms:modified "2026-12-12"^^xsd:date ;
   dcterms:source <https://www.kci.go.kr> ;
   dcterms:source <https://huggingface.co/BAAI/bge-m3> ;
   dcterms:rights "논문 서지는 KCI·RISS 등 원 제공처의 조건을 따른다. CC BY 4.0 은 이 사이트가 계산한 값(좌표, 토픽 비중, 효과 추정치)에만 적용된다."@ko ;
@@ -163,6 +164,37 @@ kcd:kci-citations a dcat:Dataset ;
   dcterms:rights "각 제공처의 조건을 따른다(아래 「외부 기관에서 온 자료의 조건」 표)."@ko ;
   dcat:distribution <https://kcritic.kr/site/data/kci-citations-public.json> ;
   dcat:landingPage <https://kcritic.kr/data.html#kci-citations> .
+
+kcd:kci-search a dcat:Dataset ;
+  dcterms:title "KCI 학술지 논문 찾기 (통합검색)"@ko ;
+  dcterms:description "통합검색에서 질문으로 KCI 학술지 논문을 찾기 위한 자료. 공개 파일은 논문 서지(제목·저자·학술지·연도)와 그 낱말 색인이고, 뜻으로 찾는 벡터는 서버 색인 안에만 있다."@ko ;
+  dcterms:modified "2026-10-30"^^xsd:date ;
+  dcterms:source <https://www.kci.go.kr> ;
+  dcterms:source <https://huggingface.co/BAAI/bge-m3> ;
+  dcterms:rights "각 제공처의 조건을 따른다(아래 「외부 기관에서 온 자료의 조건」 표)."@ko ;
+  dcat:distribution <https://kcritic.kr/site/data/kci/index.json> ;
+  dcat:landingPage <https://kcritic.kr/data.html#kci-search> .
+
+kcd:recommend-neighbors a dcat:Dataset ;
+  dcterms:title "함께 읽을 글·논문 이웃 목록 (시안)"@ko ;
+  dcterms:description "현장비평 글·박사논문·KCI 논문마다, 세 갈래 각각에서 내용이 가까운 글·논문을 8편씩 뽑은 목록(번호·점수·인용 확인 표시). 글 화면과 박사논문 화면에는 그 가운데 점수가 문턱을 넘거나 인용이 확인된 상위 5편씩을 제목·저자와 함께 보인다."@ko ;
+  dcterms:modified "2026-12-26"^^xsd:date ;
+  dcterms:source <https://www.kci.go.kr> ;
+  dcterms:source <https://huggingface.co/BAAI/bge-m3> ;
+  dcterms:rights "번호가 가리키는 논문과 화면용 묶음에 함께 실은 논문 서지(제목·저자·학술지·연도)는 KCI·RISS 등 원 제공처의 조건을 따른다. CC BY 4.0 은 이 사이트가 계산한 이웃 순서·점수와 인용 확인 표시에만 적용된다."@ko ;
+  dcat:distribution <https://kcritic.kr/site/data/recommend/index.json> ;
+  dcat:distribution <https://kcritic.kr/site/data/recommend/e.json> ;
+  dcat:distribution <https://kcritic.kr/site/data/recommend/t.json> ;
+  dcat:landingPage <https://kcritic.kr/data.html#recommend-neighbors> .
+
+kcd:name-trends a dcat:Dataset ;
+  dcterms:title "인물·주제별 연구 동향 (시안)"@ko ;
+  dcterms:description "통합검색에서 사람 이름이나 주제어를 찾으면 보이는 「연구 동향」 띠의 자료(인물 화면에도 같은 띠가 붙는다). 인물·주제마다 그것을 다룬 학술지 논문·박사논문·현장비평 글의 연도별 편수, 학술지 논문 저자 키워드의 시기별 편수, 함께 다뤄진 인물, 많이 인용된 학술지 논문을 모았다."@ko ;
+  dcterms:modified "2026-12-06"^^xsd:date ;
+  dcterms:source <https://www.kci.go.kr> ;
+  dcterms:rights "저자 키워드와 많이 인용된 논문의 서지(제목·저자·학술지·연도)는 KCI 등 원 제공처의 조건을 따른다. CC BY 4.0 은 이 사이트가 센 편수와 그 묶음에만 적용된다."@ko ;
+  dcat:distribution <https://kcritic.kr/site/data/trend/index.json> ;
+  dcat:landingPage <https://kcritic.kr/data.html#name-trends> .
 
 kcd:theses-legacy a dcat:Dataset ;
   dcterms:title "선행연구 목록(예전 화면)"@ko ;

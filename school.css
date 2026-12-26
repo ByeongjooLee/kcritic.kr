@@ -54,7 +54,32 @@
 .sc-edge.inferred, .sc-edge.unconfirmed { stroke-dasharray: 4 3; }
 .sc-edge.hi { stroke: var(--ink); stroke-width: 1.8; }
 .sc-edge.dim { opacity: .08; }
-.sc-advisee { stroke: var(--accent); stroke-width: .9; stroke-opacity: .55; fill: none; }
+.sc-advisee { stroke: var(--accent); stroke-width: .9; stroke-opacity: .55; fill: none; pointer-events: none; }
+.sc-advisee.all { stroke-width: .5; stroke-opacity: .16; }   /* 지도교수→논문 선 모두 보이기 (굵기 가중치를 끈 때의 기본 모양) */
+.sc-leg { display: inline-flex; align-items: center; gap: 6px; border: 0; background: none; padding: 0; font: inherit; color: inherit; cursor: pointer; }
+.sc-leg i { width: 10px; height: 10px; border-radius: 50%; display: inline-block; } .sc-leg small { color: var(--muted); } .sc-leg.off { opacity: .4; } .sc-leg.on { font-weight: 700; }
+.sc-leg:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.sc-cl thead th { cursor: pointer; } .sc-cl thead th i { display: block; width: 10px; height: 10px; border-radius: 50%; margin: 0 auto 4px; } .sc-cl thead th.on { background: var(--panel); }
+.sc-heat.sc-cl td { color: var(--ink); } .sc-heat.sc-cl td.dark { color: #fff; } .sc-heat.sc-cl tr:not([data-root]) th.row { cursor: default; color: var(--muted); font-weight: 500; } .sc-heat.sc-cl thead th:first-child { max-width: none; }
+.sc-cl tr.tot td, .sc-cl tr.tot th { border-top: 2px solid var(--line-2); font-weight: 600; }
+.sc-node circle, .sc-node text { transform: scale(var(--ks, 1)); }   /* 100% 넘게 확대하면 점과 이름표는 배율보다 천천히 커진다 */
+.sc-edge, .sc-advisee, .sc-sim { vector-effect: non-scaling-stroke; }   /* 선 굵기는 화면 픽셀 기준: 확대해도 굵어지지 않는다 */
+.sc-paper { margin-top: 12px; } .sc-paper summary { cursor: pointer; font-size: 13.5px; color: var(--muted); } .sc-paper[open] summary { color: var(--ink); margin-bottom: 6px; }
+.sc-sim { stroke: #3d4f6b; stroke-dasharray: 4 3; fill: none; pointer-events: none; }
+.sc-legend s.sim { border-top: 1.5px dashed #3d4f6b; background: none; }
+.sc-lnet-wrap { border: 1px solid var(--line); border-radius: var(--r); background: #fcfcfb; overflow: hidden; }
+#lnet { display: block; width: 100%; height: auto; }
+.sc-lnet-link { stroke: #3d4f6b; stroke-linecap: round; }
+.sc-lnet-node { cursor: pointer; } .sc-lnet-node circle { stroke: #fcfcfb; stroke-width: 2; } .sc-lnet-node.on circle { stroke: var(--ink); stroke-width: 3.5; } .sc-lnet-node.dim { opacity: .25; }
+.sc-lnet-node text { font-size: 19px; fill: var(--ink); paint-order: stroke; stroke: #fcfcfb; stroke-width: 5px; } .sc-lnet-node text tspan { fill: var(--muted); font-size: 15px; }
+.sc-lnet-node:focus-visible circle { stroke: var(--ink); stroke-width: 3.5; } .sc-lnet-node:focus { outline: none; }
+.sc-lnet-detail { font-size: 13.5px; color: var(--muted); margin: 8px 0 0; } .sc-lnet-detail b { color: var(--ink); }   /* 닮은 교수 (교수 묶음 유사도) */
+.sc-near { list-style: none; margin: 6px 0 0; padding: 0; }
+.sc-near li { display: grid; grid-template-columns: 72px 34px 1fr; gap: 8px; align-items: center; padding: 5px 0; border-top: 1px solid var(--line); font-size: 13.5px; }
+.sc-near .w { height: 6px; background: var(--panel); border-radius: 3px; overflow: hidden; } .sc-near .w i { display: block; height: 100%; background: var(--sc-bar, #2a78d6); }
+.sc-near .pv { font-variant-numeric: tabular-nums; color: var(--muted); font-size: 12.5px; text-align: right; }
+.sc-field { display: block; font-size: 12.5px; color: var(--muted); margin: 8px 0 4px; }
+.sc-focus-note em { font-style: normal; font-size: 11.5px; border: 1px solid var(--line-2); border-radius: 999px; padding: 0 6px; }
 .sc-tip { position: absolute; pointer-events: none; background: #fff; border: 1px solid var(--line-2); border-radius: var(--r-sm); padding: 8px 10px; font-size: 12.5px; line-height: 1.5; box-shadow: 0 8px 24px rgba(15,17,21,.12); max-width: 320px; z-index: 5; display: none; }
 .sc-tip b { display: block; font-size: 13px; }
 .sc-tip .k { color: var(--muted); }
@@ -170,3 +195,44 @@ section.sc-sec { margin: 30px 0; }
   .sc-linbar { grid-template-columns: 96px 1fr 40px; gap: 8px; }
   .sc-tlist li { grid-template-columns: 36px 1fr; } .sc-tlist .w { display: none; }
 }
+
+/* 영역 이름표·테두리·네모 고르기 (2026-12-26) */
+.sc-region-hull { fill: #2a78d6; fill-opacity: .035; stroke: #5d6b80; stroke-opacity: .45; stroke-width: 1; stroke-dasharray: 5 4; vector-effect: non-scaling-stroke; pointer-events: none; }
+.sc-region-label { cursor: pointer; }
+.sc-region-label text { transform: scale(var(--kr, 1)); paint-order: stroke; stroke: #fcfcfb; stroke-width: 4px; stroke-linejoin: round; }
+.sc-region-label text.nm { font-size: 15px; font-weight: 700; fill: var(--ink); }
+.sc-region-label text.sub { font-size: 11px; fill: var(--muted); }
+.sc-region-label.sm text.nm { font-size: 12px; }
+.sc-region-label:hover text.nm, .sc-region-label:focus text.nm { fill: var(--accent); }
+.sc-region-label:focus { outline: none; }
+.sc-region-hull.on { fill-opacity: .09; stroke: var(--accent); stroke-opacity: .9; stroke-dasharray: none; }
+.sc-region-label.on text.nm { fill: var(--accent); }
+.sc-stage svg.brush { cursor: crosshair; }
+.sc-brush { fill: #2a78d6; fill-opacity: .08; stroke: #2a78d6; stroke-width: 1.5; stroke-dasharray: 4 3; pointer-events: none; }
+#brushBtn[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); color: var(--ink); }
+.sc-area-bars .bar { position: relative; overflow: visible; }
+.sc-area-bars .bar b { position: absolute; top: -3px; bottom: -3px; width: 2px; background: var(--ink); opacity: .55; }
+.sc-area-bars .v small { color: var(--muted); margin-left: 4px; }
+.sc-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 10px; }
+.sc-chip { display: inline-flex; gap: 6px; align-items: baseline; font-size: 12.5px; padding: 2px 10px; border: 1px solid var(--line-2); border-radius: 999px; background: #fff; color: var(--ink); text-decoration: none; }
+.sc-chip b { font-variant-numeric: tabular-nums; color: var(--muted); font-weight: 600; }
+.sc-chip small { color: var(--muted); }
+a.sc-chip:hover { border-color: var(--ink); }
+.sc-school-line { fill: none; stroke: #e34948; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; pointer-events: none; }
+.sc-stage svg.school-on .sc-node.thesis:not(.school-hi) circle { opacity: .22; }
+.sc-stage svg.school-on .sc-node.thesis.school-hi circle { stroke: #1f2733; stroke-width: .8; vector-effect: non-scaling-stroke; }
+.sc-heat.sc-sch td { color: var(--ink); } .sc-heat.sc-sch td.dark { color: #fff; } .sc-heat.sc-sch thead th[data-region] { cursor: pointer; } .sc-heat.sc-sch thead th[data-region]:hover { color: var(--ink); }
+.sc-heat.sc-sch thead th { white-space: nowrap; max-width: none; }
+.sc-focus { pointer-events: none; }
+.sc-focus circle, .sc-focus text { transform: scale(var(--kr, 1)); }
+.sc-focus .ring { fill: none; stroke: var(--accent); stroke-width: 3px; }
+.sc-focus .pulse { fill: none; stroke: var(--accent); stroke-width: 2px; opacity: 0; animation: sc-pulse 1.6s ease-out 3; transform-origin: 0 0; }
+@keyframes sc-pulse { 0% { opacity: .8; transform: scale(var(--kr, 1)); } 100% { opacity: 0; transform: scale(calc(var(--kr, 1) * 2.6)); } }
+@media (prefers-reduced-motion: reduce) { .sc-focus .pulse { animation: none; } }
+.sc-focus text { paint-order: stroke; stroke: #fff; stroke-width: 5px; stroke-linejoin: round; }
+.sc-focus text.nm { font-size: 22px; font-weight: 800; fill: var(--accent); }   /* 사이트 강조색 — 영역 이름(먹색)과 구별 */
+.sc-focus text.sub { font-size: 12px; font-weight: 600; fill: var(--ink); }
+.sc-node.focus text { display: none; }
+.sc-pnames { pointer-events: none; }
+.sc-pname text { font-size: 11px; font-weight: 600; fill: var(--ink); paint-order: stroke; stroke: #fcfcfb; stroke-width: 3.5px; stroke-linejoin: round; transform: scale(var(--ks, 1)); }
+.sc-pname.dim { opacity: .12; } .sc-pname.focus { display: none; }

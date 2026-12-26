@@ -7,7 +7,7 @@
 
 - 산출물(벡터·정답·이웃 목록·보고서)은 모두 **저장소 밖** 폴더에 둔다. 이 폴더에는 재현 스크립트만 있다.
 - KCI 초록, 박사논문 본문 평균 벡터, 박사논문 참고문헌 색인은 **점수를 낼 때만** 읽는다. 어떤 출력에도 싣지 않는다.
-- 공개할 수 있는 꼴은 서지(제목·저자·연도·식별자)와 이웃 목록(id·점수)뿐이다. 공개 여부는 연구자가 정한다.
+- 공개할 수 있는 꼴은 서지(제목·저자·연도·식별자)와 이웃 목록(id·점수)뿐이다. 이웃 목록은 2026-12-05 연구자 결정으로 공개한다(`site/data/recommend/`). 화면용 묶음(`view/`, 글·박사논문 화면의 「함께 읽을 글·논문」이 읽는다 — `kc-recommend.js`)에는 이웃의 표시용 서지를 함께 넣는다. 「인용 확인」 표시(cited)도 2026-12-05 결정으로 내보낸다(검수 전 참고문헌의 자동 대조라는 한계를 화면과 자료 설명에 밝힌다).
 - 스크립트에 이 PC 의 경로를 적지 않는다. 경로는 모두 인자로 받는다.
 - 생성형 LLM 재순위는 쓰지 않는다.
 
@@ -21,6 +21,7 @@
 | 3-2 | `evaluate_final.py` | 고정한 최종 설정의 성적표(`results_final.json`) | 〃 |
 | 4 | `build_neighbors.py` | 항목마다 세 갈래 이웃 상위 N(`neighbors/`) | 〃 |
 | 5 | `sample_table.py` | 현장비평 ↔ 학술 표본 표(HTML·CSV)와 대리 지표 | 〃 |
+| 6 | `export_public.py` | 이웃 목록을 공개용 꼴로 `site/data/recommend/` 에 내보냄(번호·점수·인용 확인 표시, 화면용 묶음 `view/` 포함) → `py -X utf8 build_site_meta.py` | 〃 |
 
 ```
 python -X utf8 recommend/embed_docs.py     --kci-base <KCI 자료 폴더> --bge-tools <embed_local_bge.py 폴더> --out <비공개 폴더>
@@ -57,3 +58,27 @@ python -X utf8 recommend/sample_table.py   --neighbors <결과 폴더>/neighbors
   평론집 제목과 같은 글 제목은 잘못 잡힐 수 있다.
 - 본문 벡터가 없는 박사논문(학맥에서 덧붙인 서지)은 질의로는 받되 후보에서는 뺀다.
 - 내려받지 않은 OneDrive 자리 표시 파일은 `build_truth.py` 가 건너뛴다(읽으면 내려받기가 걸려 멈춘 듯 느려진다).
+
+## 질문형 검색 — KCI 학술지 논문 (2026-12-05)
+
+통합검색(`search.html`)의 셋째 칸. 질문 → `/api/kci`(메인 Worker) → 공개 서지와 점수.
+
+| 파일 | 하는 일 |
+|---|---|
+| `../build_kci_search.py` | 공개 서지(`kci-citations-public.json`) → `site/data/kci/`(서지 묶음 `bib/`, 낱말 색인 `lex/`). 공개 입력만 쓴다 |
+| `dev_server.mjs` | 통합검색 로컬 미리보기. `--theses <학술연구 Worker 폴더>` 를 주면 배포 전 학술연구 검색 엔진을 로컬에서 돌린다(이름뿐인 질문 규칙 확인용) |
+| `kci_field.py` | 제목+초록 벡터로 「현대문학 / 그 밖」을 가려 `../kci_offfield.json`(그 밖으로 판정된 논문 id)을 낸다. 빌더가 그 논문에는 저자 이름 열쇠를 만들지 않는다 — 같은 이름의 다른 분야 연구자를 거르려는 것 |
+| `../worker/kci.mjs` | 순위 계산(뜻 상위 50편 + 제목·저자 낱말 일치, 같은 이름 거르기). Cloudflare 에 기대지 않아 아래 도구들이 같은 코드를 쓴다 |
+| `upload_kci_vectorize.py` | 저장소 밖의 제목+초록 벡터를 NDJSON 으로 쪼개 Vectorize 색인 `kcritic-kci-abstracts-v1` 에 올린다(`--apply` 를 붙일 때만) |
+| `kci_local.mjs` | Vectorize 대역 — 벡터 파일을 통째로 훑는다 |
+| `dev_server.mjs` | 로컬 미리보기 서버(정적 파일 + `/api/kci` 로컬 계산, `/api/find`·`/theses/api/search` 는 운영으로 넘김) |
+| `eval_kci_search.mjs` | 평가: 제목을 질문 삼은 인용 찾기·자기 찾기, `--live` 면 표본 질문 20개의 표 |
+
+```
+py -X utf8 recommend/kci_field.py --private <추천_시안/private>     # 벡터가 바뀌었을 때만
+py -X utf8 build_kci_search.py
+node recommend/eval_kci_search.mjs --private <추천_시안/private> --out <결과 폴더> --live
+node recommend/dev_server.mjs --private <추천_시안/private> --port 8774
+```
+
+벡터에서 평균을 빼지 않는다(한 갈래 안에서 질문과 견줄 때는 순위가 같다). 초록·벡터·NDJSON 조각은 저장소에 넣지 않는다.
