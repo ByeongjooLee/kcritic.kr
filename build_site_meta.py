@@ -187,6 +187,9 @@ def counts_for(did):
             add("박사논문", m.get("theses"))
             add("계산에 쓴 KCI 논문", m.get("kci_articles"))
             add("계보", m.get("lineages"))
+        pc = load("site/data/school-paper-checks-public.json")   # 논문 표본에서 따로 확인한 분석(2026-12-27)
+        if pc:
+            add("논문 표본 분석 표", sum(len(g["blocks"]) for g in pc["groups"]))
     elif did == "kci-citations":
         k = load("site/data/kci-citations-public.json")
         if k:

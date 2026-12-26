@@ -13,6 +13,7 @@
 //   「영역 고르기」(또는 Shift+끌기)로 네모를 그리면 그 안의 점을 토픽으로 요약한다.
 // 교수 이름(상세·영역 요약·닮은 교수 목록)을 누르면 goProf: 지도가 그 교수 자리로 확대되고 고리와 큰 이름표(focusG)가 붙는다. 지도에서 교수 점을 눌러도 고리와 이름표가 붙는다.
 // 학교 겹쳐 보기(2026-12-26): 학교(학위 대학)를 고르면 그 학교 박사논문이 지도 전체보다 빽빽한 자리를 빨간 선으로 긋고(drawSchool), 지도 아래 「학교별 주제 분포」 표(renderSchools)가 학교 × 영역 배수를 보인다.
+// 논문 표본에서 따로 확인한 분석(2026-12-27): 관계 효과 표 아래 #checks — 학교·유사도 측정·김병준·천정환 서지 대조의 집계 표(renderChecks, 자료는 school-paper-checks-public.json).
 // 선 굵기는 화면 픽셀 기준이다(CSS vector-effect: non-scaling-stroke) — 확대해도 굵어지지 않는다.
 // 교수 간 지도 간선 굵기(edgeWeight) · 교수를 고르면 닮은 교수로 점선(sc-sim)과 상세의 목록 · 닮은 교수끼리 모두 잇기(simLinks: 서로 상위 3명 안, z ≥ SIM_MIN).
 (() => {
@@ -557,6 +558,32 @@ function renderEffects() {
   el('effects').innerHTML = table(D.effects, cur) + (paper.rows && paper.rows.length ? `<details class="sc-paper"><summary>${redone ? '예전 표본에서 본 값' : '다른 계산 방법으로 본 값'} — ${esc(sp.as_of || '')} 표본(교수 ${fmt(sp.professors || 0)}명·논문 ${fmt(sp.theses || 0)}편)</summary><p class="sc-muted">임베딩 모형 넷과 낱말·토픽 표현 넷으로 계산했던 값입니다. 학맥 ${esc(sp.genealogy_as_of || '')} 기준의 예전 표본에서 나온 것${redone ? '으로, 위 표와 견주어 볼 수 있게 남겨 둡니다(토픽 모형은 그때의 것).' : '이고, 지금 표본으로는 다시 계산하지 않았습니다.'}</p>${table(paper.rows, all)}</details>` : '');
 }
 
+// ── 논문 표본에서 따로 확인한 분석 (2026-12-27): /site/data/school-paper-checks-public.json ← export_school_paper_checks.py
+// 자료가 표의 꼴(열의 kind)까지 정해 오고, 여기서는 그대로 그린다. 받지 못하면 절을 감춘 채 둔다.
+function renderChecks(C) {
+  const val = c => c != null && typeof c === 'object' ? c.v : c, heat = v => { const k = Math.max(0, Math.min(SEQ.length - 1, Math.round(v * (SEQ.length - 1)))); return [SEQ[k], k >= 7]; };
+  const show = (v, kind) => v == null ? '—' : kind === 'int' ? fmt(v) : kind === 'sim' ? sgn(v) : kind === 'pct' || kind === 'share' ? pct(v) : kind === 'x' ? v.toFixed(2) + '배'
+    : kind === 'num' ? v.toFixed(3) : kind === 'num1' ? (Number.isInteger(v) ? String(v) : v.toFixed(1)) : kind === 'corr' ? v.toFixed(2) : esc(v);
+  const td = (c, kind) => { const v = val(c), o = c != null && typeof c === 'object' ? c : {}, tip = o.tip ? ` title="${esc(o.tip)}"` : '';
+    if (v == null) return `<td${kind === 'text' ? ' class="t"' : ''}>—</td>`;
+    if (kind === 'text') return `<td class="t"${tip}>${esc(v)}</td>`;
+    if (kind === 'corr') { const [bg, dark] = heat(v); return `<td class="corr${dark ? ' dark' : ''}" style="background:${bg}"${tip}>${show(v, kind)}</td>`; }
+    if (kind === 'share') return `<td class="chk-share"${tip}><span class="sc-chk-bar"><i style="width:${Math.max(0, Math.min(100, v * 100)).toFixed(1)}%"></i></span>${show(v, kind)}</td>`;
+    return `<td class="${o.ns ? 'ns' : ''}"${tip}>${show(v, kind)}${o.ns ? ' <small>n.s.</small>' : ''}</td>`; };
+  const table = b => `<table class="sc-effects sc-chk-table"><thead><tr>${b.columns.map(c => `<th${c.kind === 'text' ? ' class="t"' : ''}${c.title ? ` title="${esc(c.title)}"` : ''}>${esc(c.label)}</th>`).join('')}</tr></thead><tbody>${b.rows.map((r, i) =>
+    `<tr>${b.columns.map((c, j) => td(r[c.key], j && b.last_row_kind && i === b.rows.length - 1 ? b.last_row_kind : c.kind)).join('')}</tr>`).join('')}</tbody></table>`;
+  const s = C.sample || {};
+  el('checksNote').textContent = `${C.note} ${C.terms} 값에 마우스를 올리면 t 값과 쌍 수가 보입니다. n.s. = 통계적으로 유의하지 않음. ${C.as_of} 계산.`;
+  el('checks').innerHTML = C.groups.map(g => `<div class="sc-chk-group"><h3>${esc(g.title)}</h3>${g.source ? `<p class="sc-muted">견준 자료: ${esc(g.source)}</p>` : ''}${g.blocks.map((b, i) =>
+    `<article class="sc-chk" id="chk-${esc(b.id)}"><h4>${esc(b.title)}</h4><p>${esc(b.lead)}</p><details${i ? '' : ' open'}><summary>표 보기 (${b.rows.length}줄)</summary><div class="sc-table-wrap">${table(b)}</div>${b.foot ? `<p class="sc-muted">${esc(b.foot)}</p>` : ''}</details></article>`).join('')}</div>`).join('')
+    + `<p class="sc-muted sc-chk-end">표본: 박사논문 ${fmt(s.theses || 0)}편 × 교수 ${fmt(s.professors || 0)}명(학맥 자료 ${esc(s.genealogy_as_of || '')} 기준). <a href="/site/data/school-paper-checks-public.json">공개 데이터(JSON)</a></p>`;
+  el('checksSec').hidden = false;
+  window.schoolChecks = () => ({ groups: C.groups.length, blocks: document.querySelectorAll('#checks .sc-chk').length, tables: document.querySelectorAll('#checks table').length });
+}
+function loadChecks() {
+  fetch('/site/data/school-paper-checks-public.json' + (VER ? '?v=' + VER : '')).then(r => r.ok ? r.json() : null).then(c => { if (c && c.groups) renderChecks(c); }).catch(() => {});
+}
+
 // ── 조작
 el('colorBy').onchange = e => { colorBy = e.target.value; if (colorBy !== 'cluster') clusterFocus = null; renderLegend(); renderLineages(); paint(); markClusterCol(); };
 el('showTheses').onchange = e => { showTheses = e.target.checked; draw(); };
@@ -675,7 +702,7 @@ fetch('/site/data/school-style-public.json' + (VER ? '?v=' + VER : '')).then(r =
   el('status').hidden = true;
   el('totals').textContent = `교수 ${fmt(D.summary.professors)}명 · 박사논문 ${fmt(D.summary.theses)}편 · 토픽 ${D.topics.length}개`;
   el('schoolOverlay').innerHTML = '<option value="">고르지 않음</option>' + schoolList().filter(([, n]) => n >= SCH_TABLE_MIN).map(([u, n]) => `<option value="${esc(u)}">${esc(u)} (${n}편)</option>`).join('');
-  renderLegend(); renderLineages(); draw(); renderSchools(); renderHeat(); renderLnet(); renderClusters(); renderEffects();
+  renderLegend(); renderLineages(); draw(); renderSchools(); renderHeat(); renderLnet(); renderClusters(); renderEffects(); loadChecks();
   if (!D.clusters) el('colorBy').querySelector('option[value=cluster]')?.remove();
   let rt; window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { if (view === 'map') fitAll(); else mapShown = false; }, 150); });
   const pc = D.projection_check; if (pc) el('projNote').textContent = `투영 점검: 2차원에서 논문과 가장 가까운 교수가 지도교수인 비율 ${pct(pc.nearest_is_advisor)}(우연 ${pct(pc.chance)}), 지도교수 묶음의 2차원 순위 중앙값 ${pc.median_rank_advisor_2d}/${D.summary.professors}. 원 공간에서도 지도교수 묶음이 1위인 논문은 ${pc.top1_full_space != null ? pct(pc.top1_full_space) : '4%'}뿐이라, 지도교수 효과는 '가장 가까움'이 아니라 다른 교수보다 평균적으로 더 닮는 쏠림입니다. 교수를 누르면 그 교수의 제자 논문으로 선이 그어져 이 쏠림을 볼 수 있습니다.`;
