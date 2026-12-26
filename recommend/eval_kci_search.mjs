@@ -1,6 +1,6 @@
 // KCI 질문형 검색 평가 — worker/kci.mjs 를 로컬 벡터로 돌린다 (2026-12-05).
 //
-//   node recommend/eval_kci_search.mjs --private <추천_시안/private> [--out <폴더>] [--n 600] [--live]
+//   node recommend/eval_kci_search.mjs --private <추천_시안/private> [--out <폴더>] [--n 600] [--live] [--query-ids <id 목록 json>]
 //
 // 1) 인용 찾기: 논문 A 의 제목을 질문 삼아(벡터 = 제목만 임베딩한 kci_title) A 가 인용한 KCI 논문을 찾는가.
 //    A 자신은 뺀다. 질의를 번갈아 dev/test 로 나눠 낱말 가중치를 dev 에서 고르고 test 로 적는다.
@@ -28,7 +28,9 @@ const report = { as_of: new Date().toISOString().slice(0, 10), n_docs: index.ids
 
 // ── 1) 인용 찾기 ──
 const citing = Object.keys(pub.citing_by_article).filter(id => rowOf.has(id) && pub.citing_by_article[id].filter(c => rowOf.has(c)).length >= 2).sort();
-const qs = sample(citing, N);
+const QIDS = arg("--query-ids");   // 질의로 쓸 논문 id 목록(JSON 배열) — 문서 벡터를 학습시킨 모델을 잴 때 학습에 쓰지 않은 논문만 질의로 삼으려는 것
+const allow = QIDS ? new Set(JSON.parse(fs.readFileSync(QIDS, "utf8"))) : null;
+const qs = sample(allow ? citing.filter(id => allow.has(id)) : citing, N);
 const WS = [0, 0.1, 0.2, 0.3, 0.5, 0.8];
 async function runCite(id, lexW, semantic = true) {
   const r = rowOf.get(id), title = pub.articles[id].title;
