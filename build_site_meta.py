@@ -164,7 +164,8 @@ def counts_for(did):
             s = g["summary"]
             add("교수", s.get("faculty_nodes"))
             add("지도논문이 있는 교수", s.get("faculty_with_advisees"))
-            add("지도 관계(논문 단위)", s.get("advisor_thesis_edges"))
+            add("박사 지도 관계", s.get("advisor_thesis_edges"))
+            add("석사 지도 논문", len(g.get("master_theses", [])))
             lv = (s.get("identity_levels") or {}).get("edges") or {}
             for k in ("확정", "추론", "미확인"):
                 if k in lv:

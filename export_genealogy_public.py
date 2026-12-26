@@ -28,7 +28,7 @@ sys.stdout.reconfigure(encoding='utf-8')
 
 NODE_DROP = {'alias_evidence'}
 EDGE_DROP = {'advisor_conflict', 'formal_dissertation_advisor_confirmed', 'previous_advisor_evidence'}
-TOP_KEEP = ['as_of', 'default_root', 'nodes', 'edges', 'summary', 'notes']
+TOP_KEEP = ['master_theses', 'as_of', 'default_root', 'nodes', 'edges', 'summary', 'notes']
 HANJA = [('忠南', '충남'), ('高麗', '고려'), ('延世', '연세'), ('梨花女子', '이화여자'), ('慶熙', '경희'), ('漢陽', '한양'), ('東國', '동국'), ('全南', '전남'),
          ('西江', '서강'), ('成均館', '성균관'), ('中央', '중앙'), ('檀國', '단국'), ('釜山', '부산'), ('嶺南', '영남'), ('亞洲', '아주'), ('國民', '국민'),
          ('全州', '전주'), ('朝鮮', '조선'), ('昌原', '창원'), ('韓南', '한남'), ('淑明女子', '숙명여자'), ('韓國外國語', '한국외국어'), ('慶北', '경북'),
