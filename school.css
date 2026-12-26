@@ -236,3 +236,10 @@ a.sc-chip:hover { border-color: var(--ink); }
 .sc-pnames { pointer-events: none; }
 .sc-pname text { font-size: 11px; font-weight: 600; fill: var(--ink); paint-order: stroke; stroke: #fcfcfb; stroke-width: 3.5px; stroke-linejoin: round; transform: scale(var(--ks, 1)); }
 .sc-pname.dim { opacity: .12; } .sc-pname.focus { display: none; }
+/* 논문 표본에서 따로 확인한 분석 (2026-12-27) */
+.sc-chk-group { margin-top: 22px; } .sc-chk-group > h3 { font-size: 16px; letter-spacing: -.02em; padding-bottom: 6px; border-bottom: 1px solid var(--line-2); }
+.sc-chk { padding: 14px 0; border-bottom: 1px solid var(--line); } .sc-chk h4 { font-size: 14.5px; font-weight: 600; } .sc-chk > p { font-size: 13.5px; margin: 4px 0 8px; max-width: 78ch; }
+.sc-chk summary { cursor: pointer; font-size: 13px; color: var(--muted); } .sc-chk details[open] summary { color: var(--ink); margin-bottom: 8px; } .sc-chk details > .sc-muted { margin-top: 8px; max-width: 90ch; }
+.sc-chk-table th { white-space: normal; max-width: 150px; vertical-align: bottom; line-height: 1.35; word-break: keep-all; overflow-wrap: normal; } .sc-chk-table td.t { word-break: keep-all; overflow-wrap: normal; min-width: 4.5em; } .sc-chk-table th.t, .sc-chk-table td.t { text-align: left; } .sc-chk-table td.t { white-space: normal; }
+.sc-chk-table td.chk-share { white-space: nowrap; } .sc-chk-bar { display: inline-block; width: 64px; height: 8px; margin-right: 8px; background: var(--panel-2); border-radius: 4px; overflow: hidden; vertical-align: middle; } .sc-chk-bar i { display: block; height: 100%; background: #2a78d6; }
+.sc-chk-table td.corr { text-align: center; color: var(--ink); } .sc-chk-table td.corr.dark { color: #fff; } .sc-chk-end { margin-top: 12px; }

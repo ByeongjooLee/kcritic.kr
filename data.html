@@ -524,7 +524,7 @@
    "@type": "Dataset",
    "@id": "https://kcritic.kr/data.html#school-style",
    "name": "학풍(연구 주제의 닮음) 분석 — kcritic",
-   "description": "지도교수의 논문 묶음과 제자의 박사논문이 주제에서 얼마나 닮았는지 계산한 결과: 2차원 지도 좌표, 토픽 비중, 관계별 효과, 교수마다 논문 묶음이 닮은 교수 여덟 명, 닮은 교수끼리 묶은 연구 분야 군집, 계보 사이의 닮음.",
+   "description": "지도교수의 논문 묶음과 제자의 박사논문이 주제에서 얼마나 닮았는지 계산한 결과: 2차원 지도 좌표, 토픽 비중, 관계별 효과, 교수마다 논문 묶음이 닮은 교수 여덟 명, 닮은 교수끼리 묶은 연구 분야 군집, 계보 사이의 닮음, 그리고 학술지에 낸 논문의 표본에서 따로 확인한 분석(권역·대학별 닮음, 유사도 측정 점검, 선행 서지와의 대조).",
    "url": "https://kcritic.kr/data.html#school-style",
    "inLanguage": "ko",
    "isAccessibleForFree": true,
@@ -541,12 +541,18 @@
      "@type": "DataDownload",
      "contentUrl": "https://kcritic.kr/site/data/school-style-public.json",
      "encodingFormat": "application/json"
+    },
+    {
+     "@type": "DataDownload",
+     "contentUrl": "https://kcritic.kr/site/data/school-paper-checks-public.json",
+     "encodingFormat": "application/json"
     }
    ],
    "isBasedOn": [
     "kci",
     "이 사이트의 박사논문 서지와 학맥",
-    "bge-m3"
+    "bge-m3",
+    "김병준·천정환, 「박사학위 논문(2000∼2019) 데이터 분석을 통해 본 한국 현대문학 연구의 변화와 전망」, 『상허학보』 60, 상허학회, 2020, 443–517면"
    ]
   },
   {
