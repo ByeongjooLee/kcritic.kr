@@ -47,8 +47,13 @@ const mockCall = async ({ user, system }) => {          // Claude 를 부르지 
   return { tokens: 9000, data };
 };
 const selected = selectProvider(process.env);
+let openaiReserved = 0;
+const openaiPreviewBudget = {
+  status: async () => ({ capped: openaiReserved >= 100000 }),
+  reserve: async n => { if (openaiReserved + n > 100000) return false; openaiReserved += n; return true; },
+};
 const aiDeps = () => ({
-  ...selected, apiKey: AI === "mock" ? "mock" : AI === "live" ? selected.apiKey : undefined,
+  ...selected, budget: selected.provider === "openai" ? openaiPreviewBudget : undefined, apiKey: AI === "mock" ? "mock" : AI === "live" ? selected.apiKey : undefined,
   counters: { get: async () => ({ ...aiUsed }), add: async o => { for (const k in o) aiUsed[k] += o[k] || 0; } },
   cache: { get: async k => aiCache.get(k) || null, put: async (k, v) => { aiCache.set(k, v); } },
   limited: () => false, limits: { tokens: +arg("--ai-tokens", 0), questions: 0 }, call: AI === "live" ? selected.call : mockCall,

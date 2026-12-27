@@ -22,6 +22,12 @@ export const OPENAI_MODEL = "gpt-6.1-terra";
 export const OPENAI_URL = "https://api.openai.com/v1/responses";
 export const OPENAI_DAILY_TOKENS = 100000;
 export const OPENAI_DAILY_QUESTIONS = 20;
+export const OPENAI_LIFETIME_TOKENS = 2000000;
+export const OPENAI_MAX_OUTPUT = 4000;
+// Reserve conservatively before paid calls: input in UTF-8 bytes plus protocol
+// headroom and all permitted output tokens. Failed calls keep their reservation.
+export const openaiReservation = (system, user) =>
+  new TextEncoder().encode(system + JSON_ONLY + user).length + 1024 + OPENAI_MAX_OUTPUT;
 
 // Migration supports an explicit operator switch. Legacy environments with no OpenAI
 // key and no explicit selector keep working. Never fall back on a failed paid call.
@@ -151,7 +157,7 @@ export async function claudeCall({ apiKey, system, user, fetchImpl = fetch, mode
 
 // Responses API returns message content blocks, not the SDK-only output_text helper.
 // Do not store inference state, expose provider error bodies, or retrieve private data.
-export async function openaiCall({ apiKey, system, user, fetchImpl = fetch, model = OPENAI_MODEL, maxTokens = 4000, timeoutMs = 30000 }) {
+export async function openaiCall({ apiKey, system, user, fetchImpl = fetch, model = OPENAI_MODEL, maxTokens = OPENAI_MAX_OUTPUT, timeoutMs = 30000 }) {
   let res;
   try {
     res = await fetchImpl(OPENAI_URL, {
@@ -214,8 +220,13 @@ async function hash(s) {
 }
 
 // 지금 쓸 수 있는가(스위치를 보일지 정하는 데 쓴다) → { on, why }
-export async function aiStatus({ apiKey, counters, user, limits = {} }) {
+export async function aiStatus({ apiKey, counters, user, limits = {}, provider = "claude", budget }) {
   if (!apiKey || !counters) return { on: false, why: "off" };
+  if (provider === "openai") {
+    const available = budget && await budget.status().catch(() => null);
+    if (!available) return { on: false, why: "off" };
+    if (available.capped) return { on: false, why: "cap" };
+  }
   const c = await counters.get().catch(() => null);
   if (!c) return { on: false, why: "off" };
   const tok = limits.tokens || DAILY_TOKENS, qs = limits.questions || DAILY_QUESTIONS;
@@ -232,7 +243,7 @@ export async function aiStatus({ apiKey, counters, user, limits = {} }) {
 //                        limits: { tokens, questions }, call(인자) → claudeCall 과 같은 꼴(시험·모의 응답용) }
 // → { ai: true, ... } 또는 { ai: false, why: "off" 키 없음 | "cap" 하루 상한 | "busy" 분당 상한 | "scope" 자료 찾기가 아님 | "bad" 요청 꼴 | "error" 호출 실패 }
 export async function handleAi(body, ip, deps) {
-  const { apiKey, counters, cache, limited, user, limits = {}, call = claudeCall, provider = "claude", model = MODEL } = deps;
+  const { apiKey, counters, cache, limited, user, limits = {}, call = claudeCall, provider = "claude", model = MODEL, budget } = deps;
   const cacheModel = provider + ":" + model;
   const op = body && body.op, q = clean(body && body.q, LIM.q + 1);
   if ((op !== "parse" && op !== "rerank") || !q) return { ai: false, why: "bad" };
@@ -260,10 +271,18 @@ export async function handleAi(body, ip, deps) {
     if (!u) return { ai: false, why: "off" };
     if ((op === "parse" && (u.q || 0) >= uCap) || (u.call || 0) >= 2 * uCap) return { ai: false, why: "limit" };
   }
+  const system = op === "parse" ? PARSE_SYS : RERANK_SYS;
+  const prompt = op === "parse" ? q : rerankUser(q, topic, cand);
+  if (provider === "openai") {
+    if (!budget) return { ai: false, why: "off" };
+    const ok = await budget.reserve(openaiReservation(system, prompt)).catch(() => null);
+    if (ok == null) return { ai: false, why: "off" };
+    if (!ok) return { ai: false, why: "cap" };
+  }
   const count = n => Promise.all([counters.add(n).catch(() => {}), user ? user.add({ q: n.q, call: n.call }).catch(() => {}) : null]);
   let r;
   try {
-    r = await call({ apiKey, system: op === "parse" ? PARSE_SYS : RERANK_SYS, user: op === "parse" ? q : rerankUser(q, topic, cand) });
+    r = await call({ apiKey, system, user: prompt });
   } catch (e) {
     await count({ tok: e && e.tokens || 0, q: op === "parse" ? 1 : 0, call: 1 });
     console.warn("ai call failed:", op, String(e && e.message || e).slice(0, 120));   // 실패한 까닭(HTTP 코드·오류 종류)만 — 키와 질문은 적지 않는다

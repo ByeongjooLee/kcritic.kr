@@ -171,6 +171,18 @@ test('Worker: /api/ai 는 키·상한·출처를 지키고, 세는 값은 날짜
     const tally = new Map(), sql = [];
     // tally 표의 흉내: 열쇠 = 날짜|who|kind|k. 전체 사용량은 kind ai, 한 사람의 몫은 kind aiu
     const DB = { prepare: q => { sql.push(q); const st = { sql: q, args: [], bind(...a) { return { ...st, args: a }; },
+      async first() {
+        const [day, n, cap, lifetimeCap] = this.args;
+        const key = `${day}|ai|oa_reserved|tok`;
+        const daily = tally.get(key) || 0;
+        const lifetime = [...tally].filter(([k])=>k.endsWith('|ai|oa_reserved|tok')).reduce((a,[,v])=>a+v,0);
+        if (/AS daily/.test(q)) return {daily,lifetime};
+        if (/RETURNING n/.test(q)) {
+          if(n > cap || daily+n > cap || lifetime+n > lifetimeCap) return null;
+          tally.set(key, daily+n); return {n:daily+n};
+        }
+        throw Error("unexpected D1 first");
+      },
       async all() { const [day, uk, ukc] = this.args; return { results: [...tally].map(([key, n]) => { const [d, , kind, k] = key.split('|'); return { d, kind, k, n }; })
         .filter(r => r.d === day && (r.kind === 'ai' || (r.kind === 'aiu' && (r.k === uk || r.k === ukc)))).map(({ kind, k, n }) => ({ kind, k, n })) }; } }; return st; },
       async batch(list) { for (const s of list) {
@@ -281,7 +293,9 @@ test('Worker: /api/ai 는 키·상한·출처를 지키고, 세는 값은 날짜
     // Same actual worker entrypoint, OpenAI selected; no secret in payload, no
     // Claude fallback; the Claude parse cache must not satisfy the OpenAI parse.
     tally.clear(); outbound.length = 0;
-    const gpt = { DB, AI_PROVIDER: "openai", OPENAI_API_KEY: KEY, ANTHROPIC_API_KEY: "unused-mock-claude", OPENAI_DAILY_TOKENS: "1000", CF_VERSION: { id: "ver-gpt" } };
+    const A = await ai(), qg = '김수영 시의 자유';
+    const expectedReserve = A.openaiReservation(A.PARSE_SYS,qg) + A.openaiReservation(A.RERANK_SYS,A.rerankUser(qg,'',A.cleanCandidates(cands)));
+    const gpt = { DB, AI_PROVIDER: "openai", OPENAI_API_KEY: KEY, ANTHROPIC_API_KEY: "unused-mock-claude", OPENAI_DAILY_TOKENS: String(expectedReserve), CF_VERSION: { id: "ver-gpt" } };
     const gcall = (m,b,e) => call(m,b,e,{'cf-connecting-ip':'4.4.4.4'});
     assert.deepStrictEqual(await (await gcall('GET', null, { ...gpt, OPENAI_API_KEY: undefined })).json(), {on:false, why:'off'});
     const pilot = {...gpt, OPENAI_ADMIN_ONLY:"true", STATS_TOKEN:"mock-stats-secret"};
@@ -309,6 +323,17 @@ test('Worker: /api/ai 는 키·상한·출처를 지키고, 세는 값은 날짜
     assert.ok(gr.ai && gr.answer.includes('[비평 1]'));
     assert.ok(!outbound[1][1].body.includes(KEY) && !outbound[1][1].body.includes('원문 문장') && !outbound[1][1].body.includes('초록도'));
     assert.deepStrictEqual(await (await gcall('GET', null, gpt)).json(), { on:false, why:'cap' });
+    assert.equal(kinds('oa_reserved').reduce((a,[,n])=>a+n,0),expectedReserve);
+    assert.equal(A.OPENAI_LIFETIME_TOKENS,2000000);
+    assert.deepStrictEqual(await (await gcall('POST',{op:'parse',q:'박태원 소설과 도시'},gpt)).json(),{ai:false,why:'cap'});
+    const expired = {...gpt, OPENAI_PROMO_EXPIRES_AT:"2000-01-01"};
+    assert.deepStrictEqual(await (await gcall('GET',null,expired)).json(),{on:false,why:'cap'});
+    assert.deepStrictEqual(await (await gcall('POST',{op:'parse',q:'박태원 소설과 도시'},expired)).json(),{ai:false,why:'cap'});
+    tally.clear();
+    tally.set('2000-01-01|ai|oa_reserved|tok',2000000);
+    assert.deepStrictEqual(await (await gcall('GET',null,gpt)).json(),{on:false,why:'cap'});
+    assert.deepStrictEqual(await (await gcall('POST',{op:'parse',q:'박태원 소설과 도시'},gpt)).json(),{ai:false,why:'cap'});
+
     assert.equal(outbound.length, 2);
     // Rejected OpenAI key never invokes Claude and uses a separate auth marker.
     tally.clear(); outbound.length=0;

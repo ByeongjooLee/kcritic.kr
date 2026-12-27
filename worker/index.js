@@ -25,7 +25,7 @@
 import ADMIN_HTML from "./admin.html";
 import SHARDS from "./private/shards.js";
 import { kciSearch } from "./kci.mjs";
-import { handleAi, aiStatus, selectProvider, OPENAI_DAILY_TOKENS, OPENAI_DAILY_QUESTIONS, IP_PER_MIN, MAX_BODY } from "./ai.mjs";
+import { handleAi, aiStatus, selectProvider, OPENAI_DAILY_TOKENS, OPENAI_DAILY_QUESTIONS, OPENAI_LIFETIME_TOKENS, IP_PER_MIN, MAX_BODY } from "./ai.mjs";
 import { siteverify, passIssue, passOk } from "./human.mjs";
 
 const MODEL = "@cf/baai/bge-m3";
@@ -312,6 +312,34 @@ async function aiUserKey(env, ip) {
   const sig = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(`${DAY()}|${ip}`));
   return [...new Uint8Array(sig)].slice(0, 8).map(b => b.toString(16).padStart(2, "0")).join("");
 }
+// D1 writes are atomic; a single INSERT/UPSERT checks daily and lifetime
+// reservations before each call. No release: even timeout/unknown usage cannot
+// accidentally re-spend the same allowance. This is separate from actual tally.
+const OA_RESERVE = `INSERT INTO tally (day, who, kind, k, n)
+SELECT ?1, 'ai', 'oa_reserved', 'tok', ?2
+WHERE ?2 <= ?3
+AND (SELECT COALESCE(SUM(n),0) FROM tally WHERE who = 'ai' AND kind = 'oa_reserved' AND k = 'tok' AND day = ?1) + ?2 <= ?3
+AND (SELECT COALESCE(SUM(n),0) FROM tally WHERE who = 'ai' AND kind = 'oa_reserved' AND k = 'tok') + ?2 <= ?4
+ON CONFLICT(day, who, kind, k) DO UPDATE SET n = n + excluded.n RETURNING n`;
+const OA_STATUS = `SELECT COALESCE(SUM(CASE WHEN day = ?1 THEN n ELSE 0 END),0) AS daily,
+COALESCE(SUM(n),0) AS lifetime FROM tally WHERE who = 'ai' AND kind = 'oa_reserved' AND k = 'tok'`;
+const openaiExpired = env => !!env.OPENAI_PROMO_EXPIRES_AT && (!Number.isFinite(Date.parse(env.OPENAI_PROMO_EXPIRES_AT)) || Date.now() >= Date.parse(env.OPENAI_PROMO_EXPIRES_AT));
+function openaiBudget(env) {
+  if (!env.DB) return null;
+  const daily = Math.min(OPENAI_DAILY_TOKENS, Math.max(1, Number(env.OPENAI_DAILY_TOKENS) || OPENAI_DAILY_TOKENS));
+  const lifetime = Math.min(OPENAI_LIFETIME_TOKENS, Math.max(1, Number(env.OPENAI_LIFETIME_TOKENS) || OPENAI_LIFETIME_TOKENS));
+  return {
+    status: async () => {
+      if (openaiExpired(env)) return { capped: true };
+      const n = await env.DB.prepare(OA_STATUS).bind(DAY()).first();
+      return n ? { capped: n.daily >= daily || n.lifetime >= lifetime } : null;
+    },
+    reserve: async n => {
+      if (openaiExpired(env)) return false;
+      return !!(await env.DB.prepare(OA_RESERVE).bind(DAY(), n, daily, lifetime).first());
+    },
+  };
+}
 function aiDeps(env, rejected, uk) {
   // 그날의 전체 사용량(kind ai)과 이 사람의 사용량(kind aiu)을 한 번에 읽는다
   let snap = null;
@@ -347,7 +375,7 @@ function aiDeps(env, rejected, uk) {
   // 한 사람의 몫을 셀 수 없으면(열쇠를 못 만들면) AI 를 쓰지 않는다
   const selected = selectProvider(env);
   const isOpenAI = selected.provider === "openai";
-  return { ...selected, apiKey: rejected || !user ? undefined : selected.apiKey, counters, cache, limited, user,
+  return { ...selected, apiKey: rejected || !user ? undefined : selected.apiKey, counters, cache, limited, user, budget: isOpenAI ? openaiBudget(env) : undefined,
     limits: {
       tokens: isOpenAI ? (Number(env.OPENAI_DAILY_TOKENS) || OPENAI_DAILY_TOKENS) : (Number(env.AI_DAILY_TOKENS) || 0),
       questions: isOpenAI ? (Number(env.OPENAI_DAILY_QUESTIONS) || OPENAI_DAILY_QUESTIONS) : (Number(env.AI_DAILY_QUESTIONS) || 0),
