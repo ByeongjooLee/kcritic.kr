@@ -113,7 +113,7 @@ fetch('/api/ai').then(r=>r.ok?r.json():null).then(s=>{
  t.addEventListener('change',()=>{try{sessionStorage.setItem('kc-ai',t.checked?'1':'0');}catch{}});
 }).catch(()=>{});
 
-Promise.all(['/site/data/research-public.json?v=20261227cat','/site/data/thesis-citations-public.json'].map(url=>fetch(url).then(r=>{if(!r.ok)throw Error('unavailable');return r.json();}))).then(([research,citations])=>{
+Promise.all(['/site/data/research-public.json?v=20261227b','/site/data/thesis-citations-public.json'].map(url=>fetch(url).then(r=>{if(!r.ok)throw Error('unavailable');return r.json();}))).then(([research,citations])=>{
  const links=citations.citing_by_thesis,edges=Object.values(links).reduce((n,ids)=>n+new Set(ids).size,0),years=research.theses.map(d=>Number(d.year)).filter(y=>y>0);
  document.getElementById('research-stats').innerHTML=[[research.theses.length,'박사학위논문'],[edges,'논문 간 인용 연결'],[Object.keys(links).length,'후속연구가 연결된 논문']].map(([n,label])=>`<div><b class="num">${fmt(n)}</b><span>${label}</span></div>`).join('');
  document.getElementById('research-scope').textContent=`${Math.min(...years)}–${Math.max(...years)}년 학위논문 · 실제 서지 대조가 된 연결만 집계합니다. 모든 참고문헌을 연결한 것은 아닙니다.`;

@@ -45,7 +45,7 @@ const ThesisBrowse=(()=>{
  }
 
  let pending;
- const load=()=>pending??=Promise.all(['/site/data/research-public.json?v=20261227cat','/site/data/thesis-topics-public.json'].map(async u=>{const r=await fetch(u);if(!r.ok)throw Error('서지정보를 불러오지 못했습니다.');return r.json();}).map((p,i)=>i?p.catch(()=>({topics:[]})):p)).then(async([b,t])=>{
+ const load=()=>pending??=Promise.all(['/site/data/research-public.json?v=20261227b','/site/data/thesis-topics-public.json?v=20261227b'].map(async u=>{const r=await fetch(u);if(!r.ok)throw Error('서지정보를 불러오지 못했습니다.');return r.json();}).map((p,i)=>i?p.catch(()=>({topics:[]})):p)).then(async([b,t])=>{
    const w=await fetch('/site/data/thesis-writers-public.json').then(r=>r.ok?r.json():null).catch(()=>null),writers=new Map((w?.theses||[]).map(x=>[x.id,x.writers||[]]));
    const tags=new Map(t.topics.map(t=>[t.id,t]));return b.theses.map(d=>({...d,institution:t.institutions?.[d.university]||d.university,people:tags.get(d.id)?.people||[],concepts:tags.get(d.id)?.concepts||[],writers:writers.get(d.id)||[]}));
  }).catch(e=>{pending=null;throw e;});

@@ -53,8 +53,11 @@ def main():
         tid = e['thesis_id']
         advisors.setdefault(tid, set()).add(name[e['source']])
         info.setdefault(tid, {'title': e['title'], 'author': name[e['target']], 'year': e['year'], 'university': e.get('university') or ''})
+    # 서지 통합 후 본문 색인에 실제 추가된 자료도 검색 대상에 포함한다.
+    # 서지 순서는 바꾸지 않고, 검사된 본문 ID와 공개 주제표의 일치를 검사한다.
+    appended = ('464fd27294b37787', '6a8b740874fa1b51ffe0bdc3ef48d419', 'dcoll:211052:000000027434', '327f0d2e5b591109ffe0bdc3ef48d419')
     # 1) 기존 레코드: 학맥에서 덧붙인 레코드는 지우고 다시 만든다(재실행 결정성)
-    base = [t for t in rp['theses'] if t.get('in_search_corpus') is not False]
+    base = [t for t in rp['theses'] if t.get('in_search_corpus') is not False and t['id'] not in appended]
     changed = filled = 0
     for t in base:
         # 제목·저자·대학: 재실행이면 *_raw 가 원표기다. 원표기에서 다시 계산해 결정적으로 같은 결과를 낸다
@@ -100,6 +103,14 @@ def main():
     from thesis_aliases import integrate
     network = json.loads((RP.parent / 'academic-network-public.json').read_text(encoding='utf8'))
     rp['theses'] = integrate(base + added, network)
+    indexed = {t['id'] for t in base} | set(appended)
+    for t in rp['theses']:
+        if t['id'] in appended:
+            t.pop('in_search_corpus', None)
+    topics = json.loads((RP.parent / 'thesis-topics-public.json').read_text(encoding='utf8'))
+    assert indexed == {t['id'] for t in topics['topics']}
+    assert indexed <= {t['id'] for t in rp['theses']}
+    rp['corpus_size'] = len(indexed)
     out = json.dumps(rp, ensure_ascii=False, separators=(',', ':'))
     assert 'C:\\' not in out and 'C:/' not in out and 'Codex' not in out, '로컬 경로가 섞였다'
     RP.write_text(out, encoding='utf-8')

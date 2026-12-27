@@ -1099,3 +1099,5 @@ py -c "import json,sys; sys.stdout.reconfigure(encoding='utf-8'); [print(c['name
 ### 박사논문 서지 검색 통합 (2026-12-27)
 - 학맥·학술연구 갱신 뒤 `python -X utf8 enrich_research_public.py` → `node tests/catalog-check.mjs`. `thesis_aliases.py`의 검토표는 학맥 ID 161건 중 기존 서지 35건과 신규 안의 1쌍을 연결한다. 유근조 1982/1983은 주제목이 달라 보류. 김효중은 국중 KDM198708305 기준. 한용환·김정현은 본문 ID 유지. 별칭을 통해 예전 상세 링크를 살린다. 보조 서지는 구분 표시. 검색용 연결은 인물 동일성이나 지도관계 확정이 아니다.
 - 전체 서지와 문단 색인의 범위는 다르다. 2,450건 중 본문 1,792건. `thesis-catalog.js`를 학술연구·머리말·통합검색에서 공유하며 RISS URL 유무로 거르지 않는다. 글 찾기에서 본문과 서지는 별도 영역이다.
+
+- 2026-12-27 본문 1,796편(2,129,424문단), 서지만 654편. 대학 공개 PDF 보관본 4편을 전용 Worker에 추가한 후 공개 주제표와 연결했다. 이남호 1986은 스캔 OCR 초벌이다. 기존 서지에서 본문 검색으로 옮긴 ID는 enrich_research_public.py의 appended에 기록한다. 공개 자료에 원문은 싣지 않는다.

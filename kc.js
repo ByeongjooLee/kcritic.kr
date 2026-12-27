@@ -114,7 +114,7 @@ function globalSearch() {
   let D = null, R = null, sel = -1, gen = 0, timer = null; const sem = new Map();
   const thesisId = u => { try { return new URL(u).searchParams.get("control_no") || ""; } catch (e) { return ""; } };
   const thesisHref = (id, q) => `/study.html?type=thesis&id=${encodeURIComponent(id)}&q=${encodeURIComponent(q.slice(0, 160))}`;
-  const loadResearch = () => R ??= fetch("/site/data/research-public.json?v=20261227cat").then(r => r.json())
+  const loadResearch = () => R ??= fetch("/site/data/research-public.json?v=20261227b").then(r => r.json())
     .then(d => d.theses).catch(() => (R = null, []));
   inp.addEventListener("focus", async () => { D ??= await db(); loadResearch(); load("cb_search").catch(() => []); });
   const render = async (q, g) => {

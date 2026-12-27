@@ -56,7 +56,7 @@
     const cbLink = r => r[7] ? ent("essay", `cb${r[0]}`) : `https://magazine.changbi.com/MCQuarterly/Item/${r[0]}`;
     const thesisId = u => { try { return new URL(u).searchParams.get("control_no") || ""; } catch (e) { return ""; } };
     const thesisHref = (id, q) => `${R}study.html?type=thesis&id=${encodeURIComponent(id)}&q=${encodeURIComponent(q.slice(0, 160))}`;
-    const loadResearch = () => RS ??= fetch(`${R}site/data/research-public.json?v=20261227cat`).then(r => r.json())
+    const loadResearch = () => RS ??= fetch(`${R}site/data/research-public.json?v=20261227b`).then(r => r.json())
       .then(d => d.theses).catch(() => (RS = null, []));
     inp.addEventListener("focus", () => { load(); loadResearch(); });
     const render = async (v, g) => {
