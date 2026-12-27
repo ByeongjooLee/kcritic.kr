@@ -56,11 +56,11 @@
     const cbLink = r => r[7] ? ent("essay", `cb${r[0]}`) : `https://magazine.changbi.com/MCQuarterly/Item/${r[0]}`;
     const thesisId = u => { try { return new URL(u).searchParams.get("control_no") || ""; } catch (e) { return ""; } };
     const thesisHref = (id, q) => `${R}study.html?type=thesis&id=${encodeURIComponent(id)}&q=${encodeURIComponent(q.slice(0, 160))}`;
-    const loadResearch = () => RS ??= fetch(`${R}site/data/research-public.json`).then(r => r.json())
-      .then(d => d.theses.map(t => ({ id: thesisId(t.riss_url), title: t.title, author: t.author, year: t.year, advisor: t.advisor })).filter(t => t.id)).catch(() => (RS = null, []));
+    const loadResearch = () => RS ??= fetch(`${R}site/data/research-public.json?v=20261227cat`).then(r => r.json())
+      .then(d => d.theses).catch(() => (RS = null, []));
     inp.addEventListener("focus", () => { load(); loadResearch(); });
     const render = async (v, g) => {
-      const d = await load(), th = (await loadResearch()).filter(t => (t.title || "").includes(v) || (t.author || "").includes(v) || (t.advisor || "").includes(v)).slice(0, 4);   // 제목·저자·지도교수 이름
+      const d = await load(), th = (await import('/thesis-catalog.js?v=20261227a').catch(()=>({findTheses:()=>[]}))).findTheses(await loadResearch(), v).slice(0,4);
       if (g !== gen) return;
       const has = s => (s || "").includes(v), s = sem.get(v) || [];
       const grp = (h, items) => items.length ? `<h6>${h}</h6>` + items.join("") : "";

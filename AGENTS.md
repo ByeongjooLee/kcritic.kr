@@ -1095,3 +1095,7 @@ py -c "import json,sys; sys.stdout.reconfigure(encoding='utf-8'); [print(c['name
 교수 2인 비교의 공통 시간축은 선택한 두 교수의 최초 수록 지도논문 중 더 이른 학위 연도부터 시작한다. 워드클라우드는 양쪽의 전체 기간을 기준으로 같은 척도를 쓴다.
 
 모바일과 PC의 예전 공통 메뉴가 쓰던 인자 없는 /lineage 주소는 시계열로 보낸다. 명시적인 학맥 탭은 /lineage.html?tab=tree, 기존 person·focus·view 링크는 그대로 유지한다.
+
+### 박사논문 서지 검색 통합 (2026-12-27)
+- 학맥·학술연구 갱신 뒤 `python -X utf8 enrich_research_public.py` → `node tests/catalog-check.mjs`. `thesis_aliases.py`의 검토표는 학맥 ID 161건 중 기존 서지 35건과 신규 안의 1쌍을 연결한다. 유근조 1982/1983은 주제목이 달라 보류. 김효중은 국중 KDM198708305 기준. 한용환·김정현은 본문 ID 유지. 별칭을 통해 예전 상세 링크를 살린다. 보조 서지는 구분 표시. 검색용 연결은 인물 동일성이나 지도관계 확정이 아니다.
+- 전체 서지와 문단 색인의 범위는 다르다. 2,450건 중 본문 1,792건. `thesis-catalog.js`를 학술연구·머리말·통합검색에서 공유하며 RISS URL 유무로 거르지 않는다. 글 찾기에서 본문과 서지는 별도 영역이다.

@@ -145,22 +145,26 @@ async function run(event){
  const research=(async()=>{
   // 검색 서버는 30편씩 준다(nextOffset) — 「더 보기」가 모자랄 때 다음 쪽을 받는다
   const ask=offset=>getJson("/theses/api/search",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(offset?{query:qn,options:{offset}}:{query:qn})});
-  const [data,names]=await Promise.all([ask(0),namesP]);
+  const [data,names,bib,matcher]=await Promise.all([ask(0).catch(()=>null),namesP,ResearchPublic.load().catch(()=>null),import('/thesis-catalog.js?v=20261227a').catch(()=>null)]);
+  const direct=bib&&matcher?matcher.findTheses(bib.theses,q):[];
+  if(!data&&!direct.length)throw Error('search unavailable');
+  const seen=new Set(direct.map(r=>r.id));
+  const unique=rows=>rows.filter(r=>{const key=ResearchPublic.thesisId(r)||r.title;if(seen.has(key))return false;seen.add(key);return true;});
   if(id!==generation)return;
   // match "name": 검색 서버가 이름뿐인 질문으로 읽었다 — 본문에서 그 인물이 확인된 논문(비중순)이거나, 그 이름의 저자·제목 논문이다.
   // 서버 색인에 없는 이름이면 제목·저자·주요 인물에 이름이 든 논문만 남긴다(이름 글자만 비슷한 논문을 버린다)
-  const byName=data.match==="name",strict=!byName&&names.length>0;
+  const byName=data?.match==="name",strict=!byName&&names.length>0;
   const keep=rows=>strict?rows.filter(r=>{const title=String(r.title||"").replace(/\s/g,""),kw=r.keywords||[];return names.every(w=>title.includes(w)||r.author===w||kw.includes(w));}):rows;
   const pg=pager("research",id,(list,r)=>{let url=null;try{const u=new URL(r.riss_url);if(u.protocol==="https:"&&["riss.kr","www.riss.kr"].includes(u.hostname))url=u.href;}catch{}
    const sid=ResearchPublic.thesisId(r);
-   card(list,r.title,[r.author,r.year,"박사학위논문"].filter(Boolean).join(" · "),sid?ResearchPublic.link("thesis",sid):url,!sid,sid?["t",sid]:null,"",null,r.aiWhy);},st=>{
-   ui("research-status").textContent=byName?(data.total?`${data.total.toLocaleString()}편 · 이름이 본문·제목·저자로 확인된 논문만 · ${st.shown}편 표시`:"그 이름이 확인되는 박사논문이 없습니다.")
+   card(list,r.title,[r.author,r.year,r.university,r.advisor&&"지도 "+r.advisor,r.in_search_corpus===false?"박사학위논문 · 서지 검색만":"박사학위논문"].filter(Boolean).join(" · "),sid?ResearchPublic.link("thesis",sid):url,!sid,sid?["t",sid]:null,"",null,r.aiWhy);},st=>{
+   ui("research-status").textContent=direct.length?"서지 일치 "+direct.length.toLocaleString()+"편 우선 · "+(data?"본문 결과와 중복 제외":"본문 검색 지연")+" · "+st.shown+"편 표시":byName?(data.total?`${data.total.toLocaleString()}편 · 이름이 본문·제목·저자로 확인된 논문만 · ${st.shown}편 표시`:"그 이름이 확인되는 박사논문이 없습니다.")
     :strict?(st.rows.length?`${st.shown}편 표시 · ${quoted(names)} 이름이 제목·저자·주요 인물로 확인된 논문만`:`${quoted(names)} 이름이 제목·저자·주요 인물로 확인되는 박사논문이 없습니다.`)
     :data.total?`${data.total.toLocaleString()}편 후보 · ${data.mode==="semantic"?"관련도순":data.mode==="filtered"?"조건 일치":"낱말 검색 (의미 검색 지연)"} ${st.shown}편 표시`:"일치하는 학술연구가 없습니다.";ui("research-status").textContent+=via+aiNote("t");});
   cols.t={pg,key:r=>ResearchPublic.thesisId(r)||r.title,cand:r=>({t:r.title,a:r.author,y:r.year,v:"박사학위논문",c:(r.keywords||[]).slice(0,6)}),mark:(r,w)=>{r.aiWhy=w;},link:r=>{const sid=ResearchPublic.thesisId(r);return [r.title,sid?ResearchPublic.link("thesis",sid):null,false];},
    extra:!byName&&!strict?async q2=>(await getJson("/theses/api/search",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({query:q2})})).results||[]:null};
-  const chain=offset=>Number.isInteger(offset)&&offset>0?async st=>{const d=await ask(offset);if(id!==generation)return;st.rows.push(...keep(d.results||[]));st.next=chain(d.nextOffset);}:null;
-  pg.rows=keep(data.results||[]);pg.next=chain(data.nextOffset);if(!strict&&Number.isInteger(data.total))pg.total=data.total;pg.show(STEP);
+  const chain=offset=>Number.isInteger(offset)&&offset>0?async st=>{const d=await ask(offset);if(id!==generation)return;st.rows.push(...unique(keep(d.results||[])));st.next=chain(d.nextOffset);}:null;
+  pg.rows=direct.concat(unique(keep(data?.results||[])));pg.next=chain(data?.nextOffset);if(!direct.length&&!strict&&Number.isInteger(data.total))pg.total=data.total;pg.show(STEP);
  })().catch(()=>{if(id===generation)ui("research-status").textContent="학술연구 검색을 불러오지 못했습니다. 다시 검색해 주세요.";});
  const references=(async()=>{
   if(ui("common-references").hidden)return;

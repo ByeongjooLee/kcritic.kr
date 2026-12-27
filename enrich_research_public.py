@@ -97,11 +97,13 @@ def main():
             rec['riss_url'] = RISS.format(tid)
         added.append(rec)
     added.sort(key=lambda r: (str(r['year']), r['title'], r['id']))
-    rp['theses'] = base + added
+    from thesis_aliases import integrate
+    network = json.loads((RP.parent / 'academic-network-public.json').read_text(encoding='utf8'))
+    rp['theses'] = integrate(base + added, network)
     out = json.dumps(rp, ensure_ascii=False, separators=(',', ':'))
     assert 'C:\\' not in out and 'C:/' not in out and 'Codex' not in out, '로컬 경로가 섞였다'
     RP.write_text(out, encoding='utf-8')
-    print(f'research-public.json: 기존 {len(base)}편 (지도교수 표기 통일 {changed}, 빈칸 채움 {filled}) + 학맥에서 덧붙임 {len(added)}편 = {len(rp["theses"])}편')
+    print(f'research-public.json: 기존 {len(base)}편 (지도교수 표기 통일 {changed}, 빈칸 채움 {filled}) + 학맥에서 덧붙임 {len(added)}편 → 학맥 대조 후 {len(rp["theses"])}편')
 
 
 if __name__ == '__main__':

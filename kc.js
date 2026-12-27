@@ -114,8 +114,8 @@ function globalSearch() {
   let D = null, R = null, sel = -1, gen = 0, timer = null; const sem = new Map();
   const thesisId = u => { try { return new URL(u).searchParams.get("control_no") || ""; } catch (e) { return ""; } };
   const thesisHref = (id, q) => `/study.html?type=thesis&id=${encodeURIComponent(id)}&q=${encodeURIComponent(q.slice(0, 160))}`;
-  const loadResearch = () => R ??= fetch("/site/data/research-public.json").then(r => r.json())
-    .then(d => d.theses.map(t => ({ id: thesisId(t.riss_url), title: t.title, author: t.author, year: t.year, uni: t.university, advisor: t.advisor })).filter(t => t.id)).catch(() => (R = null, []));
+  const loadResearch = () => R ??= fetch("/site/data/research-public.json?v=20261227cat").then(r => r.json())
+    .then(d => d.theses).catch(() => (R = null, []));
   inp.addEventListener("focus", async () => { D ??= await db(); loadResearch(); load("cb_search").catch(() => []); });
   const render = async (q, g) => {
     const has = s => (s || "").includes(q);
@@ -123,7 +123,7 @@ function globalSearch() {
     const cbr = cbSearch(q, await load("cb_search").catch(() => []), 5);   // 『창작과비평』 표제·필자·키워드·요지
     const ppl = D.people.filter(p => has(p.name) || has(p.en)).slice(0, 5);
     const con = D.concepts.filter(c => has(c.name)).slice(0, 5);
-    const th = (await loadResearch()).filter(t => has(t.title) || has(t.author) || has(t.advisor)).slice(0, 4);   // 제목·저자·지도교수 이름
+    const th = (await import('/thesis-catalog.js?v=20261227a').catch(()=>({findTheses:()=>[]}))).findTheses(await loadResearch(), q).slice(0,4);
     if (g !== gen) return;
     const s = sem.get(q) || [];
     const grp = (h, items) => items.length ? `<h6>${h}</h6>` + items.join("") : "";
