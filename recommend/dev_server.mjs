@@ -17,7 +17,7 @@ import http from "node:http";
 import fs from "node:fs";
 import path from "node:path";
 import { kciSearch } from "../worker/kci.mjs";
-import { handleAi, aiStatus, claudeCall, COLS } from "../worker/ai.mjs";
+import { handleAi, aiStatus, selectProvider, COLS } from "../worker/ai.mjs";
 import { passIssue, passOk, SITEVERIFY } from "../worker/human.mjs";
 import { pathToFileURL } from "node:url";
 import { REPO, localIndex, readJson } from "./kci_local.mjs";
@@ -46,15 +46,16 @@ const mockCall = async ({ user, system }) => {          // Claude 를 부르지 
     data[k] = Array.from({ length: Math.min(5, n) }, (_, i) => ({ n: Math.min(5, n) - i, why: "모의 이유: 서지가 질문과 맞닿아 있습니다" })); }
   return { tokens: 9000, data };
 };
+const selected = selectProvider(process.env);
 const aiDeps = () => ({
-  apiKey: AI === "mock" ? "mock" : AI === "live" ? process.env.ANTHROPIC_API_KEY : undefined,
+  ...selected, apiKey: AI === "mock" ? "mock" : AI === "live" ? selected.apiKey : undefined,
   counters: { get: async () => ({ ...aiUsed }), add: async o => { for (const k in o) aiUsed[k] += o[k] || 0; } },
   cache: { get: async k => aiCache.get(k) || null, put: async (k, v) => { aiCache.set(k, v); } },
-  limited: () => false, limits: { tokens: +arg("--ai-tokens", 0), questions: 0 }, call: AI === "live" ? claudeCall : mockCall,
+  limited: () => false, limits: { tokens: +arg("--ai-tokens", 0), questions: 0 }, call: AI === "live" ? selected.call : mockCall,
 });
 // 사람 확인 미리보기: Cloudflare 문서의 시험용 사이트 키·비밀값(언제나 통과). 시험용 응답은 action·hostname 이 실제와 달라 성공 여부만 본다(미리보기 전용).
 const TS = arg("--turnstile", "") === "test" ? { sitekey: "1x00000000000000000000AA", secret: "1x0000000000000000000000000000000AA" } : null;
-if (AI) console.log("AI 기반 검색:", AI === "mock" ? "모의 응답(Claude 를 부르지 않음)" : "실제 Claude 호출(ANTHROPIC_API_KEY)");
+if (AI) console.log("AI 기반 검색:", AI === "mock" ? "모의 응답(Claude 를 부르지 않음)" : "실제 AI 모델 호출(서버 환경변수)");
 const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".mjs": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8",
   ".json": "application/json; charset=utf-8", ".svg": "image/svg+xml", ".png": "image/png", ".ico": "image/x-icon", ".bin": "application/octet-stream", ".ttl": "text/turtle; charset=utf-8" };
 const send = (res, status, body, type = "application/json; charset=utf-8") => { res.writeHead(status, { "content-type": type, "cache-control": "no-store" }); res.end(body); };

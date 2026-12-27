@@ -278,6 +278,46 @@ test('Worker: /api/ai 는 키·상한·출처를 지키고, 세는 값은 날짜
     assert.deepStrictEqual(await (await call('GET', null, { DB, ANTHROPIC_API_KEY: KEY, TURNSTILE_SECRET: TS_SECRET })).json(), { on: true, why: null });
     assert.deepStrictEqual(await (await call('POST', { op: 'verify', token: 'tok' }, { DB, ANTHROPIC_API_KEY: KEY })).json(), { ok: true, pass: '', exp: 0 });
     globalThis.fetch = anthropicOk;
+    // Same actual worker entrypoint, OpenAI selected; no secret in payload, no
+    // Claude fallback; the Claude parse cache must not satisfy the OpenAI parse.
+    tally.clear(); outbound.length = 0;
+    const gpt = { DB, AI_PROVIDER: "openai", OPENAI_API_KEY: KEY, ANTHROPIC_API_KEY: "unused-mock-claude", OPENAI_DAILY_TOKENS: "1000", CF_VERSION: { id: "ver-gpt" } };
+    const gcall = (m,b,e) => call(m,b,e,{'cf-connecting-ip':'4.4.4.4'});
+    assert.deepStrictEqual(await (await gcall('GET', null, { ...gpt, OPENAI_API_KEY: undefined })).json(), {on:false, why:'off'});
+    const pilot = {...gpt, OPENAI_ADMIN_ONLY:"true", STATS_TOKEN:"mock-stats-secret"};
+    assert.deepStrictEqual(await (await gcall('GET', null, pilot)).json(), {on:false, why:'off'});
+    assert.deepStrictEqual(await (await gcall('POST', {op:'parse',q:'김수영 시의 자유'}, pilot)).json(), {ai:false, why:'off'});
+    const hex = [...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode('kcritic-admin:'+pilot.STATS_TOKEN)))].map(x=>x.toString(16).padStart(2,'0')).join('');
+    assert.deepStrictEqual(await (await call('GET',null,pilot,{'cookie':'kc_admin='+hex})).json(),{on:true,why:null});
+
+    globalThis.fetch = async (url, init) => {
+      outbound.push([String(url), init]);
+      const body = JSON.parse(init.body), parsed = body.instructions.includes('질의 해석기');
+      return new Response(JSON.stringify({ status: "completed", usage: { total_tokens: 600 },
+        output:[{type:"reasoning"},{type:"message",content:[{type:"output_text",text:JSON.stringify(parsed ? {topic:"김수영 시의 자유",queries:["김수영 자유"]} : {answer:"자료를 참고하세요 [비평 1]",e:[{n:1,why:"자유"}],t:[],k:[]})}]}] }));
+    };
+    assert.deepStrictEqual(await (await gcall('GET', null, gpt)).json(), { on: true, why: null });
+    assert.strictEqual((await (await gcall('POST', { op: 'rerank', q: '김수영 시의 자유', c: cands }, gpt)).json()).why, 'scope');
+    const gp = await (await gcall('POST', { op: 'parse', q: '김수영 시의 자유' }, gpt)).json();
+    assert.ok(gp.ai && !gp.cached && outbound.length === 1);
+    assert.strictEqual(outbound[0][0], 'https://api.openai.com/v1/responses');
+    assert.strictEqual(outbound[0][1].headers.authorization, `Bearer ${KEY}`);
+    const sent = JSON.parse(outbound[0][1].body);
+    assert.equal(sent.model, 'gpt-6.1-terra'); assert.equal(sent.store, false);
+    assert.equal(sent.reasoning.effort,'low'); assert.equal(sent.text.format.type,'json_object');
+    const gr = await (await gcall('POST', { op:'rerank', q:'김수영 시의 자유', c:cands }, gpt)).json();
+    assert.ok(gr.ai && gr.answer.includes('[비평 1]'));
+    assert.ok(!outbound[1][1].body.includes(KEY) && !outbound[1][1].body.includes('원문 문장') && !outbound[1][1].body.includes('초록도'));
+    assert.deepStrictEqual(await (await gcall('GET', null, gpt)).json(), { on:false, why:'cap' });
+    assert.equal(outbound.length, 2);
+    // Rejected OpenAI key never invokes Claude and uses a separate auth marker.
+    tally.clear(); outbound.length=0;
+    globalThis.fetch = async (url, init) => { outbound.push([String(url), init]); return new Response(JSON.stringify({error:{message:KEY}}),{status:401}); };
+    assert.deepStrictEqual(await (await gcall('POST',{op:'parse',q:'박태원 소설과 도시'},gpt)).json(),{ai:false,why:'error',status:401});
+    assert.deepStrictEqual(await (await gcall('GET',null,gpt)).json(),{on:false,why:'off'});
+    assert.equal(outbound.length,1);
+    assert.ok(cache.has('https://kcritic.kr/api/ai-cache/auth/openai/ver-gpt'));
+    globalThis.fetch = anthropicOk;
     // Anthropic 이 키를 받지 않으면(401): 그 요청은 error 로 답하고, 그 뒤 10분은 키가 없는 것처럼 — 스위치가 숨고 부르지도 세지도 않는다
     tally.clear(); outbound.length = 0;
     globalThis.fetch = async (url, init) => { outbound.push([String(url), init]); return new Response(JSON.stringify({ type: 'error', error: { type: 'authentication_error', message: 'invalid x-api-key' } }), { status: 401 }); };
@@ -290,10 +330,10 @@ test('Worker: /api/ai 는 키·상한·출처를 지키고, 세는 값은 날짜
     } finally { console.warn = realWarn; }
     assert.strictEqual(outbound.length, 2, '거절된 질문 하나에서 두 머리말(x-api-key, Bearer)로 한 번씩만 — 그 뒤에는 다시 부르지 않는다');
     assert.ok(outbound[0][1].headers['x-api-key'] === KEY && outbound[1][1].headers.authorization === `Bearer ${KEY}` && !outbound[1][1].headers['x-api-key']);
-    assert.ok(cache.has('https://kcritic.kr/api/ai-cache/auth/ver-1') && !JSON.stringify([...cache]).includes(KEY), '거절 표시는 버전 번호로 — 키에서 만든 값이 없다');
+    assert.ok(cache.has('https://kcritic.kr/api/ai-cache/auth/claude/ver-1') && !JSON.stringify([...cache]).includes(KEY), '거절 표시는 버전 번호로 — 키에서 만든 값이 없다');
     assert.ok(T('worker/index.js').includes('caches.default.match(aiAuthFlag(env))') && T('wrangler.jsonc').includes('"version_metadata": { "binding": "CF_VERSION" }'), '다른 인스턴스도 Cache API 의 표시를 본다');
     assert.deepStrictEqual(kinds('ai').reduce((a, [, n]) => a + n, 0), 2, '거절된 한 번(q·call)만 센다');
-    assert.ok(warned.length === 2 && /anthropic 401 authentication_error/.test(warned[0]) && /ai key rejected: 401 알 수 없는 꼴, 22자$/.test(warned[1]) && warned.every(w => !w.includes(KEY) && !w.includes('채만식')), '실패 기록에는 코드·오류 종류와 키의 꼴(종류·길이)만 — 키와 질문이 없다');
+    assert.ok(warned.length === 2 && /anthropic 401 authentication_error/.test(warned[0]) && /ai key rejected: 401 claude$/.test(warned[1]) && warned.every(w => !w.includes(KEY) && !w.includes('채만식')), '실패 기록에는 코드·오류 종류와 키의 꼴(종류·길이)만 — 키와 질문이 없다');
   } finally { fs.unlinkSync(tmp); globalThis.fetch = realFetch; }
 });
 
@@ -375,4 +415,18 @@ test('사람 확인(worker/human.mjs): siteverify 는 성공·action·호스트 
   assert.strictEqual(await H.passOk('secret-a', `${exp + 99999}.${pass.split('.')[1]}`, 'user-1', now), false, '만료 시각을 고치면 서명이 맞지 않는다');
   for (const junk of ['', null, 'abc', pass.slice(0, -1), pass + '0']) assert.strictEqual(await H.passOk('secret-a', junk, 'user-1', now), false);
   assert.ok(!pass.includes('secret-a') && !pass.includes('user-1'));
+});
+
+test('OpenAI selector and malformed/refused responses fail closed', async () => {
+  const A = await ai();
+  assert.equal(A.selectProvider({OPENAI_API_KEY:KEY,ANTHROPIC_API_KEY:'other'}).provider,'openai');
+  assert.equal(A.OPENAI_DAILY_TOKENS,100000); assert.equal(A.OPENAI_DAILY_QUESTIONS,20);
+  assert.equal(A.selectProvider({AI_PROVIDER:'claude',OPENAI_API_KEY:KEY,ANTHROPIC_API_KEY:'other'}).apiKey,'other');
+  assert.equal(A.selectProvider({AI_PROVIDER:'openai',ANTHROPIC_API_KEY:'other'}).apiKey,undefined);
+  assert.equal(A.selectProvider({AI_PROVIDER:'unknown',OPENAI_API_KEY:KEY}).apiKey,undefined);
+  for (const output of [
+     {status:'incomplete',usage:{total_tokens:12},output:[]},
+     {status:'completed',usage:{total_tokens:12},output:[{type:'message',content:[{type:'refusal'}]}]},
+     {status:'completed',usage:{total_tokens:12},output:[{type:'message',content:[{type:'output_text',text:'[]'}]}]},
+  ]) await assert.rejects(A.openaiCall({apiKey:KEY,system:'S',user:'U',fetchImpl:async()=>new Response(JSON.stringify(output))}),e=>e.tokens===12);
 });

@@ -17,6 +17,14 @@ AI 어시스턴트가 이 프로젝트에서 작업할 때 따를 규칙. 새로
 
 ---
 
+## AI 검색 제공자 설정 (2026-12-27)
+- 활성 통합검색 `/api/ai`: `AI_PROVIDER=openai` 기본, `OPENAI_MODEL=gpt-6.1-terra`. Worker secret `OPENAI_API_KEY`만 사용하며 결측 시 기본 검색으로 돌아간다.
+- Claude 기존 코드 및 `ANTHROPIC_API_KEY` 보존. 운영자가 `AI_PROVIDER=claude`로 명시 선택하면 복원된다. 오류 때 자동으로 유료 Claude를 호출하지 않는다.
+- OpenAI의 별도 일일 상한 100,000토큰·20질문, 기존 Claude 상한 및 공통 IP/Turnstile/인당 20질문 유지. 캐시는 제공자·모델별로 분리한다.
+- 초기 전환은 `OPENAI_ADMIN_ONLY=true`로 기존 통계 관리자 인증 세션에서만 AI 검색을 허용하고 다른 사용자는 일반 검색을 계속 이용한다. 실사용 확인 후 공개하려면 명시적으로 false로 바꾼다.
+- 공개 서지와 질문만 보내고 원문/초록/본문은 금지. OpenAI 응답에는 `store:false`. 사이트의 임베딩 모델(bge-m3) 및 기존 벡터는 바꾸지 않는다.
+- secret 등록·저비용 단건 검증·배포 dry run 후만 운영 전환. 실제 키는 코드·로그·Git에 넣지 않는다. 구자료 Render GraphRAG는 별도이며 활성 통합검색이 아니다.
+
 ## 0. 프로젝트 목표
 
 한국 비평사를 노드-엣지 네트워크로 구축. "김우창이 윤동주를 비평할 때 하버마스를 활용했다"는 관계를 TEI XML로 인코딩하고, 웹 시각화로 탐색 가능하게 만든다.

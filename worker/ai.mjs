@@ -3,9 +3,9 @@
 // 통합검색의 스위치 「AI 기반 검색 켜기」가 켜져 있을 때만 쓰인다. 한 질문에 두 번 부른다(근대잡지 추천과 같은 틀):
 //   ① parse  — 질문 해석: 찾는 내용 한 문장, 검색용 재표현, 인물·개념·시기
 //   ② rerank — 세 칸(현장비평·박사논문·학술지 논문)의 후보를 갈래마다 따로 다시 줄 세우고 줄마다 짧은 추천 이유
-// 모델은 Anthropic Claude(claude-sonnet-5-5, 생각 깊이 low). 거절하면 Anthropic 이 정한 대체 모델로 한 번 더(fallbacks: "default").
+// 운영 기본은 OpenAI GPT-6.1 Terra. Claude는 관리자 설정으로 선택한다. 제공자 사이 자동 대체 호출 없음.
 //
-// Claude 에 보내는 것: 질문과, 화면이 이미 보여 주는 공개 서지(제목·필자·연도·지면·공개 태그·공개 해제 요지)뿐이다.
+// 선택된 API에 보내는 것: 질문과, 화면이 이미 보여 주는 공개 서지(제목·필자·연도·지면·공개 태그·공개 해제 요지)뿐이다.
 // 이 파일은 원문·초록·본문 색인·비공개 파일을 읽지 않는다(읽는 길이 없다). 응답으로 내보내는 것은 후보 번호와 짧은 이유뿐이다.
 //
 // 비용 방어: 하루 토큰 상한·하루 질문 수 상한·IP 분당 상한·같은 질문 캐시. 세는 값은 밖에서 넣어 준다(Worker 는 D1, 시험은 메모리).
@@ -18,6 +18,27 @@
 // 이 파일은 Cloudflare 에 기대지 않는다 — tests/ai-search.test.cjs 와 recommend/dev_server.mjs(모의 응답)가 같은 코드를 쓴다.
 
 export const MODEL = "claude-sonnet-5-5";
+export const OPENAI_MODEL = "gpt-6.1-terra";
+export const OPENAI_URL = "https://api.openai.com/v1/responses";
+export const OPENAI_DAILY_TOKENS = 100000;
+export const OPENAI_DAILY_QUESTIONS = 20;
+
+// Migration supports an explicit operator switch. Legacy environments with no OpenAI
+// key and no explicit selector keep working. Never fall back on a failed paid call.
+export function selectProvider(env = {}) {
+  const choice = String(env.AI_PROVIDER || (env.OPENAI_API_KEY ? "openai" : "claude")).toLowerCase();
+  if (choice === "openai") {
+    const model = env.OPENAI_MODEL || OPENAI_MODEL;
+    return { provider: choice, model, apiKey: env.OPENAI_API_KEY,
+      call: args => openaiCall({ ...args, model }) };
+  }
+  if (choice === "claude") {
+    const model = env.CLAUDE_MODEL || MODEL;
+    return { provider: choice, model, apiKey: env.ANTHROPIC_API_KEY,
+      call: args => claudeCall({ ...args, model }) };
+  }
+  return { provider: "off", model: "", apiKey: undefined };
+}
 export const API_URL = "https://api.anthropic.com/v1/messages";
 export const API_VERSION = "2026-10-21";
 export const FALLBACK_BETA = "server-side-fallback-2026-07-01";
@@ -128,6 +149,40 @@ export async function claudeCall({ apiKey, system, user, fetchImpl = fetch, mode
   return { data, tokens };
 }
 
+// Responses API returns message content blocks, not the SDK-only output_text helper.
+// Do not store inference state, expose provider error bodies, or retrieve private data.
+export async function openaiCall({ apiKey, system, user, fetchImpl = fetch, model = OPENAI_MODEL, maxTokens = 4000, timeoutMs = 30000 }) {
+  let res;
+  try {
+    res = await fetchImpl(OPENAI_URL, {
+      method: "POST",
+      headers: { "content-type": "application/json", authorization: `Bearer ${apiKey}` },
+      body: JSON.stringify({ model, instructions: system + JSON_ONLY, input: user,
+        max_output_tokens: maxTokens, reasoning: { effort: "low" },
+        text: { format: { type: "json_object" } }, store: false }),
+      signal: AbortSignal.timeout(timeoutMs),
+    });
+  } catch { throw Error("openai network"); }
+  const msg = await res.json().catch(() => null);
+  if (!res.ok || !msg) {
+    const e = Error(`openai ${res.status}`);
+    e.status = res.status; throw e;
+  }
+  const u = msg.usage || {};
+  const tokens = Number(u.total_tokens) || ((Number(u.input_tokens) || 0) + (Number(u.output_tokens) || 0));
+  const blocks = (Array.isArray(msg.output) ? msg.output : []).filter(x => x?.type === "message").flatMap(x => Array.isArray(x.content) ? x.content : []);
+  if (msg.status !== "completed" || blocks.some(b => b?.type === "refusal")) {
+    const e = Error("openai incomplete or refused"); e.tokens = tokens; throw e;
+  }
+  const text = blocks.filter(b => b?.type === "output_text").map(b => b.text).join("");
+  let data = null;
+  try { data = JSON.parse(text); } catch {}
+  if (!data || typeof data !== "object" || Array.isArray(data)) {
+    const e = Error("openai no json object"); e.tokens = tokens; throw e;
+  }
+  return { data, tokens };
+}
+
 // 모델의 답에서 정해진 칸만 골라 낸다
 export function shapeParse(d, q) {
   if (clean(d.topic, 20) === "범위 밖") return { out: true };
@@ -177,20 +232,21 @@ export async function aiStatus({ apiKey, counters, user, limits = {} }) {
 //                        limits: { tokens, questions }, call(인자) → claudeCall 과 같은 꼴(시험·모의 응답용) }
 // → { ai: true, ... } 또는 { ai: false, why: "off" 키 없음 | "cap" 하루 상한 | "busy" 분당 상한 | "scope" 자료 찾기가 아님 | "bad" 요청 꼴 | "error" 호출 실패 }
 export async function handleAi(body, ip, deps) {
-  const { apiKey, counters, cache, limited, user, limits = {}, call = claudeCall } = deps;
+  const { apiKey, counters, cache, limited, user, limits = {}, call = claudeCall, provider = "claude", model = MODEL } = deps;
+  const cacheModel = provider + ":" + model;
   const op = body && body.op, q = clean(body && body.q, LIM.q + 1);
   if ((op !== "parse" && op !== "rerank") || !q) return { ai: false, why: "bad" };
   if (!allowed(q)) return { ai: false, why: "scope" };
   if (!apiKey || !counters) return { ai: false, why: "off" };
   const topic = clean(body.topic, LIM.topic), cand = op === "rerank" ? cleanCandidates(body.c) : null;
   if (cand && !COLS.some(([k]) => cand[k].length)) return { ai: false, why: "bad" };
-  const key = await hash(JSON.stringify([MODEL, op, q, topic, cand]));
+  const key = await hash(JSON.stringify([cacheModel, op, q, topic, cand]));
   const hit = cache && await cache.get(key).catch(() => null);
   if (hit) return { ...hit, cached: true };
   // 답변·재순위는 해석 단계가 「자료 찾기 질문」이라고 판정한 질문에만 한다 — 이 주소를 직접 불러 아무 질문에나 답을 받아 가지 못하게.
   // 판정은 해석 결과의 캐시(하루)로 확인한다. 화면은 늘 해석을 먼저 부른다.
   if (op === "rerank") {
-    const passed = cache && await cache.get(await hash(JSON.stringify([MODEL, "parse", q, "", null]))).catch(() => null);
+    const passed = cache && await cache.get(await hash(JSON.stringify([cacheModel, "parse", q, "", null]))).catch(() => null);
     if (!passed || !passed.ai) return { ai: false, why: "scope" };
   }
   if (limited && await limited(ip)) return { ai: false, why: "busy" };
