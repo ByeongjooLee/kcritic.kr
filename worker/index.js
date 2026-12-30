@@ -427,6 +427,22 @@ export default {
     if (url.pathname === "/api/hit") return handleHit(request, env, ctx);
     if (url.pathname === "/api/stats") return request.method === "OPTIONS" ? new Response(null, { status: 204, headers: CORS }) : handleStats(request, env, ctx, url);
     if (url.pathname === "/api/admin" || url.pathname.startsWith("/api/admin/")) return handleAdmin(request, env, url);
+    // Private service is optional. Never route requests to visitors' loopback.
+    if (url.pathname === "/api/research/status")
+      return Response.json({ enabled: !!env.RESEARCH_SERVICE }, { headers: { "Cache-Control": "no-store" } });
+    if (url.pathname === "/api/research") {
+      if (!env.RESEARCH_SERVICE) return new Response(null, { status: 503 });
+      if (request.method !== "POST" || request.headers.get("Origin") !== url.origin ||
+          !request.headers.get("Content-Type")?.startsWith("application/json") ||
+          !(Number(request.headers.get("Content-Length")) > 0 && Number(request.headers.get("Content-Length")) <= 4096))
+        return new Response(null, { status: 403 });
+      return env.RESEARCH_SERVICE.fetch(new Request(request.url, {
+        method: "POST", body: request.body, headers: {
+          "Content-Type": "application/json", "Origin": url.origin,
+          "CF-Connecting-IP": request.headers.get("CF-Connecting-IP") || "unknown"
+        }
+      }));
+    }
     if (url.pathname === "/api/kci") return handleKci(request, env, ctx, url);
     if (url.pathname === "/api/ai") return handleAiRoute(request, env, url);
     if (url.pathname !== "/api/find") {
