@@ -1,4 +1,4 @@
-import {createSearch} from './research-catalog.js?v=works4';
+import {createSearch} from './research-catalog.js?v=history5';
 const publicSearch=createSearch(path=>fetch(path));
 let siteKey,pass,loader;
 async function verify(){
@@ -66,12 +66,6 @@ form.onsubmit=async e=>{
  put('small','['+(i+1)+'] '+[r.author,r.year,k?r.journal:r.school,k?'KCI':'지도 '+r.advisors.join('·'),r.why].join('　'),c);
  let l=put(r.url?'a':'b',r.title,c);if(r.url){l.href=r.url;l.target='_blank';l.rel='noopener noreferrer'}
 
- if(r.reading)put('small',r.reading.work+' · 원문 파일 '+r.reading.pages+'쪽 기준 (인쇄 쪽수와 다를 수 있음)',c);
- else if(d.generated&&r.signs){
-  const panel=put('details','',c);put('summary','논문에서 살펴볼 대목',panel);
-  for(const [layer,[method,issue]] of Object.entries(r.signs))
-   put('p',layer+'에서 살필 주제와 방법 · '+([...new Set([...issue,...method])].join(', ')||'확인하기 어려움'),panel);
- }
  });
  }catch(err){out.textContent=err.message}finally{controls.disabled=false;document.querySelectorAll('main button').forEach(b=>b.disabled=false);syncTab()}
 };
