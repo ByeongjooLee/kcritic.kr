@@ -132,9 +132,11 @@ async function publicSearch(questions,mode,scope){
  '전통·현대성':'전통의 근대적 재해석','주체·타자':'타자와의 관계 속에서 이루어지는 주체 형성',
  '역사·사회':'문학과 당대 사회의 관계','젠더':'젠더와 문학적 재현','공간·장소':'장소의 경험과 공간 인식',
  '매체·제도':'매체와 문학 제도','번역·교류':'번역과 문학 교류','기억·감정':'기억과 감정의 표현'};
- const c=profile?.semantic?.layers?.['본문']?.checks;
+ // Only discuss topics supported by abstracts. The body comparison can veto a topic.
+ const c=profile?.semantic?.layers?.['국문초록']?.checks;
+ const check=profile?.semantic?.layers?.['본문']?.checks?.rows?.전체?.gap;
  const all=c?.rows?.전체, ex=c?.rows?.[c.leader];
- const terms=Object.keys(all?.gap||{}).filter(t=>themes[t]&&all.gap[t]>0)
+ const terms=Object.keys(all?.gap||{}).filter(t=>themes[t]&&all.gap[t]>0&&(!check||check[t]>0))
   .sort((a,b)=>all.gap[b]-all.gap[a]).slice(0,2);
  if(terms.length){
   const clear=terms.every(t=>all.holm?.[t]<.05&&all.holm?.[t]!=null);
@@ -143,7 +145,7 @@ async function publicSearch(questions,mode,scope){
   lines.push(profile.school+' '+field+' 연구에서'+(paired?'는 시의 언어와 형식을 분석하는 연구와 시인들이 창작의 원리를 어떻게 설명했는지 살피는 시론 연구가 나란히 이루어졌다.':' 주목할 만한 논점으로는 '+terms.map(t=>themes[t]).join(', ')+' 등을 들 수 있다.'));
   if(ex?.gap&&terms.every(t=>ex.gap[t]>0)){
    const strong=terms.every(t=>[ex,all.clusters].every(r=>r?.holm?.[t]!=null&&r.holm[t]<.05&&r.gap[t]>0));
-   lines.push(c.leader+' 교수의 지도를 받은 논문을 제외해도 이러한 관심은 남는다. '+(strong&&clear?'지도교수를 달리하는 연구자들이 공유한 문제의식으로 볼 여지가 있다.':'다만 지도교수에 따라 연구의 비중이 달라지는 사정까지 고려하면 이를 대학 전체의 학풍으로 일반화하기는 어렵다.'));
+   lines.push(c.leader+' 교수의 지도를 받은 논문을 제외해도 초록에서 이러한 관심을 확인할 수 있다. '+(strong&&clear?'지도교수를 달리하는 연구자들이 공유한 문제의식으로 볼 여지가 있다.':'다만 지도교수에 따라 연구의 비중이 달라지는 사정까지 고려하면 이를 대학 전체의 학풍으로 일반화하기는 어렵다.'));
   }else lines.push('이러한 관심을 지도교수가 다른 연구자들도 공유했는지는 더 살펴야 한다.');
  }else if(theses.length){
   lines.push('검색한 범위에서는 연구 주제의 변화나 학맥에 따른 차이를 판단하기 어렵다. 관련 논문의 서지를 아래에 제시한다.');

@@ -1,4 +1,4 @@
-import {createSearch} from './research-catalog.js?v=history5';
+import {createSearch} from './research-catalog.js?v=abstract6';
 const publicSearch=createSearch(path=>fetch(path));
 let siteKey,pass,loader;
 async function verify(){
@@ -65,6 +65,11 @@ form.onsubmit=async e=>{
  let c=put('article','');if(r.group)put('h3',r.group,c);c.id='paper-'+(i+1);c.style.scrollMarginTop='85px';
  put('small','['+(i+1)+'] '+[r.author,r.year,k?r.journal:r.school,k?'KCI':'지도 '+r.advisors.join('·'),r.why].join('　'),c);
  let l=put(r.url?'a':'b',r.title,c);if(r.url){l.href=r.url;l.target='_blank';l.rel='noopener noreferrer'}
+ if(d.generated){
+  const tags=[...new Set((r.abstractTags||[]).flat())];
+  put('small',tags.length?'국문초록의 주제·방법 단서 · '+tags.join(' · '):'제목만 참고',c);
+ }
+
 
  });
  }catch(err){out.textContent=err.message}finally{controls.disabled=false;document.querySelectorAll('main button').forEach(b=>b.disabled=false);syncTab()}

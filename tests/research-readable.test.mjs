@@ -14,3 +14,18 @@ test('학맥 근거와 예외',async()=>{
  assert.match(d.answer,/방민호/);
  assert.ok(d.rows.length);
 });
+
+test('비공개 자료를 생성 입력과 응답에서 제외한다',async()=>{
+ const {evidence,publicRows}=await import('../worker/sol.mjs');
+ const d=await search(['고려대 현대시 학풍 알려줘'],'school','both');
+ d.rows[0].signs={본문:[['PRIVATE'],[]],국문초록:[['형식'],['시론']]};
+ const e=evidence(d,'학풍');assert.ok(e.학풍집계);
+ for(const x of [e,publicRows(d.rows)]){
+  assert.doesNotMatch(JSON.stringify(x),/PRIVATE|본문|similarity/);
+  assert.match(JSON.stringify(x),/형식/);
+ }
+ assert.equal(e.연구경향[0].제목,d.rows[0].title);
+ assert.equal(e.연구경향[1].국문초록범주,null);
+ delete d.profile.semantic.layers.국문초록;
+ assert.equal(evidence(d,'학풍').학풍집계,null);
+});
