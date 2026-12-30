@@ -1,3 +1,4 @@
+import RESEARCH_VECTORS from "./private/research-v1.bin";
 import { answerSol } from "./sol.mjs";
 // kcritic Worker — 정적 사이트는 assets 가 그대로 내보내고, /api/* 만 이 코드가 받는다 (wrangler.jsonc run_worker_first).
 //
@@ -414,7 +415,7 @@ async function handleAiRoute(request, env, url) {
     if (!(await passOk(env.TURNSTILE_SECRET, body && body.pass, uk))) return json({ ai: false, why: "human" });   // 화면이 사람 확인을 거쳐 다시 보낸다
   } else if (body && body.op === "verify") return json({ ok: true, pass: "", exp: 0 });
   if (url.pathname === "/api/research") {
-    try { return json(await answerSol(body, ip, aiDeps(env, rejected, uk), env.ASSETS, url.origin)); }
+    try { return json(await answerSol(body, ip, aiDeps(env, rejected, uk), env.ASSETS, url.origin, q => embed(env,q), RESEARCH_VECTORS)); }
     catch { return json({why:"service"},503); }
   }
   const out = await handleAi(body, ip || "?", aiDeps(env, rejected, uk));

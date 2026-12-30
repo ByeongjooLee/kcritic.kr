@@ -3,6 +3,7 @@
   "name": "kcritic",
   "compatibility_date": "2026-05-19",
   // /api/* 와 화면 경로만 Worker(worker/index.js)가 먼저 받고 나머지는 정적 자산. 글 찾기: 질문 임베딩(Workers AI) + 본문 희귀어 조회
+  "rules": [{ "type": "Data", "globs": ["**/research-v1.bin"], "fallthrough": true }],
   "main": "worker/index.js",
   "ai": { "binding": "AI" },
   // 방문 통계 — 날짜·누구(나/봇/일반)·항목별 숫자만, IP·방문자 식별자는 저장하지 않는다. 표: worker/stats.sql. 보는 화면: /api/admin(토큰, 링크 없음)

@@ -188,6 +188,7 @@ test('Worker: /api/kci 는 공개 서지와 점수만 돌려주고 /api/find 응
   // worker/index.js 는 저장소에 없는 비공개 조각과 HTML 을 가져오므로 그 두 줄만 바꿔 임시 파일로 읽는다
   const src = T('worker/index.js')
     .replace('import ADMIN_HTML from "./admin.html";', 'const ADMIN_HTML = "";')
+    .replace('import RESEARCH_VECTORS from "./private/research-v1.bin";', 'const RESEARCH_VECTORS = null;')
     .replace('import SHARDS from "./private/shards.js";', 'const SHARDS = [""];')
     .replace('"./kci.mjs"', JSON.stringify(pathToFileURL(path.join(root, 'worker/kci.mjs')).href))
     .replace('"./ai.mjs"', JSON.stringify(pathToFileURL(path.join(root, 'worker/ai.mjs')).href))

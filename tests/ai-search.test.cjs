@@ -159,6 +159,7 @@ test('Claude 요청의 꼴: 모델·생각 깊이·거절 때 대체, 키는 머
 test('Worker: /api/ai 는 키·상한·출처를 지키고, 세는 값은 날짜별 숫자뿐이다', async () => {
   const src = T('worker/index.js')
     .replace('import ADMIN_HTML from "./admin.html";', 'const ADMIN_HTML = "";')
+    .replace('import RESEARCH_VECTORS from "./private/research-v1.bin";', 'const RESEARCH_VECTORS = null;')
     .replace('import SHARDS from "./private/shards.js";', 'const SHARDS = [""];')
     .replace('"./kci.mjs"', JSON.stringify(pathToFileURL(path.join(root, 'worker/kci.mjs')).href))
     .replace('"./ai.mjs"', JSON.stringify(pathToFileURL(path.join(root, 'worker/ai.mjs')).href))

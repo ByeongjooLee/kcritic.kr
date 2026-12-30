@@ -1,4 +1,4 @@
-export function createSearch(fetcher){
+export function createSearch(fetcher,score){
 function makeLookup(records){
 const names=[...new Set(records.flatMap(r=>[r.author,...r.advisors]))].filter(x=>x&&x.length>=2);
 const mentors=new Set(records.flatMap(r=>r.advisors));
@@ -103,22 +103,29 @@ async function publicSearch(questions,mode,scope){
  const key=idx.groups[[p.schools[0],p.genre].join('|')];
  const profile=key&&p.schools.length===1&&!p.advisors.length&&!p.authors.length&&!p.writers.length&&!p.from&&!p.to&&/학풍|연구\s*(경향|동향)/.test(q)?await getData(dataRoot+key+'.json'):null;
  const words=[...p.writers,...p.terms];
- if(!p.schools.length&&!p.advisors.length&&!p.authors.length&&!words.length&&!p.genre)p.terms=[q.trim()];
+ if(!score&&!p.schools.length&&!p.advisors.length&&!p.authors.length&&!words.length&&!p.genre)p.terms=[q.trim()];
  const match=r=>(!p.schools.length||p.schools.includes(r.school))&&(!p.genre||p.genre===r.genre)&&(!p.authors.length||p.authors.includes(r.author))&&(!p.advisors.length||r.advisors.some(a=>p.advisors.includes(a)));
  const relevant=r=>(!p.from||+r.year>=p.from)&&(!p.to||+r.year<=p.to)&&(!p.writers.length||p.writers.some(w=>r.title.includes(w)))&&(!p.terms.length||p.terms.some(w=>r.title.replaceAll(' ','').includes(w)));
- const hits=records.filter(r=>match(r)&&relevant(r));
- const theses=hits.slice(0,12);
+ const candidate=r=>!score?relevant(r):(!p.from||+r.year>=p.from)&&(!p.to||+r.year<=p.to)&&(!p.writers.length||p.writers.some(w=>r.title.includes(w)));
+ const hits=records.filter(r=>match(r)&&candidate(r));
+ const ranked=(items,n)=>{
+  if(!score)return items.slice(0,n);
+  return items.map(r=>({...r,similarity:score(r.tid||r.kci_id)}))
+   .filter(r=>Number.isFinite(r.similarity)).sort((a,b)=>b.similarity-a.similarity)
+   .slice(0,n).map(r=>({...r,similarity:+r.similarity.toFixed(4)}));
+ };
+ const theses=ranked(hits,12);
  const articles=[];
  if(scope==='both'){
   catalog.articles??=await getData(dataRoot+'articles.json');
   for(const [id,author,year,title,journal,links] of catalog.articles){
    const degrees=links.map(x=>byId.get(x)).filter(r=>r&&match(r));
-   if(!degrees.length||!relevant({year,title}))continue;
-   articles.push({kind:'kci',author,year,title,journal,url:'https://www.kci.go.kr/kciportal/ci/sereArticleSearch/ciSereArtiView.kci?sereArticleSearchBean.artiId='+encodeURIComponent(id),why:degrees.map(x=>x.author+' · '+x.school+' 박사 '+x.year).join(', ')});
-   if(articles.length===10)break;
+   if(!degrees.length||!candidate({year,title}))continue;
+   articles.push({kind:'kci',kci_id:id,author,year,title,journal,url:'https://www.kci.go.kr/kciportal/ci/sereArticleSearch/ciSereArtiView.kci?sereArticleSearchBean.artiId='+encodeURIComponent(id),why:degrees.map(x=>x.author+' · '+x.school+' 박사 '+x.year).join(', ')});
+   if(!score&&articles.length===10)break;
   }
  }
- const rows=[...theses,...articles];
+ const rows=[...theses,...ranked(articles,10)];
  const lines=[];
  const c=profile?.semantic.layers['본문'].checks;
  if(c?.rows){
@@ -137,7 +144,7 @@ async function publicSearch(questions,mode,scope){
   lines.push('보정 p가 0.05 미만일 때만 유의합니다. 학교와 지도교수의 인과효과를 분리할 수 없습니다. 위 집계를 펼치면 주제별 결과를 볼 수 있습니다.');
  }
  lines.push('공개 서지에서 학위논문 '+hits.length+'편을 찾았습니다.'+(scope==='both'?' KCI는 학위 기록과 연결된 논문만 최대 10편 표시합니다.':''));
- return {record:true,profile,rows,p,nK:articles.length,nT:theses.length,answer:lines.join('\n\n')};
+ return {record:true,profile,rows,p,nK:rows.length-theses.length,nT:theses.length,vectorCounts:score?[hits.length,articles.length]:undefined,answer:lines.join('\n\n')};
 }
 
 

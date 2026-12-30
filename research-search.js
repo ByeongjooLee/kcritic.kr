@@ -1,4 +1,4 @@
-import {createSearch} from './research-catalog.js';
+import {createSearch} from './research-catalog.js?v=vec1';
 const publicSearch=createSearch(path=>fetch(path));
 let siteKey,pass,loader;
 async function verify(){
@@ -30,7 +30,7 @@ async function live(q,scope){
   const d=await post({questions:[q],mode:'school',scope,pass:pass?.pass});
   if(d.generated)return d;
   if(d.why==='human')pass=null;
-  reason=({cap:'사용 한도 도달',limit:'개인 한도 도달',busy:'요청이 많습니다',empty:'근거 자료 부족',model:'모델 응답 실패'})[d.why]||reason;
+  reason=({embed:'질문 임베딩 실패',cap:'사용 한도 도달',limit:'개인 한도 도달',busy:'요청이 많습니다',empty:'근거 자료 부족',model:'모델 응답 실패'})[d.why]||reason;
  }catch{}
  return {...await publicSearch([q],'school',scope),fallback:reason};
 }
@@ -98,6 +98,7 @@ form.onsubmit=async e=>{
 
  for(const [word,[x,y]] of Object.entries(f.titleTerms||{}))put('div',word+'　'+f.school+' '+x+' · 타 기관 '+y,box);
  }
+ if(d.vectorCounts)put('p','BGE-M3 실시간 유사도 검색 · 박사논문 '+d.nT+'/'+d.vectorCounts[0]+'편'+(scope==='both'?' · 학위자 연계 KCI '+d.nK+'/'+d.vectorCounts[1]+'편':'')+' 표시 · 위 집계와 표본이 다릅니다.');
  if(d.generated)put('small','GPT Sol 실시간 답변 · 공개 근거와 대조해 주세요.');
  if(d.fallback)put('small','GPT Sol 미사용 · '+d.fallback+' · 공개 검색 결과입니다.');
  let a=put('aside','');a.style.whiteSpace='pre-line';
@@ -108,6 +109,7 @@ form.onsubmit=async e=>{
  let c=put('article','');if(r.group)put('h3',r.group,c);c.id='paper-'+(i+1);c.style.scrollMarginTop='85px';
  put('small','['+(i+1)+'] '+[r.author,r.year,k?r.journal:r.school,k?'KCI':'지도 '+r.advisors.join('·'),r.why].join('　'),c);
  let l=put(r.url?'a':'b',r.title,c);if(r.url){l.href=r.url;l.target='_blank';l.rel='noopener noreferrer'}
+ if(d.generated&&Number.isFinite(r.similarity))put('small','질문 유사도 '+r.similarity.toFixed(4)+(k?' · 제목·초록(없으면 제목)':' · 제목·태그(없으면 제목)'),c);
  if(d.record)return;if(r.signals?.length)put('small','국문초록에서 확인한 단어　'+r.signals.join(' · '),c);if(r.note)put('p',r.note,c);
  if(d.record)return;put('small','질문 유사도 '+r.similarity.toFixed(4)+' · '+(k?r.basis:r.vectorBasis),c).className='score';
  if(k){
@@ -121,7 +123,7 @@ form.onsubmit=async e=>{
  }catch(err){out.textContent=err.message}finally{controls.disabled=false;document.querySelectorAll('main button').forEach(b=>b.disabled=false);syncTab()}
 };
 const modes=[...document.querySelectorAll('.tabs a[aria-controls]')],saved={},notice=document.querySelector('#status'),disclosure=document.querySelector('#workspace details');
-const privacy='Sol 사용 시 질문과 공개 서지·집계가 OpenAI에 전송됩니다. 미공개 정보는 입력하지 마세요.';
+const privacy='Sol 사용 시 Cloudflare에서 질문을 임베딩하고 질문과 공개 서지·집계가 OpenAI에 전송됩니다. 미공개 정보는 입력하지 마세요.';
 function setMode(next,first=false){
  if(!first&&mode===next)return;
  if(!first)saved[mode]={historyQ,value:Q.value,content:[...out.childNodes]};
