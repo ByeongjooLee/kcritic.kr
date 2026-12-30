@@ -1,3 +1,4 @@
+import { answerSol } from "./sol.mjs";
 // kcritic Worker — 정적 사이트는 assets 가 그대로 내보내고, /api/* 만 이 코드가 받는다 (wrangler.jsonc run_worker_first).
 //
 // GET /api/find?q=질문&w=낱말,낱말
@@ -412,6 +413,10 @@ async function handleAiRoute(request, env, url) {
     }
     if (!(await passOk(env.TURNSTILE_SECRET, body && body.pass, uk))) return json({ ai: false, why: "human" });   // 화면이 사람 확인을 거쳐 다시 보낸다
   } else if (body && body.op === "verify") return json({ ok: true, pass: "", exp: 0 });
+  if (url.pathname === "/api/research") {
+    try { return json(await answerSol(body, ip, aiDeps(env, rejected, uk), env.ASSETS, url.origin)); }
+    catch { return json({why:"service"},503); }
+  }
   const out = await handleAi(body, ip || "?", aiDeps(env, rejected, uk));
   if (out.why === "error" && (out.status === 401 || out.status === 403)) {
     aiAuthFailed.set(aiAuthFlag(env).url, Date.now());
@@ -427,21 +432,10 @@ export default {
     if (url.pathname === "/api/hit") return handleHit(request, env, ctx);
     if (url.pathname === "/api/stats") return request.method === "OPTIONS" ? new Response(null, { status: 204, headers: CORS }) : handleStats(request, env, ctx, url);
     if (url.pathname === "/api/admin" || url.pathname.startsWith("/api/admin/")) return handleAdmin(request, env, url);
-    // Private service is optional. Never route requests to visitors' loopback.
-    if (url.pathname === "/api/research/status")
-      return Response.json({ enabled: !!env.RESEARCH_SERVICE }, { headers: { "Cache-Control": "no-store" } });
-    if (url.pathname === "/api/research") {
-      if (!env.RESEARCH_SERVICE) return new Response(null, { status: 503 });
-      if (request.method !== "POST" || request.headers.get("Origin") !== url.origin ||
-          !request.headers.get("Content-Type")?.startsWith("application/json") ||
-          !(Number(request.headers.get("Content-Length")) > 0 && Number(request.headers.get("Content-Length")) <= 4096))
-        return new Response(null, { status: 403 });
-      return env.RESEARCH_SERVICE.fetch(new Request(request.url, {
-        method: "POST", body: request.body, headers: {
-          "Content-Type": "application/json", "Origin": url.origin,
-          "CF-Connecting-IP": request.headers.get("CF-Connecting-IP") || "unknown"
-        }
-      }));
+    if (url.pathname === "/api/research/status" && request.method === "GET" ||
+        url.pathname === "/api/research" && request.method === "POST") {
+      if (!humanOn(env) || selectProvider(env).provider !== "openai") return json({on:false});
+      return handleAiRoute(request, env, url);
     }
     if (url.pathname === "/api/kci") return handleKci(request, env, ctx, url);
     if (url.pathname === "/api/ai") return handleAiRoute(request, env, url);

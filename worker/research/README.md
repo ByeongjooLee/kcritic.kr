@@ -10,6 +10,6 @@
 
 ## 선택적 Sol 검색
 
-기본값은 꺼짐이다. /api/research/status는 RESEARCH_SERVICE 바인딩 유무만 반환한다. 사용자가 공개 자료만 검색 옵션을 끈 경우에만 별도 서비스로 전송한다. 기존 통합검색 키, 사용량 예약, 비밀값에 접근하지 않는다. 운영 전에는 별도 인증과 예산 제한을 갖춘 비공개 서비스가 필요하다. Node 전용 research.mjs는 Cloudflare 번들로 직접 가져오지 않는다.
+운영 화면에서는 학풍 탭에서 GPT Sol을 직접 선택할 때만 현재 질문, 공개 서지 및 주제별 집계를 전송한다. worker/sol.mjs는 통합검색의 인증·예산·만료 설정을 공유한다. 한도나 서버 오류 시 브라우저 검색으로 전환한다. 개별 벡터 검색은 아래 로컬 실행기에만 있다.
 
 비공개 실행기는 research(request,env)를 호출한다. 실행 디렉터리는 저장소 밖에 두고 retrieve.py, advisor_checks.py, compare_school.py, embed_local_bge 모듈과 로컬 모델, lineage-records.json, linked.json, abstract_terms.json, thesis.npy, kci.npy, semantic_profile/scores.json을 준비한다. RESEARCH_PYTHON으로 Python 경로를 정한다. 요청의 원본 도메인과 길이를 검증하고 SOL_ENABLED, OPENAI_API_KEY, DB(sol.sql)를 서버에서 주입한다. 원문·초록·개별 벡터·로그·키는 배포 및 Git 대상에서 제외한다.

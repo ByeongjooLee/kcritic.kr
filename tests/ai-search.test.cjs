@@ -162,6 +162,7 @@ test('Worker: /api/ai 는 키·상한·출처를 지키고, 세는 값은 날짜
     .replace('import SHARDS from "./private/shards.js";', 'const SHARDS = [""];')
     .replace('"./kci.mjs"', JSON.stringify(pathToFileURL(path.join(root, 'worker/kci.mjs')).href))
     .replace('"./ai.mjs"', JSON.stringify(pathToFileURL(path.join(root, 'worker/ai.mjs')).href))
+    .replace('"./sol.mjs"', JSON.stringify(pathToFileURL(path.join(root, 'worker/sol.mjs')).href))
     .replace('"./human.mjs"', JSON.stringify(pathToFileURL(path.join(root, 'worker/human.mjs')).href));
   const tmp = path.join(os.tmpdir(), `kc-worker-ai-${process.pid}.mjs`);
   fs.writeFileSync(tmp, src);
