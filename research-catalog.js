@@ -1,3 +1,33 @@
+// Original editorial summaries, verified against the dissertation body.
+// Page ranges are file positions in the local index, not printed folios.
+const readings=[
+ {work:'김수영의 「눈」',focus:'화자가 기침을 권하는 대목을 두고 장석원과 송현지는 서로 다른 물음을 던졌다.',notes:[
+ ['b5d41aebf8f053bf','장석원','2004','장석원은 기침을 권하는 말이 되풀이될 때마다 어떤 말이 덧붙는지 살폈다. 둘째 연의 기침이 마지막 연에서 가래를 뱉는 행위로 이어지는 데서, 서로 이웃한 말이 시의 의미를 넓혀 가는 환유의 원리를 읽었다.','58–59'],
+ ['e7d0807d821c5cecffe0bdc3ef48d419','송현지','2018','송현지는 그 권유를 받는 이가 왜 하필 젊은 시인인가에 주목했다. 더러운 것을 덮어 감춘 눈에 대고 기침을 하라는 권유에서 지식인으로서 행동하는 시인에 대한 김수영의 기대를 읽었다.','67–68']
+ ]},
+ {work:'백석의 「모닥불」',focus:'같은 지도교수에게 배운 최정례와 신용목도 열거의 효과를 달리 설명했다.',notes:[
+ ['530d787f199932e8ffe0bdc3ef48d419','최정례','2005','최정례는 불을 쬐는 이들의 이름을 나그네와 주인, 할아버지와 손자처럼 짝지어 읽었다. 나이와 신분이 다른 이들이 한자리에 모인다는 데에 열거의 뜻을 두었다.','79–80'],
+ ['c475112eaa7f16cfffe0bdc3ef48d419','신용목','2013','신용목은 물건의 이름에도 사람의 이름에도 조사 ‘도’가 붙는다는 점을 살폈다. 같은 자리에 놓이는 명사들이 불에 타는 것과 불을 쬐는 존재로 갈리면서 두 연이 이어지는 방식을 설명했다.','40–41']
+ ]}
+];
+function selectReadings(hits,theses,q,profile){
+ const cases=[];
+ for(const {work,focus,notes} of readings){
+  const found=notes.map(([id,name,year])=>hits.find(r=>r.tid===id&&r.author===name&&String(r.year)===year));
+  if(!found.every(Boolean))continue;
+  if(!profile&&!found.every(r=>theses.some(t=>t.tid===r.tid)))continue;
+  if(!profile&&!q.includes(work.split('의 「')[0])&&!q.includes(work.split('「')[1].slice(0,-1)))continue;
+  if(profile&&/김수영|백석|모닥불|「눈」/.test(q)&&!q.includes(work.split('의 「')[0])&&!q.includes(work.split('「')[1].slice(0,-1)))continue;
+  const pair=found.map((r,i)=>{
+   let j=theses.findIndex(t=>t.tid===r.tid);
+   if(j<0)j=theses.push({...r,why:'작품 비교를 위해 함께 제시한 논문'})-1;
+   theses[j]={...theses[j],reading:{work,summary:notes[i][3],pages:notes[i][4]}};
+   return j+1;
+  });
+  cases.push({work,focus,pair});
+ }
+ return cases;
+}
 export function createSearch(fetcher,score){
 function makeLookup(records){
 const names=[...new Set(records.flatMap(r=>[r.author,...r.advisors]))].filter(x=>x&&x.length>=2);
@@ -115,6 +145,7 @@ async function publicSearch(questions,mode,scope){
    .slice(0,n).map(r=>({...r,similarity:+r.similarity.toFixed(4)}));
  };
  const theses=ranked(hits,12);
+ const cases=p.terms.length?[]:selectReadings(hits,theses,q,profile);
  const articles=[];
  if(scope==='both'){
   catalog.articles??=await getData(dataRoot+'articles.json');
@@ -142,18 +173,25 @@ async function publicSearch(questions,mode,scope){
  const all=c?.rows?.전체, ex=c?.rows?.[c.leader];
  const terms=Object.keys(all?.gap||{}).filter(t=>themes[t]&&all.gap[t]>0)
   .sort((a,b)=>all.gap[b]-all.gap[a]).slice(0,2);
- if(terms.length){
+ if(cases.length){
+  for(const {work,focus,pair} of cases){
+   const [left,right]=pair.map(n=>theses[n-1]);
+   const passage=(r,n)=>r.reading.summary.replace(r.author,r.author+'['+n+']');
+   lines.push(work+'\n'+focus+' '+passage(left,pair[0])+' '+passage(right,pair[1]));
+  }
+  if(profile&&terms.length&&ex?.gap&&terms.every(t=>ex.gap[t]>0))lines.push(c.leader+' 교수의 지도를 받은 논문을 제외해도 '+terms.join(', ')+'에 대한 관심은 남는다. 이 관심을 특정 교수에게서 비롯한 것으로 보거나 대학 전체의 학풍으로 일반화하기는 어렵다.');
+ }else if(terms.length){
   const clear=terms.every(t=>all.holm?.[t]<.05&&all.holm?.[t]!=null);
   lines.push(profile.school+'의 '+(profile.genre==='시'?'현대시':profile.genre)+' 박사논문 본문을 같은 시기 다른 대학의 논문과 견주어 보면 '+terms.join(', ')+(clear?'에 대한 관심이 두드러집니다.':'에 관한 연구를 눈여겨볼 만합니다. 다만 이 대학의 특징이라고 단정하기는 어렵습니다.'));
-  lines.push('작품을 읽을 때 던지는 질문으로 풀어 보면 이렇습니다. '+terms.map(t=>'“'+themes[t]+'?”').join(' '));
+  lines.push(''+terms.map(t=>'“'+themes[t]+'?”').join(' '));
   if(ex?.gap&&terms.every(t=>ex.gap[t]>0)){
    const strong=terms.every(t=>[ex,all.clusters].every(r=>r?.holm?.[t]!=null&&r.holm[t]<.05&&r.gap[t]>0));
-   lines.push(c.leader+' 교수가 지도한 논문을 빼고 읽어도 이런 관심은 엿보입니다. '+(strong?'여러 지도교수의 제자들이 함께 주목한 문제로 볼 여지가 있습니다.':'다만 다른 지도교수의 제자들에게서도 같은 관심이 일관되게 나타난다고 보기는 어렵습니다. 이 대학 전체의 학풍으로 일반화하기에는 근거가 부족합니다.'));
+   lines.push(c.leader+' 교수가 지도한 논문을 빼고 읽어도 이런 관심은 엿보입니다. '+(strong?'여러 지도교수의 제자들이 함께 주목한 문제로 볼 여지가 있습니다.':'다른 교수의 제자들까지 이 관심을 고루 공유했는지는 더 살펴야 합니다.'));
   }else lines.push('지도교수가 달라도 이런 관심이 이어지는지는 더 살펴봐야 합니다.');
  }else if(theses.length){
   lines.push('검색한 논문 가운데 '+theses.slice(0,2).map((r,i)=>r.author+'의 「'+r.title+'」['+(i+1)+']').join(', ')+'부터 살펴볼 수 있습니다. 제목만으로 연구 방법이나 학풍을 단정하기는 어렵습니다.');
  }else lines.push(rows.length?'관련 학술지 논문은 있지만 함께 비교할 박사논문을 찾지 못했습니다.':'조건에 맞는 논문을 찾지 못했습니다. 대학이나 연구자 이름으로 다시 찾아보세요.');
- return {record:true,profile,rows,p,nK:rows.length-theses.length,nT:theses.length,vectorCounts:score?[hits.length,articles.length]:undefined,answer:lines.join('\n\n')};
+ return {record:true,profile,cases,rows,p,nK:rows.length-theses.length,nT:theses.length,vectorCounts:score?[hits.length,articles.length]:undefined,answer:lines.join('\n\n')};
 }
 
 
