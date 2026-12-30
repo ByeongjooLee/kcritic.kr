@@ -99,6 +99,7 @@ form.onsubmit=async e=>{
  for(const [word,[x,y]] of Object.entries(f.titleTerms||{}))put('div',word+'　'+f.school+' '+x+' · 타 기관 '+y,box);
  }
  if(d.vectorCounts)put('p','BGE-M3 실시간 유사도 검색 · 박사논문 '+d.nT+'/'+d.vectorCounts[0]+'편'+(scope==='both'?' · 학위자 연계 KCI '+d.nK+'/'+d.vectorCounts[1]+'편':'')+' 표시 · 위 집계와 표본이 다릅니다.');
+ if(d.pair)put('p','본문 비교 후보　'+d.pair.map(i=>'['+i+'] '+d.rows[i-1].author).join(' · ')+'　각 논문 아래에서 방법과 문제의식의 단서를 확인할 수 있습니다.');
  if(d.generated)put('small','GPT Sol 실시간 답변 · 공개 근거와 대조해 주세요.');
  if(d.fallback)put('small','GPT Sol 미사용 · '+d.fallback+' · 공개 검색 결과입니다.');
  let a=put('aside','');a.style.whiteSpace='pre-line';
@@ -110,6 +111,11 @@ form.onsubmit=async e=>{
  put('small','['+(i+1)+'] '+[r.author,r.year,k?r.journal:r.school,k?'KCI':'지도 '+r.advisors.join('·'),r.why].join('　'),c);
  let l=put(r.url?'a':'b',r.title,c);if(r.url){l.href=r.url;l.target='_blank';l.rel='noopener noreferrer'}
  if(d.generated&&Number.isFinite(r.similarity))put('small','질문 유사도 '+r.similarity.toFixed(4)+(k?' · 제목·초록(없으면 제목)':' · 제목·태그(없으면 제목)'),c);
+ if(d.generated){
+  if(!r.signs)put('small','방법 비교용 '+(k?'국문초록':'본문·국문초록')+' 미연결',c);
+  for(const [layer,[method,issue]] of Object.entries(r.signs||{}))
+   put('p',layer+'의 단서　방법 · '+(method.join(', ')||'판단 보류')+'　문제의식 · '+(issue.join(', ')||'판단 보류'),c);
+ }
  if(d.record)return;if(r.signals?.length)put('small','국문초록에서 확인한 단어　'+r.signals.join(' · '),c);if(r.note)put('p',r.note,c);
  if(d.record)return;put('small','질문 유사도 '+r.similarity.toFixed(4)+' · '+(k?r.basis:r.vectorBasis),c).className='score';
  if(k){
