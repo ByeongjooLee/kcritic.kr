@@ -142,11 +142,13 @@ async function publicSearch(questions,mode,scope){
   const clear=terms.every(t=>all.holm?.[t]<.05&&all.holm?.[t]!=null);
   const field=({시:'현대시',소설:'현대소설',희곡_연극:'희곡·연극'})[profile.genre]||profile.genre;
   const paired=terms.includes('언어·형식')&&terms.includes('시론·창작원리')&&profile.genre==='시';
-  lines.push(profile.school+' '+field+' 연구에서'+(paired?'는 시의 언어와 형식을 분석하는 연구와 시인들이 창작의 원리를 어떻게 설명했는지 살피는 시론 연구가 나란히 이루어졌다.':' 주목할 만한 논점으로는 '+terms.map(t=>themes[t]).join(', ')+' 등을 들 수 있다.'));
+  lines.push(paired
+   ? profile.school+'에서 나온 현대시 박사논문을 살펴보면 시어와 시의 짜임을 다룬 글이 눈에 띈다. 시인들이 시를 어떻게 이해하고 또 어떻게 쓰고자 했는가를 시론을 통해 살핀 글도 있다.'
+   : profile.school+'에서 나온 '+field+' 박사논문을 살펴보면 '+terms.map(t=>themes[t]).join(', ')+' 등을 다룬 글이 눈에 띈다.');
   if(ex?.gap&&terms.every(t=>ex.gap[t]>0)){
    const strong=terms.every(t=>[ex,all.clusters].every(r=>r?.holm?.[t]!=null&&r.holm[t]<.05&&r.gap[t]>0));
-   lines.push(c.leader+' 교수의 지도를 받은 논문을 제외해도 초록에서 이러한 관심을 확인할 수 있다. '+(strong&&clear?'지도교수를 달리하는 연구자들이 공유한 문제의식으로 볼 여지가 있다.':'다만 지도교수에 따라 연구의 비중이 달라지는 사정까지 고려하면 이를 대학 전체의 학풍으로 일반화하기는 어렵다.'));
-  }else lines.push('이러한 관심을 지도교수가 다른 연구자들도 공유했는지는 더 살펴야 한다.');
+   lines.push(c.leader+' 교수가 지도한 논문을 빼고 보아도 이 점은 마찬가지다. '+(strong&&clear?'지도교수를 달리한 연구자들 사이에도 이러한 관심을 확인할 수 있다.':'다만 다른 교수에게 배운 이들도 이 문제에 고루 관심을 두었는지는 이 자료만으로 가리기 어렵다.'));
+  }else lines.push('지도교수를 달리한 이들 사이에도 이러한 관심이 있었는지는 더 살펴야 한다.');
  }else if(theses.length){
   lines.push('검색한 범위에서는 연구 주제의 변화나 학맥에 따른 차이를 판단하기 어렵다. 관련 논문의 서지를 아래에 제시한다.');
  }else lines.push(rows.length?'관련 학술지 논문은 있지만 함께 비교할 박사논문을 찾지 못했습니다.':'조건에 맞는 논문을 찾지 못했습니다. 대학이나 연구자 이름으로 다시 찾아보세요.');

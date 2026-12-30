@@ -29,3 +29,12 @@ test('비공개 자료를 생성 입력과 응답에서 제외한다',async()=>{
  delete d.profile.semantic.layers.국문초록;
  assert.equal(evidence(d,'학풍').학풍집계,null);
 });
+
+test('학풍 해설의 상투어와 학술 용어를 구분한다',async()=>{
+ const {needsRevision}=await import('../worker/sol.mjs');
+ for(const phrase of ['KCI 논문군에서는','지도 집단','지도교수 그룹','학위논문 군','관심이 두드러진다','서로 맞물린다'])assert.ok(needsRevision(phrase));
+ for(const phrase of ['지도교수를 달리한 이들','박사논문을 쓴 연구자들','학술지 논문에서는','집단 기억을 연구했다'])assert.ok(!needsRevision(phrase));
+ for(const q of ['고려대 현대시 학풍 알려줘','서울대 현대소설 학풍 알려줘']){
+  const d=await search([q],'school','both');assert.ok(!needsRevision(d.answer));
+ }
+});

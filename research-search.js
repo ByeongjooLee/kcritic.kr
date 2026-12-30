@@ -1,4 +1,4 @@
-import {createSearch} from './research-catalog.js?v=abstract6';
+import {createSearch} from './research-catalog.js?v=prose7';
 const publicSearch=createSearch(path=>fetch(path));
 let siteKey,pass,loader;
 async function verify(){
