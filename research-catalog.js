@@ -37,7 +37,7 @@ function lookup(questions,mode){
    const all=records.filter(r=>r.advisors.includes(name)&&relevant(r)).sort(byDate);
    const ids=new Set(all.flatMap(r=>r.edges.filter(e=>e.name===name).map(e=>e.source)));
    if(ids.size>1){answers.push(name+' 지도자 ID가 여러 개입니다. 학위 대학 또는 연도를 지정해 주세요.');continue}
-   answers.push(name+' 지도 박사논문 '+all.length+'편'+(all.length?' · '+all[0].year+'–'+all.at(-1).year+'년':'')+'\n'+all.map(r=>r.author+'('+r.year+') '+cite(r)).join('　'));continue;
+   answers.push(name+' 교수가 지도한 박사논문'+'\n'+all.map(r=>r.author+'('+r.year+') '+cite(r)).join('　'));continue;
   }
   let hits=own.filter(relevant);
   if(!hits.length&&own.length){answers.push(name+'의 입력 조건과 일치하는 기록이 없습니다. 같은 이름의 다른 학위 기록을 표시합니다.');hits=own}
@@ -45,7 +45,7 @@ function lookup(questions,mode){
   if(hits.length>1)answers.push(name+'의 동명이인 또는 복수 학위 가능성이 있어 기록을 합치지 않았습니다.');
   for(const r of hits){
    answers.push(label(r)+' '+cite(r));
-   if(peers){let other=records.filter(x=>x!==r&&x.edges.some(e=>r.edges.some(y=>y.source===e.source)));answers.push('같은 지도교수의 다른 박사논문 '+other.length+'편　'+other.sort(byDate).map(x=>x.author+cite(x)).join(' '))}
+   if(peers){let other=records.filter(x=>x!==r&&x.edges.some(e=>r.edges.some(y=>y.source===e.source)));answers.push('같은 지도교수에게 배운 연구자　'+other.sort(byDate).map(x=>x.author+cite(x)).join(' '))}
    if(chain){
     const visit=(x,seen)=>{for(const e of x.edges){
      const older=records.filter(t=>t.edges.some(z=>z.target===e.source&&z.status==='확정')&&Number(t.year)<Number(x.year)&&!seen.includes(t.tid));
@@ -127,23 +127,32 @@ async function publicSearch(questions,mode,scope){
  }
  const rows=[...theses,...ranked(articles,10)];
  const lines=[];
- const c=profile?.semantic.layers['본문'].checks;
- if(c?.rows){
-  const all=c.rows['전체'],ex=c.rows[c.leader];
-  lines.push(profile.period+'년 '+profile.school+' 박사논문 중 본문을 비교한 '+all.matched+'편과 같은 기간 타 기관 '+all.control+'편의 차이입니다. 양수는 해당 주제와 상대적으로 가깝다는 뜻입니다.');
-  const leading=Object.keys(all.gap||{}).sort((a,b)=>all.gap[b]-all.gap[a]).slice(0,2);
-  const show=r=>leading.map(k=>k+' '+(r.gap?.[k]?.toFixed(2)??'비교 불가')+(r.holm?' (보정 p='+r.holm[k].toFixed(4)+')':'')).join(', ');
-  if(all.gap)lines.push('전체　'+show(all),c.leader+' 지도 논문 제외 후 '+ex.matched+'편　'+show(ex));
-  if(all.gap&&ex.gap&&all.holm&&ex.holm){
-   for(const term of leading){
-    const direction=all.gap[term]*ex.gap[term]>0?'방향이 유지됩니다':'방향이 달라집니다';
-    lines.push(term+'은 '+c.leader+' 지도 논문 제외 시 '+direction+'. 보정 후 유의성은 전체 '+(all.holm[term]<0.05?'유의':'비유의')+', 제외 후 '+(ex.holm[term]<0.05?'유의':'비유의')+'입니다.');
-   }
-  }
-  if(all.clusters.holm)lines.push('지도 집단별 동일 가중치　'+show(all.clusters));
-  lines.push('보정 p가 0.05 미만일 때만 유의합니다. 학교와 지도교수의 인과효과를 분리할 수 없습니다. 위 집계를 펼치면 주제별 결과를 볼 수 있습니다.');
- }
- lines.push('공개 서지에서 학위논문 '+hits.length+'편을 찾았습니다.'+(scope==='both'?' KCI는 학위 기록과 연결된 논문만 최대 10편 표시합니다.':''));
+ const themes={
+ '언어·형식':'작품에서 어떤 말을 되풀이하고 문장을 어떻게 배열해 리듬을 만드는가',
+ '시론·창작원리':'시인이 생각한 시의 본질이나 창작 원리가 실제 작품에 어떻게 드러나는가',
+ '전통·현대성':'옛 문학의 표현을 근대의 작가들이 어떻게 고쳐 썼는가',
+ '주체·타자':'타인과의 만남을 거치면서 자신을 보는 눈이 어떻게 달라지는가',
+ '역사·사회':'당대의 사회적 갈등이 작품에서 어떤 모습으로 나타나는가',
+ '젠더':'성별에 따라 인물에게 허용되는 삶이 어떻게 다른가',
+ '공간·장소':'인물이 떠나거나 돌아온 뒤 고향의 의미가 어떻게 달라지는가',
+ '매체·제도':'작품이 실린 잡지의 성격과 독자층이 작품을 읽는 데 어떤 단서가 되는가',
+ '번역·교류':'다른 언어로 옮기는 과정에서 작품의 의미가 어떻게 달라지는가',
+ '기억·감정':'무엇을 기억하고 잊는가에 따라 상실의 경험이 어떻게 표현되는가'};
+ const c=profile?.semantic?.layers?.['본문']?.checks;
+ const all=c?.rows?.전체, ex=c?.rows?.[c.leader];
+ const terms=Object.keys(all?.gap||{}).filter(t=>themes[t]&&all.gap[t]>0)
+  .sort((a,b)=>all.gap[b]-all.gap[a]).slice(0,2);
+ if(terms.length){
+  const clear=terms.every(t=>all.holm?.[t]<.05&&all.holm?.[t]!=null);
+  lines.push(profile.school+'의 '+(profile.genre==='시'?'현대시':profile.genre)+' 박사논문 본문을 같은 시기 다른 대학의 논문과 견주어 보면 '+terms.join(', ')+(clear?'에 대한 관심이 두드러집니다.':'에 관한 연구를 눈여겨볼 만합니다. 다만 이 대학의 특징이라고 단정하기는 어렵습니다.'));
+  lines.push('작품을 읽을 때 던지는 질문으로 풀어 보면 이렇습니다. '+terms.map(t=>'“'+themes[t]+'?”').join(' '));
+  if(ex?.gap&&terms.every(t=>ex.gap[t]>0)){
+   const strong=terms.every(t=>[ex,all.clusters].every(r=>r?.holm?.[t]!=null&&r.holm[t]<.05&&r.gap[t]>0));
+   lines.push(c.leader+' 교수가 지도한 논문을 빼고 읽어도 이런 관심은 엿보입니다. '+(strong?'여러 지도교수의 제자들이 함께 주목한 문제로 볼 여지가 있습니다.':'다만 다른 지도교수의 제자들에게서도 같은 관심이 일관되게 나타난다고 보기는 어렵습니다. 이 대학 전체의 학풍으로 일반화하기에는 근거가 부족합니다.'));
+  }else lines.push('지도교수가 달라도 이런 관심이 이어지는지는 더 살펴봐야 합니다.');
+ }else if(theses.length){
+  lines.push('검색한 논문 가운데 '+theses.slice(0,2).map((r,i)=>r.author+'의 「'+r.title+'」['+(i+1)+']').join(', ')+'부터 살펴볼 수 있습니다. 제목만으로 연구 방법이나 학풍을 단정하기는 어렵습니다.');
+ }else lines.push(rows.length?'관련 학술지 논문은 있지만 함께 비교할 박사논문을 찾지 못했습니다.':'조건에 맞는 논문을 찾지 못했습니다. 대학이나 연구자 이름으로 다시 찾아보세요.');
  return {record:true,profile,rows,p,nK:rows.length-theses.length,nT:theses.length,vectorCounts:score?[hits.length,articles.length]:undefined,answer:lines.join('\n\n')};
 }
 
