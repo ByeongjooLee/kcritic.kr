@@ -251,7 +251,7 @@
 
       <div class="example-group-label">학맥·학풍</div>
       <button class="example-btn" onclick="loadExample('lineage-advisor')">최동호가 지도한 박사논문</button>
-      <button class="example-btn" onclick="loadExample('lineage-authority')">연구자별 국중 전거</button>
+      <button class="example-btn" onclick="loadExample('lineage-authority')">연구자별 국중 전거 100건</button>
       <button class="example-btn" onclick="loadExample('lineage-areas')">고려대 연구 영역별 편수</button>
       <button class="example-btn" onclick="loadExample('lineage-both')">비평 자료와 공통된 전거</button>
       <div class="example-group-label">관계 탐색</div>
@@ -373,7 +373,8 @@ PREFIX bd:      <http://www.bigdata.com/rdf#>
   OPTIONAL { ?t kl:year ?year }
 } ORDER BY ?year`,
     'lineage-authority': PREFIXES + `SELECT ?name ?authority ?basis ?status WHERE {
-  ?link kl:person ?p ; kl:authority ?authority ; kl:basis ?basis ; kl:status ?status .
+  { SELECT ?link ?authority WHERE { ?link kl:authority ?authority } LIMIT 100 }
+  ?link kl:person ?p ; kl:basis ?basis ; kl:status ?status .
   ?p foaf:name ?name .
 } ORDER BY ?name LIMIT 100`,
     'lineage-areas': PREFIXES + `SELECT ?area (COUNT(DISTINCT ?t) AS ?count) WHERE {
