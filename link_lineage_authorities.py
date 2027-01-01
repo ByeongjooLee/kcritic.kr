@@ -93,6 +93,63 @@ assert bib[nam[8:]]=='KDM202043629'
 assert '남은혜' in AUTH[code]
 assert any(x['kac']==code and '김명순 문학전집' in str(x['sources']) for x in map(json.loads,(W/'allauth.jsonl').open(encoding='utf8')))
 links[nam]=(code,'','')
+U={i:n for i,n in N.items() if i not in links}
+H=collections.defaultdict(dict)
+for s in (W/'allauth.jsonl').open(encoding='utf8'):
+ a=json.loads(s)
+ H[a['name']][a['kac']]=a
+def uni(x):return norm(x).replace('대학교','대').replace('대학원','')
+extra={}
+for i,n in U.items():
+ if n['identity_status']!='확정' or i in held or len(candidates[i])>1:continue
+ if any(e['target']==i and e['student_identity']['status']=='추론' for e in g['edges']):continue
+ valid={}
+ for k,a in H[n['name']].items():
+  if reverse.get(k,set())-{i} or candidates[i]-{k}:continue
+  org=[v for v in a['corporate'] if any(uni(v).removeprefix('前').startswith(uni(x)) for x in n['affiliations'] if len(uni(x))>=3) and re.search('국어국문|한국어문|문예창작|국문학|국어교육|현대문학|한국문학|한국어교육',v) and '교수' in v and not re.search('겸임|연구교수|초빙|강사|비전임',v)]
+  if not org:continue
+  works=[x for x in a['sources'] if not re.search('http|KRI|인명사전|인명록|연구자정보',x)]
+  valid[k]=[org[0],works[:1]]
+ if len(valid)==1:extra[i]=[next(iter(valid)),*next(iter(valid.values()))]
+
+indexes=collections.defaultdict(list)
+for line in gzip.open(W/'lit_theses.jsonl.gz','rt',encoding='utf8'):
+ b=json.loads(line)
+ if b['d']=='phd' and len(b['k'])==1:
+  for name in b['a']:
+   for title in set([norm(b['t']),norm(b['t']+str(b['r']))]):indexes[name,b['y'],title].append(b)
+hits={}
+for e in g['edges']:
+ i=e['target']
+ if i not in U:continue
+ rows=indexes[N[i]['name'],str(e['year']),norm(e['title'])]
+ if len(rows)==1:hits[i]=(e,rows[0])
+
+evidence={}
+seen=collections.Counter(v[0] for v in extra.values())
+for i,n in U.items():
+ if i in held or len(candidates[i])>1 or any(e['target']==i and e['student_identity']['status']=='추론' for e in g['edges']):continue
+ org=extra.get(i)
+ if org and seen[org[0]]!=1:continue
+ if not org and i not in hits:continue
+ if i in hits:
+  e,b=hits[i];k=b['k'][0]
+  if org and org[0]!=k:continue
+  if uni(e['university'])!=uni(b['p']) and not org:continue
+  book,tid=b['c'],e['thesis_id']
+ else:k=org[0];book=tid=''
+ if reverse.get(k,set())-{i} or candidates[i]-{k} or not re.fullmatch('KAC[A-Z0-9]{9}',k):continue
+ path=cache/(k+'.json')
+ if n['name'] not in (J(path)[0] if path.exists() else AUTH.get(k,[])):continue
+ if any(v[0]==k for v in links.values()):continue
+ if org:
+  evidence[i]={'kac':k,'affiliation':org[1],'bibliographicSource':org[2]}
+ links[i]=[k,book,tid]
+for entry in evidence.values():
+ if entry['kac']=='KAC201227593':entry['workCheck']='https://klwave.or.kr/klw/books/409780/featuredView.do'
+ if entry['kac']=='KAC201220880':entry['workCheck']='https://www.daesan.or.kr/report/2012.pdf#page=15'
+print('affiliation',len(evidence),'with source',sum(bool(x['bibliographicSource'])for x in evidence.values()))
+(D/'lineage-evidence.json').write_text(json.dumps(evidence,ensure_ascii=False,indent=1,sort_keys=True)+'\n',encoding='utf8',newline='\n')
 out={uid:[k,b,t,(cache/(k+'.json')).exists()] for uid,(k,b,t) in sorted(links.items())}
 assert len(set(x[0] for x in out.values()))==len(out)
 assert len(bib)==len(set(bib.values()))

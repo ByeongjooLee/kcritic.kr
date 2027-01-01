@@ -344,7 +344,8 @@
   const TTL_URL = location.origin+'/site/data/graph.ttl';
   const LINEAGE_URL = location.origin+'/site/data/lineage.ttl';
 
-  const PREFIXES = `PREFIX kl:      <https://kcritic.kr/site/data/lineage-schema.ttl#>
+  const PREFIXES = `PREFIX marcrel: <http://id.loc.gov/vocabulary/relators/>
+PREFIX kl:      <https://kcritic.kr/site/data/lineage-schema.ttl#>
 PREFIX skos:    <http://www.w3.org/2004/02/skos/core#>
 PREFIX kc:      <https://kcritic.kr/resource/>
 PREFIX kce:     <https://kcritic.kr/resource/essay/>
@@ -366,7 +367,7 @@ PREFIX bd:      <http://www.bigdata.com/rdf#>
   const EXAMPLES = {
     'lineage-advisor': PREFIXES + `SELECT ?year ?student ?title WHERE {
   ?p foaf:name "최동호" .
-  ?rel kl:advisor ?p ; kl:student ?a ; kl:thesis ?t .
+  ?t marcrel:ths ?p ; dcterms:creator ?a .
   ?a foaf:name ?student .
   ?t dcterms:title ?title .
   OPTIONAL { ?t kl:year ?year }

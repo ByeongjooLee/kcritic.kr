@@ -7,12 +7,13 @@ from rdflib.namespace import RDF, RDFS, OWL, DCTERMS as DC, FOAF, SKOS, XSD
 
 D = Path(__file__).resolve().parent / "site/data"
 ROOT = 'https://kcritic.kr/site/data/'
+evidence=json.loads((D/'lineage-evidence.json').read_bytes())
 V = Namespace(ROOT+'lineage-schema.ttl#')
 I = Namespace(ROOT+'lineage.ttl#')
 NL = Namespace('http://lod.nl.go.kr/resource/')
 schema, graph = Graph(), Graph()
 for graph_ in [schema,graph]:
-    for key, ns in [('kl',V), ('li',I), ('nl',NL), ('dct',DC), ('foaf',FOAF), ('skos',SKOS)]:
+    for key, ns in [('kl',V), ('li',I), ('nl',NL), ('dcterms',DC), ('marcrel',Namespace('http://id.loc.gov/vocabulary/relators/')), ('foaf',FOAF), ('skos',SKOS)]:
         graph_.bind(key,ns)
 
 def put(s,p,o,store=graph):
@@ -118,6 +119,7 @@ for edge in G['edges']:
     rel=ident('supervision',tid,key)
     put(rel,RDF.type,V.Supervision)
     put(rel,V.advisor,people[key])
+    put(t,URIRef('http://id.loc.gov/vocabulary/relators/ths'),people[key])
     put(rel,V.student,people[edge['target']])
     put(rel,V.thesis,t)
     put(rel,V.identityCheck,edge['student_identity']['status'])
@@ -176,7 +178,12 @@ for uid,(k,book,tid,live) in links.items():
     put(link,RDF.type,V.AuthorityLink)
     put(link,V.person,people[uid])
     put(link,V.authority,NL[k])
-    if k=='KAC202204959':
+    if uid in evidence:
+        if 'workCheck' in evidence[uid]:put(link,DC.source,URIRef(evidence[uid]['workCheck']))
+        assert k==evidence[uid]['kac']
+        put(link,V.basis,('박사서지·' if book else '')+'전거 표목·소속 대학 및 학과·교수 직함')
+        put(link,DC.source,URIRef(ROOT+'lineage-evidence.json'))
+    elif k=='KAC202204959':
         put(link,V.basis,'한국학대학원 약력·김명순 문학전집 공편 기록·전거 표목')
         put(link,DC.source,URIRef('https://grad.aks.ac.kr/cms/usr/wap/selectAplctnDataList.do?menuNo=1010140000&siteAplctnId=professorUks'))
         put(link,DC.source,URIRef('https://www.yes24.com/product/goods/196268941'))
@@ -191,6 +198,7 @@ for uid,(k,book,tid,live) in links.items():
         if tid in theses:
             put(theses[tid],RDFS.seeAlso,NL[book])
             assert (theses[tid],DC.creator,people[uid]) in graph
+assert len(set(graph.subject_objects(URIRef('http://id.loc.gov/vocabulary/relators/ths'))))==len(G['edges'])
 counts={key:len(set(graph.subjects(RDF.type,V[key]))) for key in
         ['Thesis','Supervision','Faculty','Affiliation','Classification','AuthorityLink']}
 assert counts['Supervision']==len(pair_indices)==len(G['edges'])
