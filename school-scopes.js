@@ -1,8 +1,8 @@
 (() => {
 'use strict';
 const by=id=>document.getElementById(id), q=new URLSearchParams(location.search);
-const modes={all:'학교별 주제',line:'학맥별 주제',pair:'사제 간 유사도',old:'이전 분석 · 지도'};
-let mode=q.get('scope') || (['view','prof','topic','root','tw'].some(k=>q.has(k))?'old':'all');
+const modes={old:'이전 분석 지도',line:'교수 지도논문',all:'학교별 주제',pair:'사제 간 유사도'};
+let mode=q.get('scope') || (q.has('basis')?'all':'old');
 if(!Object.hasOwn(modes,mode)) mode='all';
 const esc=x=>String(x).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
 const f=n=>n.toLocaleString('ko-KR'), pct=(n,d)=>d?(100*n/d).toFixed(1)+'%':'—';
@@ -15,8 +15,8 @@ if(mode==='old'){
 }
 const sum=(a,fn)=>a.reduce((s,x)=>s+Number(fn(x)),0);
 const source=['본문','초록','제목'];
-const tentative=p=>p[0]!==24&&(p[4]<8||p[5]===1);
-const evidence=p=>source[p[3]]+(tentative(p)?' · 잠정 분류':p[0]===24?' · 미분류':'');
+const tentative=p=>p[0]!==24&&(p.length>6?!p[6]:(p[4]<8||p[5]===1));
+const evidence=p=>source[p[3]]+(p[7]?' · 세부어 '+esc(p[7]):'')+(tentative(p)?' · 잠정 분류':p[0]===24?' · 미분류':'');
 function topicMap({docs,points,labels,all,choose}){
  const canvas=by('paperPlot'),ctx=canvas.getContext('2d'),panel=by('plotPane'),tip=by('plotInfo');
  const colors=['#2563a6','#bd5626','#248778','#8557a9','#ce5772','#4d7e27','#3560be','#9c6214','#258399','#9d4776','#6057c6','#1e7470','#ce6541','#744f95','#796720','#2e6ba9','#cd485a','#348866','#795126','#9557bb','#2989a7','#768429','#6756a3','#bc5b17','#707782'];
@@ -98,7 +98,7 @@ function topicMap({docs,points,labels,all,choose}){
 }
 
 function render(d,map){
- const hybrid=!!map;
+ const hybrid=!!map, fine=!!map?.fine;
  if(hybrid){
    if(map.points.length!==d.docs.length)throw Error('자료 불일치');
    d.labels=map.labels;
@@ -132,18 +132,19 @@ function render(d,map){
  const name=k=>line?names[k]:k;
  const ranked=map=>[...map].sort(([a,x],[b,y])=>y.size-x.size||name(a).localeCompare(name(b),'ko'));
  const opts=map=>ranked(map).map(([k,s])=>`<option value="${esc(k)}">${esc(name(k))} (${s.size}편)</option>`).join('');
- box.innerHTML=`<h2>${line?'학맥에 따라 살펴본 연구 주제':'대학별 박사논문 연구 주제'}</h2>
+ box.innerHTML=`<h2>${line?'교수 지도논문 · 학맥별 주제':'대학별 박사논문 연구 주제'}</h2>
  <p>${line?`지도 관계 ${f(links.length)}건 · 박사논문 ${f(all.size)}편 · 지도교수 ${adv.size}명 · ${groups.size}개 계보`:`${groups.size}개 대학 · 박사논문 ${f(n)}편 · 지도교수 확인 여부와 무관하게 수록`}</p>
- <div class="plotBar"><a href="?scope=${mode}" ${hybrid?'aria-current="page"':''}>본문·초록·제목 지도</a><a href="?scope=${mode}&basis=title" ${!hybrid?'aria-current="page"':''}>이전 제목 분석</a></div>
+ <div class="plotBar"><a href="?scope=${mode}" ${fine?'aria-current="page"':''}>세부 주제 지도</a><a href="?scope=${mode}&basis=base" ${hybrid&&!fine?'aria-current="page"':''}>기존 24개 주제</a><a href="?scope=${mode}&basis=title" ${!hybrid?'aria-current="page"':''}>이전 제목 분석</a></div>
  <div class="scope-controls">
  <label>${line?'계보의 첫 스승':'학위 수여 대학'}<select id="scopeGroup"><option value="">${line?'모든 계보':'모든 대학'}</option>${opts(groups)}</select></label>
  ${line?`<label>지도교수<select id="scopeProf"><option value="">모든 지도교수</option>${opts(adv)}</select></label>`:''}
  <label>제목 검색<input type="search" id="scopeQuery" placeholder="백석, 한국전쟁 등"></label>
+ <span id="fineSlot"></span>
  ${hybrid?'<label>분석 자료<select id="basisPicker"><option value="-1">모든 자료</option><option value="0">본문</option><option value="1">초록</option><option value="2">제목</option></select></label><label>분류 확인<select id="checkPicker"><option value="all">전체</option><option value="prev">이전 미분류</option><option value="tentative">잠정 분류</option><option value="strong">잠정·미분류 제외</option></select></label>':''}
  <button id="scopeReset">초기화</button></div>
  <details><summary>분석 대상과 주제 분류 방법</summary>
  <p>${line?'2026. 12. 26. 학맥 자료에서 교수 간 지도 관계를 거슬러 올라가 자료상 처음 확인되는 스승별로 묶었습니다. 공동지도 논문은 해당 계보마다 한 번, 전체에서도 한 번만 셉니다. 공개 목록과 식별자가 달라도 제목·저자·대학·연도가 일치하는 11건은 연결했습니다. 학위 연도가 다른 한 건은 학맥 자료의 서지를 따랐습니다.':'공개 박사논문 목록의 서지 ID를 한 편으로 셉니다. 교수의 KCI 실적이나 본문 확보 여부로 거르지 않습니다. 학교명은 목록의 학위 수여 대학 기준입니다.'}</p>
- ${hybrid?'<p>학교나 스승 정보는 분류에 사용하지 않았습니다. BGE-M3로 본문이 있으면 본문, 없으면 확보한 초록을 이용하고 두 자료가 모두 없으면 제목만 사용했습니다. 자료별 평균을 빼고 길이를 맞춘 뒤 본문 또는 초록과 제목을 7 대 3으로 합쳤습니다. 초록은 전체를 나누어 길이에 따라 평균했습니다. 지도에는 t-SNE로 투영한 위치만 표시합니다.</p><p>전체 목록을 24개 주제로 13회 나누고 논문들이 같은 주제에 속한 결과를 종합해 다시 묶었습니다. 임베딩이 가까운 15편 중 같은 주제가 3편 미만이면, 가장 흔한 주제가 5편 이상이고 차순위보다 2편 이상 많을 때 그쪽으로 옮기고 나머지는 미분류로 두었습니다. 옮긴 경우와 같은 주제가 8편 미만인 경우는 잠정 분류입니다. 이는 탐색용 기준이며 정확도 검증값이 아닙니다. 주제명은 제목에 자주 보이는 낱말을 뽑아 붙였으므로 모든 논문에 해당 인물이나 낱말이 등장하지는 않습니다.</p>':'<p>공개 목록 전체의 제목에서 명사와 글자 조합을 추출해 TF-IDF와 비음수 행렬 분해(NMF)로 24개 주제를 구했습니다. 주제별 주요 낱말 12개 중 하나 이상을 포함하는 경우에만 해당 주제 중 가장 가까운 곳에 한 번 배정했습니다. 이름은 대표 낱말 세 개로, 모든 논문에 그 인물이나 표현이 등장한다는 뜻은 아닙니다. 특정 표현은 제목 검색으로 확인하세요. 미분류도 비율에 포함하며, 기존 본문 기반 20개 주제와 분류 기준이 다릅니다.</p>'}</details>
+ ${hybrid?'<p>학교나 스승 정보는 분류에 사용하지 않았습니다. BGE-M3로 본문이 있으면 본문, 없으면 확보한 초록을 이용하고 두 자료가 모두 없으면 제목만 사용했습니다. 자료별 평균을 빼고 길이를 맞춘 뒤 본문 또는 초록과 제목을 7 대 3으로 합쳤습니다. 초록은 전체를 나누어 길이에 따라 평균했습니다. 지도에는 t-SNE로 투영한 위치만 표시합니다.</p><p>전체 목록을 24개 주제로 13회 나누고 논문들이 같은 주제에 속한 결과를 종합해 다시 묶었습니다. 임베딩이 가까운 15편 중 같은 주제가 3편 미만이면, 가장 흔한 주제가 5편 이상이고 차순위보다 2편 이상 많을 때 그쪽으로 옮기고 나머지는 미분류로 두었습니다. 기존 24개 주제판에서는 옮긴 경우와 같은 주제가 8편 미만인 경우는 잠정 분류입니다. 이는 탐색용 기준이며 정확도 검증값이 아닙니다. 주제명은 제목에 자주 보이는 낱말을 뽑아 붙였으므로 모든 논문에 해당 인물이나 낱말이 등장하지는 않습니다.</p>':'<p>공개 목록 전체의 제목에서 명사와 글자 조합을 추출해 TF-IDF와 비음수 행렬 분해(NMF)로 24개 주제를 구했습니다. 주제별 주요 낱말 12개 중 하나 이상을 포함하는 경우에만 해당 주제 중 가장 가까운 곳에 한 번 배정했습니다. 이름은 대표 낱말 세 개로, 모든 논문에 그 인물이나 표현이 등장한다는 뜻은 아닙니다. 특정 표현은 제목 검색으로 확인하세요. 미분류도 비율에 포함하며, 기존 본문 기반 20개 주제와 분류 기준이 다릅니다.</p>'}</details>
  <details id="scopeCompare"><summary>${line?'계보':'대학'}별 주제 분포 비교</summary>
  <label>비교할 주제 <select id="scopeCompareTopic"><option value="-1">가장 많은 주제</option>${labels.map((l,i)=>`<option value="${i}">${esc(l)}</option>`).join('')}</select></label>
  <p>전체 제목 기준입니다. 20편 미만은 한두 편으로도 비율이 크게 달라집니다. 이름을 누르면 해당 목록을 엽니다.</p>
@@ -174,11 +175,18 @@ function render(d,map){
  by('scopeCompareTopic').onchange=compare;
  by('scopeCompare').ontoggle=()=>{if(by('scopeCompare').open)compare()};
  by('scopeRows').onclick=e=>{if(!e.target.dataset.pick)return;group.value=e.target.dataset.pick;query.value='';clearInputs();group.onchange();topic=Number(by('scopeCompareTopic').value);by('scopeCompare').open=false;draw();group.scrollIntoView()};
+ if(fine){
+   const terms=[...new Set([...all].map(i=>map.points[i][7]).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'ko'));
+   by('fineSlot').innerHTML='<label>세부 주제어<select id="finePicker"><option value="">전체</option><option value="*">주제어가 있는 논문</option>'+terms.map(w=>'<option>'+esc(w)+'</option>').join('')+'</select></label>';
+   by('finePicker').onchange=reset;
+   by('scopeBody').insertAdjacentHTML('beforebegin','<details><summary>세부 주제어를 붙인 방법과 검증 결과</summary><p>학교별 2,450편 중 기존 24개 주제의 배정 256편을 제목과 본문의 반복 어휘로 보완했습니다. 주제어를 고를 때 이전 지도의 본문 주제 점수가 연결된 1,188편은 그 점수도 참고했습니다. 상위 주제와 별개로 1,514편에 작가·시대·장르·개념 등 세부어 하나를 표시합니다. 본문이 없으면 기존 분류와 제목을 이용합니다. 일반·잠정은 상위 주제에 대한 판정입니다.</p><p>본문이 있는 기존 일반·잠정 각 20편의 도입부와 후반부 일부를 AI로 대조했습니다. 상위 주제는 기존 28편, 보완 후 29편이 일치했습니다. 세부어가 있는 25편 중 22편은 사전에 정한 연구 대상이나 주제어와 일치했습니다. 전문가 평가나 전체 정확도는 아닙니다.</p></details>');
+ }
  const plot=hybrid?topicMap({docs,points:map.points,labels,all,choose:k=>{topic=k;limit=20;draw()}}):null;
  const accepts=i=>{
    if(!hybrid)return true;
    const src=+by('basisPicker').value,p=map.points[i];
    if(src>=0&&src!==p[3])return false;
+   if(fine){const v=by('finePicker').value;if(v==='*'?!p[7]:v&&v!==p[7])return false}
    switch(by('checkPicker').value){
      case 'prev':return docs[i][6]===24;
      case 'tentative':return tentative(p);
@@ -209,7 +217,7 @@ function render(d,map){
  function reset(){topic=-1;limit=20;draw()}
  group.onchange=()=>{if(prof){const choices=new Map();for(const [i,p,roots] of links)if(!group.value||roots.includes(group.value))add(choices,p,i);prof.innerHTML='<option value="">모든 지도교수</option>'+opts(choices)}reset()};
  if(prof)prof.onchange=reset;
- function clearInputs(){if(hybrid){by('basisPicker').value='-1';by('checkPicker').value='all'}}
+ function clearInputs(){if(fine)by("finePicker").value="";if(hybrid){by('basisPicker').value='-1';by('checkPicker').value='all'}}
  if(hybrid){by('basisPicker').onchange=reset;by('checkPicker').onchange=reset}
  query.oninput=reset;by('scopeReset').onclick=()=>{group.value='';query.value='';clearInputs();group.onchange()};
  by('scopeBody').onclick=e=>{const b=e.target.closest('button');if(!b)return;
@@ -219,5 +227,14 @@ function render(d,map){
  draw();
 }
 const read=url=>fetch(url).then(r=>{if(!r.ok)throw Error(r.status);return r.json()});
-Promise.all([read('/site/data/school-scopes.json?v=1231a'),mode!=='pair'&&q.get('basis')!=='title'?read('/site/data/school-map.json?v=1231m'):null]).then(([d,m])=>render(d,m)).catch(e=>{box.textContent='자료를 불러오지 못했습니다. 새로고침해 주세요.';console.error(e)});
+const hybrid=mode!=='pair'&&q.get('basis')!=='title';
+const fine=hybrid&&q.get('basis')!=='base';
+Promise.all([read('/site/data/school-scopes.json?v=1231a'),hybrid?read('/site/data/school-map.json?v=1231m'):null,fine?read('/site/data/school-fine.json?v=0103b'):null]).then(([d,m,r])=>{
+ if(r){
+  if(r.length!==d.n)throw Error('분류 자료 불일치');
+  r.forEach(([k,strong,term],i)=>{m.points[i][0]=k;m.points[i].push(strong,term)});
+  m.fine=true;
+ }
+ render(d,m)
+}).catch(e=>{box.textContent='자료를 불러오지 못했습니다. 새로고침해 주세요.';console.error(e)});
 })();
