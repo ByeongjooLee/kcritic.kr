@@ -38,7 +38,7 @@ function topicMap({regions,docs,points,labels,all,choose}){
  function paint(){
   const w=panel.clientWidth*scale,h=Math.round(Math.max(370,Math.min(585,panel.clientWidth*.59))*scale);
   if(w<1)return;
-  const r=Math.min(2,window.devicePixelRatio||1);
+  const r=Math.min(2,window.devicePixelRatio||1,5400/w);
   canvas.width=w*r;canvas.height=h*r;canvas.style.width=w+'px';canvas.style.height=h+'px';ctx.scale(r,r);
   const span=Math.min(h*.88,w*.84),mx=regions?(w-span)/2:Math.min(w*.08,58),my=regions?(h-span)/2:26;
   const project=([x,y])=>[mx+x*(w-2*mx)/1000,my+y*(h-2*my)/1000];
@@ -120,7 +120,7 @@ function topicMap({regions,docs,points,labels,all,choose}){
  canvas.onpointerleave=()=>{if(!locked&&hover>=0)show(-1)};
  canvas.onclick=e=>{const i=nearest(e);locked=i>=0&&(!locked||i!==hover);show(locked?i:-1)};
  by('plotNames').onchange=paint;
- by('plotZoom').onchange=e=>{const prev=scale;scale=+e.target.value;const x=panel.scrollLeft+panel.clientWidth/2,y=panel.scrollTop+panel.clientHeight/2;paint();panel.scrollLeft=x*scale/prev-panel.clientWidth/2;panel.scrollTop=y*scale/prev-panel.clientHeight/2};
+ bindSchoolZoom(canvas,panel,by('plotZoom'),value=>{scale=value;paint()});
  by('plotTopic').onchange=e=>choose(+e.target.value);
  new ResizeObserver(paint).observe(panel);
  return (list,topic,label,ranking)=>{
@@ -191,10 +191,10 @@ function render(d,map){
  <div id="topRanks" aria-live="polite" hidden></div><div class="plotBar"><strong id="plotCount"></strong><span id="plotLegend"></span></div>
  <div class="plotBar"><select aria-label="지도와 목록의 주제" id="plotTopic"><option value="-1">모든 주제</option>${labels.map((l,i)=>`<option value="${i}">${esc(l)}</option>`).join('')}</select>
  <label><input id="plotNames" type="checkbox" checked> 주제명</label>
- <select id="plotZoom" aria-label="지도 확대"><option value="1">기본 크기</option><option value="1.7">1.7배</option><option value="3">3배</option><option value="5">5배</option></select></div>
+ <select id="plotZoom" aria-label="지도 확대" title="마우스 휠로도 확대·축소할 수 있습니다"><option value="1">기본 크기</option><option value="1.7">1.7배</option><option value="3">3배</option><option value="5">5배</option></select></div>
  <div id="plotPane" tabindex="0"><canvas id="paperPlot" aria-label="논문별 유사도 지도. 같은 조건의 논문은 아래 목록에도 나옵니다."></canvas></div>
  <div id="plotInfo"></div><div id="plotQuality"></div>
- <p class="scope-note">분류는 탐색을 위한 추정이며 잠정 분류는 별도로 걸러 볼 수 있습니다. 점 하나가 논문 한 편입니다. 색은 주제, 옅은 회색은 선택 범위 밖의 논문입니다. 점 사이 거리는 탐색용이며 유사도의 측정값이 아닙니다. 겹친 점은 확대하거나 아래 목록에서 확인하세요.</p>
+ <p class="scope-note">분류는 탐색을 위한 추정이며 잠정 분류는 별도로 걸러 볼 수 있습니다. 점 하나가 논문 한 편입니다. 지도 위에서 휠을 돌려 확대·축소할 수 있습니다. 색은 주제, 옅은 회색은 선택 범위 밖의 논문입니다. 점 사이 거리는 탐색용이며 유사도의 측정값이 아닙니다. 겹친 점은 확대하거나 아래 목록에서 확인하세요.</p>
  </section>`:''}
  <div id="scopeBody"></div>`;
  const group=by('scopeGroup'), prof=by('scopeProf'), query=by('scopeQuery');

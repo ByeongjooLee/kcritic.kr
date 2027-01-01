@@ -83,14 +83,15 @@ function filter(){
  $('rootKey').hidden=!!$('uni').value;const u=$('uni').value,p=$('prof').value,k=$('area').value,t=$('topic').value;
  rankSchool(u);rows=ids.filter(i=>(!u||school(i)===u)&&(!p||ad[i].includes(p))&&(!k||z.rows[i][0]===+k)&&(!t||tags(i).includes(+t)));
  $('count').textContent='선택 '+rows.length.toLocaleString()+'편';
- $('info').textContent=rows.length?'점을 선택해 논문과 지도교수를 확인하세요.':'선택 조건에 맞는 논문이 없습니다.';
+ $('info').textContent=rows.length?'휠로 확대·축소하고 점을 선택해 논문과 지도교수를 확인하세요.':'선택 조건에 맞는 논문이 없습니다.';
  $('listTitle').textContent='선택 논문 목록 · '+rows.length.toLocaleString()+'편';
  $('papers').innerHTML=$('list').open?papers(rows):'';draw();
 }
 $('list').ontoggle=()=>$('papers').innerHTML=$('list').open?papers(rows):'';
 for(const id of ['uni','prof','area','topic'])$(id).onchange=filter;
-for(const id of ['faculty','lines','labels','zoom'])$(id).onchange=draw;
+for(const id of ['faculty','lines','labels'])$(id).onchange=draw;
 $('uni').onchange=()=>{$('lines').checked=$('faculty').checked=!$('uni').value||!!$('prof').value;filter()};
+bindSchoolZoom(canvas,$('pane'),$('zoom'),draw);
 $('prof').onchange=()=>{$('faculty').checked=$('lines').checked=!$('uni').value||!!$('prof').value;filter()};
 $('clear').onclick=()=>{$('faculty').checked=$('lines').checked=true;$('labels').checked=true;for(const id of ['uni','prof','area','topic','zoom'])$(id).selectedIndex=0;filter()};
 new ResizeObserver(draw).observe($('pane'));
