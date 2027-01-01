@@ -9,7 +9,20 @@ const tags=i=>a.topics[i].filter(j=>j<24),sub=[...new Set(ids.map(i=>z.rows[i][2
 const school=i=>docs[i][1],who=i=>ad[i].map(p=>names[p]).join(' · ')||'미확인',title=i=>docs[i][0]+' · '+school(i)+' '+docs[i][2]+' · 지도교수 '+who(i);
 function opts(id,label,rows){$(id).add(new Option(label,''));for(const [k,v] of rows)$(id).add(new Option(v,k))}
 opts('uni','전체 대학',schools.map(([u,v])=>[u,u+' ('+v.length+')']));
-opts('prof','모든 지도교수',people.map(p=>[p.id,names[p.id]+' ('+p.rows.length+')']).sort((a,b)=>a[1].localeCompare(b[1],'ko')));
+function refreshAdvisors(){
+ const u=$('uni').value,select=$('prof'),prev=select.value;
+ const choices=people.map(p=>[p.id,p.rows.filter(i=>!u||school(i)===u).length])
+  .filter(([,n])=>n>0).map(([id,n])=>[id,names[id]+' ('+n+')'])
+  .sort((a,b)=>a[1].localeCompare(b[1],'ko'));
+ select.replaceChildren();
+ opts('prof',!u?'모든 지도교수':choices.length?u+' 지도교수 전체 ('+choices.length+'명)':'확인된 지도교수 없음',choices);
+ if(choices.some(([id])=>id===prev))select.value=prev;
+ select.disabled=!choices.length;
+ const known=(groups.get(u)||[]).filter(i=>ad[i].length).length;
+ $('advisorNote').textContent=u?u+' 학위논문 '+groups.get(u).length+'편 중 지도교수 확인 '+known+'편 · 미확인 '+(groups.get(u).length-known)+'편. 교수별 편수는 해당 대학의 지도 기록만 집계합니다.':'';
+ $('advisorNote').hidden=!u;
+}
+refreshAdvisors();
 opts('area','16개 영역 전체',z.labels.map((s,i)=>[i,s]));
 opts('topic','대표·관련 주제 전체',m.labels.slice(0,24).map((s,i)=>[i,s]));
 $('stats').textContent=groups.size+'개 대학 · 박사논문 2,450편 · 지도교수 '+people.length+'명 · 지도 관계 '+ad.flat().length.toLocaleString()+'건';
@@ -90,10 +103,10 @@ function filter(){
 $('list').ontoggle=()=>$('papers').innerHTML=$('list').open?papers(rows):'';
 for(const id of ['uni','prof','area','topic'])$(id).onchange=filter;
 for(const id of ['faculty','lines','labels'])$(id).onchange=draw;
-$('uni').onchange=()=>{$('lines').checked=$('faculty').checked=!$('uni').value||!!$('prof').value;filter()};
+$('uni').onchange=()=>{refreshAdvisors();$('faculty').checked=true;$('lines').checked=!$('uni').value||!!$('prof').value;filter()};
 bindSchoolZoom(canvas,$('pane'),$('zoom'),draw);
-$('prof').onchange=()=>{$('faculty').checked=$('lines').checked=!$('uni').value||!!$('prof').value;filter()};
-$('clear').onclick=()=>{$('faculty').checked=$('lines').checked=true;$('labels').checked=true;for(const id of ['uni','prof','area','topic','zoom'])$(id).selectedIndex=0;filter()};
+$('prof').onchange=()=>{$('faculty').checked=true;$('lines').checked=!$('uni').value||!!$('prof').value;filter()};
+$('clear').onclick=()=>{$('faculty').checked=$('lines').checked=true;$('labels').checked=true;for(const id of ['uni','prof','area','topic','zoom'])$(id).selectedIndex=0;refreshAdvisors();filter()};
 new ResizeObserver(draw).observe($('pane'));
 const seq=['#eef4fc','#cde2fb','#b7d3f6','#9ec5f4','#86b6ef','#6da7ec','#5598e7','#3987e5','#2a78d6','#256abf','#1c5cab','#184f95','#104281'];
 function hidePanel(){
