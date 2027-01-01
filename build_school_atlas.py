@@ -58,6 +58,10 @@ for k in range(16):
             v=anchor*.78+pos[rng.integers(len(pos))]*.22
             gap=np.min(np.linalg.norm(xy[:i]-v,axis=1))if i else 1
             if gap>best:best=gap;xy[i]=v
+    pos=xy[[i for i in range(n) if areas['rows'][i][0]==k]].round(1)
+    ctr=pos.mean(axis=0)
+    core=pos[np.argsort(np.linalg.norm(pos-ctr,axis=1))[:int(len(pos)*.9)+1]]
+    regions[k]=[ctr.round(1).tolist(),core[ConvexHull(core).vertices].round(1).tolist()]
 links={}
 for i,p,_ in o['links']:
     if i<n:links.setdefault(p,[]).append(i)
