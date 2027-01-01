@@ -9,6 +9,7 @@
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="kc-shell.css">
   <style>
+    #rdf-source{font:inherit;border:1px solid #d5d9e0;padding:6px;border-radius:6px;background:white;color:#15171a}.sparql-main{min-width:0}
     .sparql-layout {
       display: grid;
       grid-template-columns: 260px 1fr;
@@ -105,6 +106,7 @@
     #query-editor:focus { border-color: var(--accent); }
 
     .query-actions {
+      flex-wrap: wrap;
       display: flex;
       align-items: center;
       gap: 0.75rem;
@@ -247,6 +249,11 @@
         <span class="ex-desc">집필 에세이 수 포함</span>
       </button>
 
+      <div class="example-group-label">학맥·학풍</div>
+      <button class="example-btn" onclick="loadExample('lineage-advisor')">최동호가 지도한 박사논문</button>
+      <button class="example-btn" onclick="loadExample('lineage-authority')">연구자별 국중 전거</button>
+      <button class="example-btn" onclick="loadExample('lineage-areas')">고려대 연구 영역별 편수</button>
+      <button class="example-btn" onclick="loadExample('lineage-both')">비평 자료와 공통된 전거</button>
       <div class="example-group-label">관계 탐색</div>
       <button class="example-btn" onclick="loadExample('writer-essays')">
         작가별 비평 에세이
@@ -286,6 +293,9 @@
 
       <div class="query-actions">
         <button class="btn-run" id="run-btn" onclick="runQuery()">쿼리 실행</button>
+        <label class="endpoint-toggle">자료
+          <select id="rdf-source"><option value="critic">비평</option><option value="lineage">학맥·학풍</option><option value="both">비평 + 학맥·학풍</option></select>
+        </label>
         <label class="endpoint-toggle">
           <input type="checkbox" id="federation-toggle">
           Wikidata 페더레이션 활성화
@@ -323,18 +333,20 @@
     ⚠ Comunica SPARQL 엔진을 로드하지 못했습니다. CDN(<code>rdf.js.org</code>)에 접근할 수 없거나 네트워크 오류가 발생했습니다. 페이지를 새로고침하거나 잠시 후 다시 시도해주세요.
   </div>
 
-  <div class="container kcs-note"><p>비평 온톨로지 프로젝트 · TEI XML 기반 디지털 아카이브 · RDF/Turtle 데이터: <a href="site/data/graph.ttl">graph.ttl 다운로드</a></p></div>
+  <div class="container kcs-note"><p>비평 온톨로지 프로젝트 · TEI XML 기반 디지털 아카이브 · RDF/Turtle 데이터: <a href="/site/data/graph.ttl">graph.ttl 다운로드</a> · <a href="/lineage-rdf">학맥·학풍 RDF와 국중 전거</a></p></div>
 
-  <!-- Comunica SPARQL engine (브라우저용) — 공식 CDN + unpkg 폴백 -->
-  <script src="https://rdf.js.org/comunica-browser/versions/v3/engines/query-sparql/comunica-browser.js"
-          onerror="(function(){var s=document.createElement('script');s.src='https://unpkg.com/@comunica/query-sparql@^3/dist/comunica-browser.js';s.onerror=function(){document.getElementById('comunica-load-error').style.display='block';};document.head.appendChild(s);})()"></script>
+  <!-- 비평·학맥 질의용 브라우저 엔진 -->
+  <script src="/site/lineage-query.js?v=1"></script>
 
   <script>
   // ── 예제 쿼리 정의 ──────────────────────────────────────────
 
-  const TTL_URL = location.origin + location.pathname.replace('sparql.html', '') + 'site/data/graph.ttl';
+  const TTL_URL = location.origin+'/site/data/graph.ttl';
+  const LINEAGE_URL = location.origin+'/site/data/lineage.ttl';
 
-  const PREFIXES = `PREFIX kc:      <https://kcritic.kr/resource/>
+  const PREFIXES = `PREFIX kl:      <https://kcritic.kr/site/data/lineage-schema.ttl#>
+PREFIX skos:    <http://www.w3.org/2004/02/skos/core#>
+PREFIX kc:      <https://kcritic.kr/resource/>
 PREFIX kce:     <https://kcritic.kr/resource/essay/>
 PREFIX critic:  <http://kcritic.kr/ontology/critic#>
 PREFIX ko:      <http://kcritic.kr/ontology/>
@@ -352,6 +364,30 @@ PREFIX bd:      <http://www.bigdata.com/rdf#>
 `;
 
   const EXAMPLES = {
+    'lineage-advisor': PREFIXES + `SELECT ?year ?student ?title WHERE {
+  ?p foaf:name "최동호" .
+  ?rel kl:advisor ?p ; kl:student ?a ; kl:thesis ?t .
+  ?a foaf:name ?student .
+  ?t dcterms:title ?title .
+  OPTIONAL { ?t kl:year ?year }
+} ORDER BY ?year`,
+    'lineage-authority': PREFIXES + `SELECT ?name ?authority ?basis ?status WHERE {
+  ?link kl:person ?p ; kl:authority ?authority ; kl:basis ?basis ; kl:status ?status .
+  ?p foaf:name ?name .
+} ORDER BY ?name LIMIT 100`,
+    'lineage-areas': PREFIXES + `SELECT ?area (COUNT(DISTINCT ?t) AS ?count) WHERE {
+  ?school rdfs:label "고려대" .
+  ?t kl:awardedBy ?school .
+  ?c kl:thesis ?t ; kl:area ?subject .
+  ?subject skos:prefLabel ?area .
+} GROUP BY ?area ORDER BY DESC(?count)`,
+    'lineage-both': PREFIXES + `SELECT DISTINCT ?name ?authority ?criticRecord WHERE {
+  { SELECT ?link ?authority ?criticRecord WHERE {
+    ?link kl:authority ?authority .
+    ?criticRecord owl:sameAs ?authority .
+  } }
+  ?link kl:person/foaf:name ?name .
+} ORDER BY ?name LIMIT 100`,
     'all-essays': PREFIXES + `# 전체 비평글 목록 (critic:CriticalEssay)
 SELECT ?essay ?title ?year ?authorName WHERE {
   ?essay a critic:CriticalEssay ;
@@ -468,7 +504,8 @@ ORDER BY DESC(?count)`,
     document.getElementById('query-editor').value = EXAMPLES[key];
     // 사이드바 하이라이트
     document.querySelectorAll('.example-btn').forEach(b => b.classList.remove('active'));
-    event.currentTarget.classList.add('active');
+    document.getElementById('rdf-source').value = key==='lineage-both'?'both':key.startsWith('lineage-')?'lineage':'critic';
+    document.querySelectorAll('.example-btn').forEach(b=>b.classList.toggle('active',b.getAttribute('onclick')?.includes("'"+key+"'")));
     activeExample = key;
     // Wikidata 페더레이션 쿼리이면 토글 자동 ON
     const needsFed = key.startsWith('wikidata-');
@@ -476,7 +513,7 @@ ORDER BY DESC(?count)`,
   }
 
   // 기본 쿼리 로드
-  document.getElementById('query-editor').value = EXAMPLES['all-essays'];
+  loadExample(new URLSearchParams(location.search).get('dataset')==='lineage'?'lineage-advisor':'all-essays');
 
   // ── 쿼리 실행 ─────────────────────────────────────────────
 
@@ -489,19 +526,6 @@ ORDER BY DESC(?count)`,
     const resultWrap = document.getElementById('result-wrap');
     const table = document.getElementById('result-table');
 
-    // Comunica 로드 확인 — v3 번들은 globalThis.Comunica 또는 window.Comunica로 노출
-    const ComunicaEngine =
-      typeof Comunica !== 'undefined' ? Comunica :
-      typeof ComunicaQuerySparql !== 'undefined' ? ComunicaQuerySparql :
-      null;
-
-    if (!ComunicaEngine || typeof ComunicaEngine.QueryEngine !== 'function') {
-      statusEl.textContent = 'Comunica 엔진이 로드되지 않았습니다. CDN 차단 또는 네트워크 오류일 수 있습니다. 페이지를 새로고침해주세요.';
-      statusEl.className = 'sparql-status error';
-      document.getElementById('comunica-load-error').style.display = 'block';
-      return;
-    }
-
     btn.disabled = true;
     btn.textContent = '실행 중…';
     statusEl.textContent = '쿼리 실행 중…';
@@ -512,25 +536,33 @@ ORDER BY DESC(?count)`,
     const useFederation = document.getElementById('federation-toggle').checked;
 
     try {
-      // TTL 파일을 fetch해서 string source로 전달 (v3 브라우저 환경 안정화)
-      const ttlResp = await fetch(TTL_URL);
-      if (!ttlResp.ok) throw new Error('graph.ttl 로드 실패: ' + ttlResp.status);
-      const ttlText = await ttlResp.text();
-
-      const ttlSource = { type: 'stringSource', value: ttlText, mediaType: 'text/turtle', baseIRI: TTL_URL };
-      const querySources = [ttlSource];
+      // 자료별 Turtle URL을 브라우저 엔진에 전달
+      const dataset = document.getElementById('rdf-source').value;
+      const urls = dataset==='both' ? [TTL_URL,LINEAGE_URL] : [dataset==='lineage'?LINEAGE_URL:TTL_URL];
+      const querySources = urls.map(value=>({type:'file',value}));
       if (useFederation) {
         querySources.push({ type: 'sparql', value: 'https://query.wikidata.org/sparql' });
       }
 
-      const engine = new ComunicaEngine.QueryEngine();
+      // Only load the remote federation engine for an explicit Wikidata request.
+      if(useFederation && !window.Comunica && !window.ComunicaQuerySparql){
+        await new Promise((resolve,reject)=>{
+          const script=document.createElement('script');
+          script.src="https://rdf.js.org/comunica-browser/versions/v3/engines/query-sparql/comunica-browser.js";
+          script.onload=resolve;
+          script.onerror=()=>reject(Error('Wikidata 연동 엔진을 불러오지 못했습니다.'));
+          document.head.append(script);
+        });
+      }
 
       // v3 API: queryBindings() 직접 사용 (query() + result.execute() 패턴 폐기)
       let bindingsStream;
       try {
-        bindingsStream = await engine.queryBindings(queryText, { sources: querySources });
+        bindingsStream = useFederation
+          ? await new (window.Comunica || window.ComunicaQuerySparql).QueryEngine().queryBindings(queryText,{sources:querySources})
+          : await window.kcQuery(queryText,urls);
       } catch (typeErr) {
-        statusEl.textContent = '이 쿼리 유형은 SELECT만 지원합니다.';
+        statusEl.textContent = '질의 오류 · '+String(typeErr.message).slice(0,220);
         statusEl.className = 'sparql-status error';
         btn.disabled = false;
         btn.textContent = '쿼리 실행';
@@ -581,7 +613,12 @@ ORDER BY DESC(?count)`,
                                .replace('https://kcritic.kr/resource/essay/', 'kce:')
                                .replace('https://www.wikidata.org/wiki/', 'wd:');
             td.className = 'uri-cell';
-            td.innerHTML = `<a href="${uri}" target="_blank">${display}</a>`;
+            if (/^https?:/.test(uri)) {
+              const a=document.createElement('a');
+              a.href=uri.replace(/^http:\/\/lod\.nl\.go\.kr\/resource\/(KAC[A-Z0-9]{9})$/, 'https://lod.nl.go.kr/data/$1');
+              a.textContent=display;
+              a.target='_blank'; a.rel='noopener'; td.append(a);
+            } else td.textContent=display;
           } else if (term.termType === 'Literal') {
             td.textContent = term.value;
           } else {

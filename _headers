@@ -10,3 +10,11 @@
 
 /*.css
   Cache-Control: public, max-age=600, stale-while-revalidate=604800
+
+/site/data/lineage.ttl
+  Content-Type: text/turtle; charset=utf-8
+
+/site/data/lineage-schema.ttl
+  Content-Type: text/turtle; charset=utf-8
+/site/data/graph.ttl
+  Content-Type: text/turtle; charset=utf-8

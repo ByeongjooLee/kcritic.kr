@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="ko"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>학맥·학풍 공개 데이터 · KCRITIC</title>
+<link rel="stylesheet" href="/kc.css?v=20261227chk">
+<link rel="alternate" type="text/turtle" href="/site/data/lineage.ttl">
+<style>
+main.wrap{max-width:1010px;padding-bottom:80px}
+.back{display:inline-block;color:var(--muted);margin:30px 0 24px;font-size:14px}
+h1{font-size:clamp(27px,4vw,36px);letter-spacing:-.04em}
+h2{font-size:21px;margin:34px 0 10px;letter-spacing:-.03em}
+p{line-height:1.8;max-width:78ch;word-break:keep-all;overflow-wrap:anywhere;color:var(--muted);margin:9px 0}
+.links,.figures{display:flex;flex-wrap:wrap;gap:10px;margin:22px 0}
+.links a{font-size:14px;border:1px solid var(--line-2);padding:9px 14px;border-radius:8px;color:var(--ink);text-decoration:none}
+.links a:first-child{color:white;background:var(--ink);border-color:var(--ink)}
+.links a:hover{box-shadow:inset 0 -3px var(--accent)}
+.figures{border-block:1px solid var(--line);padding:20px 0;gap:18px}
+.figures div{flex:1 1 135px;color:var(--muted);font-size:14px}
+.figures strong{display:block;color:var(--ink);font-size:26px;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+pre{padding:20px;overflow:auto;line-height:1.65;background:var(--panel);border-left:3px solid var(--accent);font-size:14px}
+small{display:block;line-height:1.7;color:var(--muted);margin-top:26px}
+</style></head>
+<body><main class="wrap">
+<a class="back" href="/lineage">← 학맥·학풍</a>
+<h1>학맥·학풍 공개 데이터</h1>
+<p>한 편의 박사논문을 누가 썼고 어느 대학에서 누가 지도했는지 살펴볼 수 있습니다. 연구자의 소속 이력과 논문의 연구 영역, 국립중앙도서관 인명 전거도 함께 조회할 수 있습니다.</p>
+<div class="links">
+<a href="/sparql?dataset=lineage">SPARQL로 조회하기 ↗</a>
+<a download href="/site/data/lineage.ttl">학맥·학풍 RDF ↓</a>
+<a download href="/site/data/lineage-schema.ttl">온톨로지 명세 ↓</a>
+<a download href="/site/data/lineage-authorities.json">전거 연결표 ↓</a>
+</div>
+<div class="figures"><div>학교별 연구 지도<strong>2,450편</strong></div><div>지도 관계<strong>2,252건</strong></div><div>학맥상 교수 이력<strong>894명</strong></div><div>국중 전거 연결<strong id="num">–</strong></div></div>
+<h2>최동호가 지도한 박사논문 찾기</h2>
+<p>아래 예제는 지도교수의 이름으로 학위논문의 저자와 제목을 찾습니다. 동명이인이 있는 경우에는 인물 식별자나 국중 전거 번호로 범위를 좁힐 수 있습니다.</p>
+<pre><code>PREFIX kl: &lt;https://kcritic.kr/site/data/lineage-schema.ttl#&gt;
+PREFIX foaf: &lt;http://xmlns.com/foaf/0.1/&gt;
+PREFIX dct: &lt;http://purl.org/dc/terms/&gt;
+SELECT ?name ?title WHERE {
+  ?prof foaf:name "최동호" .
+  ?rel kl:advisor ?prof ; kl:student ?author ; kl:thesis ?work .
+  ?author foaf:name ?name .
+  ?work dct:title ?title .
+}</code></pre>
+<h2>학위논문과 지도 관계</h2>
+<p>학교별 지도에는 박사논문 2,450편을 수록했습니다. 학맥 자료에는 지도 관계가 확인된 논문 2,236편이 있으며, 이 가운데 2,235편이 학교별 지도와 겹칩니다. 두 자료를 합한 RDF에는 2,451편이 있습니다. 지도 관계는 공동지도를 포함해 2,252건입니다.</p>
+<p>지도 관계 한 건마다 지도교수와 학위자, 학위논문을 연결했습니다. 학위 수여 대학과 교수의 재직 기관은 별도로 기록했습니다. 소속 정보에는 과거 재직과 약력에만 기재된 경우가 포함됩니다. 교수 여부가 미확인인 사람도 학위논문 저자로 조회됩니다.</p>
+<p>연구 영역은 16개로 나누었으며, 본문·초록·제목 중 분류에 사용한 자료와 잠정 분류 여부를 표시했습니다. 본문, 초록, 임베딩 벡터는 포함하지 않습니다.</p>
+<h2>국립중앙도서관 전거 대조</h2>
+<p id="check"></p>
+<p>자료에 기록된 박사논문 식별자와 국중 서지의 저자 전거를 대조하거나 기존 인물 검수 기록을 활용했습니다. 대표 표목 또는 이형 표목과 대조하고 후보가 충돌하는 경우는 보류했습니다. 같은 전거를 참조하더라도 두 자료의 인물을 자동으로 합치지 않습니다.</p>
+<p>전거 연결표의 키는 학맥 인물 ID입니다. 값은 차례로 KAC 번호, 국중 박사논문 서지 번호, 학맥의 박사논문 ID, 이번 조회에서의 국중 RDF 표목 확인 여부입니다. 박사서지 이외의 근거로 연결한 경우 두 서지 항목은 비워 두었습니다.</p>
+<small>형식 · RDF 1.1 Turtle　/　온톨로지 · OWL, RDFS, FOAF, Dublin Core, SKOS<br>
+<a href="/school-atlas">학교별 연구 지도</a>　·　<a href="/academic-network">학교·소속</a>　·　<a href="/lineage">학맥</a>　·　<a href="/site/data/graph.ttl">비평 온톨로지 데이터</a></small>
+</main><script src="/kc.js?v=20261227chk"></script><script>
+shell('lineage');
+fetch('/site/data/lineage-authorities.json').then(r=>r.json()).then(data=>{
+ const a=Object.values(data),n=a.filter(r=>r[3]).length,fmt=v=>v.toLocaleString('ko-KR');
+ document.getElementById('num').textContent=fmt(a.length)+'건';
+ document.getElementById('check').textContent='연결한 '+fmt(a.length)+'건 중 '+fmt(n)+'건은 국중 RDF에서 표목을 다시 확인했습니다. 나머지 '+fmt(a.length-n)+'건은 보관한 국중 전거 자료의 표목과 대조했습니다.';
+});
+</script></body></html>

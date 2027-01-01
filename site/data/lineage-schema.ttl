@@ -1,0 +1,89 @@
+@prefix dct: <http://purl.org/dc/terms/> .
+@prefix foaf: <http://xmlns.com/foaf/0.1/> .
+@prefix kl: <https://kcritic.kr/site/data/lineage-schema.ttl#> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix skos: <http://www.w3.org/2004/02/skos/core#> .
+
+<https://kcritic.kr/site/data/lineage-schema.ttl> a owl:Ontology ;
+    dct:title "한국 현대문학의 학맥과 학풍" .
+
+kl:Faculty a owl:Class ;
+    rdfs:label "학맥 자료에서 교수 이력이 확인된 인물"@ko ;
+    rdfs:subClassOf foaf:Person .
+
+kl:advisor a owl:ObjectProperty ;
+    rdfs:label "지도교수"@ko ;
+    rdfs:domain kl:Supervision ;
+    rdfs:range foaf:Person .
+
+kl:area a owl:ObjectProperty ;
+    rdfs:label "지도상의 연구 영역"@ko ;
+    rdfs:domain kl:Classification ;
+    rdfs:range skos:Concept .
+
+kl:authority a owl:ObjectProperty ;
+    rdfs:label "국중 인물 전거"@ko ;
+    rdfs:domain kl:AuthorityLink .
+
+kl:awardedBy a owl:ObjectProperty ;
+    rdfs:label "학위 수여 기관"@ko ;
+    rdfs:domain kl:Thesis ;
+    rdfs:range foaf:Organization .
+
+kl:basis a owl:DatatypeProperty ;
+    rdfs:label "자료 근거"@ko .
+
+kl:identityCheck a owl:DatatypeProperty ;
+    rdfs:label "학위자 동일인 판정"@ko .
+
+kl:inAtlas a owl:DatatypeProperty ;
+    rdfs:label "학교별 지도 수록 여부"@ko .
+
+kl:organization a owl:ObjectProperty ;
+    rdfs:label "재직 기관"@ko ;
+    rdfs:domain kl:Affiliation ;
+    rdfs:range foaf:Organization .
+
+kl:person a owl:ObjectProperty ;
+    rdfs:label "연구자"@ko ;
+    rdfs:range foaf:Person .
+
+kl:sourceId a owl:DatatypeProperty ;
+    rdfs:label "기존 식별자"@ko .
+
+kl:status a owl:DatatypeProperty ;
+    rdfs:label "확인 구분"@ko .
+
+kl:student a owl:ObjectProperty ;
+    rdfs:label "학위논문 저자"@ko ;
+    rdfs:domain kl:Supervision ;
+    rdfs:range foaf:Person .
+
+kl:tentative a owl:DatatypeProperty ;
+    rdfs:label "잠정 분류 여부"@ko .
+
+kl:thesis a owl:ObjectProperty ;
+    rdfs:label "대상 논문"@ko ;
+    rdfs:range kl:Thesis .
+
+kl:year a owl:DatatypeProperty ;
+    rdfs:label "학위 연도"@ko .
+
+kl:Affiliation a owl:Class ;
+    rdfs:label "교수 소속 기록"@ko ;
+    rdfs:comment "기관과 인물을 연결하는 소속 기록으로, 현직 여부는 status로 구분한다."@ko .
+
+kl:AuthorityLink a owl:Class ;
+    rdfs:label "국립중앙도서관 전거 연결"@ko ;
+    rdfs:comment "자료별 전거 대조 결과이며 owl:sameAs를 함축하지 않는다."@ko .
+
+kl:Classification a owl:Class ;
+    rdfs:label "연구 영역 분류"@ko .
+
+kl:Supervision a owl:Class ;
+    rdfs:label "박사논문 지도 관계"@ko ;
+    rdfs:comment "한 편을 공동지도한 경우 각 지도교수별로 한 건을 생성한다."@ko .
+
+kl:Thesis a owl:Class ;
+    rdfs:label "박사학위논문"@ko .

@@ -342,6 +342,7 @@ function metricLine(id) {
   const m = metrics(id);
   return `<p class="ln-mline">직접 제자 <b>${m.direct}</b> · 교수 배출 <b>${m.profs}</b> · 후손 <b>${m.descendants}</b> · <b>${m.generations}</b>세대 · 지도 기간 <b>${m.first ? `${m.first}–${m.last}` : '—'}</b> · 학위 대학 <b>${m.unis}</b>곳</p>`;
 }
+let authorityLinks = {};
 function showDetail() {
   const t = N.get(selected), e = selectedEdge; if (!t) { el('detail').innerHTML = ''; return; }
   const professors = (adj.get(selected) || []).filter(x => N.get(x.target).kind === 'professor');
@@ -349,7 +350,8 @@ function showDetail() {
   const profile = '/academic-network.html?name=' + encodeURIComponent(t.name) + '#faculty';
   const it = view?.items.find(x => x.id === selected), fold = stepwise() && it && it.depth > 0 ? (it.hidden ? `<button id="foldBtn" class="ln-btn" data-act="open">▸ 다음 세대 펼치기 (${it.hidden}명)</button>` : it.kids.length ? '<button id="foldBtn" class="ln-btn" data-act="close">▾ 접기</button>' : '') : '';
   el('detail').innerHTML = `
-<div class="ln-detail-head"><div><h2>${esc(nameOf(t))}</h2><p>${esc(affOf(t) || (t.kind === 'professor' ? '교수 소속 미확인' : '학위자 · 교수 여부 미확인'))}</p><p class="muted">${esc([t.faculty_statuses.join(' / '), '동일인 판정 ' + levelText(t.identity_status, t.identity_status_raw), t.own_thesis_identity ? '본인 박사논문 ' + levelText(t.own_thesis_identity.status, t.own_thesis_identity.status_raw) : ''].filter(Boolean).join(' · '))}</p></div>
+<div class="ln-detail-head"><div><h2>${esc(nameOf(t))}</h2>
+${/^KAC[A-Z0-9]{9}$/.test(authorityLinks[t.id]?.[0]) ? `<p><a href="https://lod.nl.go.kr/data/${authorityLinks[t.id][0]}" target="_blank" rel="noopener">국립중앙도서관 전거 · ${authorityLinks[t.id][0]} ↗</a></p>` : ''}<p>${esc(affOf(t) || (t.kind === 'professor' ? '교수 소속 미확인' : '학위자 · 교수 여부 미확인'))}</p><p class="muted">${esc([t.faculty_statuses.join(' / '), '동일인 판정 ' + levelText(t.identity_status, t.identity_status_raw), t.own_thesis_identity ? '본인 박사논문 ' + levelText(t.own_thesis_identity.status, t.own_thesis_identity.status_raw) : ''].filter(Boolean).join(' · '))}</p></div>
 <div class="ln-detail-actions">${fold}${t.kind === 'professor' && studentCount(t.id) > 0 && t.id !== root ? '<button id="makeRoot" class="ln-btn">이 교수부터 보기</button>' : ''}<a class="ln-btn" href="${profile}">학교·소속·사제관계 →</a>${t.kind === 'professor' ? `<a class="ln-btn" href="/school.html?prof=${encodeURIComponent(t.id)}">학풍(연구 주제) →</a>` : ''}</div></div>
 ${urls(t.urls) ? `<p>${urls(t.urls)}</p>` : ''}
 ${t.kind === 'professor' && studentCount(t.id) ? `<h3>학맥 지표</h3>${metricLine(t.id)}` : ''}
@@ -558,7 +560,11 @@ vp.addEventListener('click', e => { if (suppressClick) { suppressClick = false; 
 window.addEventListener('resize', () => { if (view) apply(); });
 
 // ── 시작
-fetch('/site/data/genealogy-library.json').then(r => { if (!r.ok) throw Error(r.status); return r.json(); }).then(d => {
+Promise.all([
+  fetch('/site/data/genealogy-library.json?v=lod1').then(r => { if (!r.ok) throw Error(r.status); return r.json(); }),
+  fetch('/site/data/lineage-authorities.json').then(r => r.ok ? r.json() : {}).catch(()=>({}))
+]).then(([d,links]) => {
+  authorityLinks = links;
   D = d; N = new Map(D.nodes.map(n => [n.id, n])); adj = new Map();
   D.nodes.forEach(n => { n.affiliations = [...new Set((n.affiliations || []).map(affiliationName).filter(Boolean))]; });
   D.edges.forEach(e => { if (!adj.has(e.source)) adj.set(e.source, []); adj.get(e.source).push(e); });
