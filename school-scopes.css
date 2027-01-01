@@ -34,3 +34,10 @@
 #plotQuality{margin-top:12px;font-size:14px;font-weight:600;color:#214c7e}
 .plotBox{scroll-margin-top:75px}
 
+
+#topRanks:not([hidden]){display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;margin:12px 0;font-size:14px}
+#scopeMain #topRanks button{color:var(--tone);background:none;border:0;font-weight:600;padding:5px 0}
+#topRanks button:before{content:"";display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--tone);margin-right:6px}
+#topRanks button:hover{text-decoration:underline}
+#scopeBody .scope-grid>div:last-child{scroll-margin-top:80px}
+#schools th.row{display:table-cell;min-width:12em;white-space:nowrap}

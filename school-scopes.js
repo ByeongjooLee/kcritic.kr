@@ -19,8 +19,19 @@ const sum=(a,fn)=>a.reduce((s,x)=>s+Number(fn(x)),0);
 const source=['본문','초록','제목'];
 const tentative=p=>p[0]!==24&&(p.length>6?!p[6]:(p[4]<8||p[5]===1));
 const evidence=p=>source[p[3]]+(p[7]?(area16?' · 세부 주제 ':' · 세부어 ')+esc(p[7]):'')+(tentative(p)?' · 잠정 분류':p[0]===24?' · 미분류':'');
+const shades=['#85919c','#c54317','#1858b9','#007763'];
+function getRanks(items,docs,labels){
+ const counts=labels.map(()=>0);
+ for(const i of items)counts[docs[i][4]]++;
+ return counts.map((n,k)=>{
+  const r=n&&k!==24?1+counts.filter((v,j)=>j!==24&&v>n).length:0;
+  return {k,n,r:r<=3?r:0,tie:counts.some((v,j)=>j!==k&&j!==24&&v===n)};
+ });
+}
 function topicMap({regions,docs,points,labels,all,choose}){
  const canvas=by('paperPlot'),ctx=canvas.getContext('2d'),panel=by('plotPane'),tip=by('plotInfo');
+ let ranks=null;
+ const tint=k=>ranks?shades[ranks[k].r]:colors[k];
  const colors=['#2563a6','#bd5626','#248778','#8557a9','#ce5772','#4d7e27','#3560be','#9c6214','#258399','#9d4776','#6057c6','#1e7470','#ce6541','#744f95','#796720','#2e6ba9','#cd485a','#348866','#795126','#9557bb','#2989a7','#768429','#6756a3','#bc5b17','#707782'];
  let result=[],selected=new Set(),active=-1,hover=-1,scale=1,screen=[],locked=false;
  const ids=[...all];
@@ -33,7 +44,11 @@ function topicMap({regions,docs,points,labels,all,choose}){
   const project=([x,y])=>[mx+x*(w-2*mx)/1000,my+y*(h-2*my)/1000];
   if(regions){
    ctx.save();ctx.setLineDash([5,4]);ctx.fillStyle='rgba(42,120,214,.035)';ctx.strokeStyle='rgba(93,107,128,.45)';
-   for(const [,hull] of regions){ctx.beginPath();hull.forEach((v,i)=>ctx[i?'lineTo':'moveTo'](...project(v)));ctx.closePath();ctx.fill();ctx.stroke()}
+   for(const [k,[,hull]] of regions.entries()){
+    const ranked=ranks?.[k].r;
+    ctx.fillStyle=ranked?tint(k)+'18':'rgba(42,120,214,.035)';
+    ctx.strokeStyle=ranked?tint(k):'rgba(93,107,128,.45)';
+    ctx.beginPath();hull.forEach((v,i)=>ctx[i?'lineTo':'moveTo'](...project(v)));ctx.closePath();ctx.fill();ctx.stroke()}
    ctx.restore();
   }
   screen=ids.map(i=>{const [k,x,y]=points[i];return {i,k,x:mx+x*(w-2*mx)/1000,y:my+y*(h-2*my)/1000}});
@@ -42,7 +57,7 @@ function topicMap({regions,docs,points,labels,all,choose}){
   if(picked)for(const p of screen)dot(p,'#dfe4eb',radius*.74);
   for(const p of screen)if(selected.has(p.i)){
     if(picked)dot(p,'#fff',radius+1.6);
-    dot(p,colors[p.k],radius+(picked?1:0));
+    dot(p,tint(p.k),radius+(ranks?.[p.k].r?2:picked?1:0));
     if(regions&&!docs[p.i][3])dot(p,'white',radius*.75);
   }
   if(regions&&by('plotNames').checked){
@@ -52,9 +67,9 @@ function topicMap({regions,docs,points,labels,all,choose}){
    regions.forEach(([center],k)=>{
     const n=result.filter(i=>points[i][0]===k).length;if(!n)return;
     const [x,y]=project(center);
-    [...labels[k].split('·'),n+'편'].forEach((word,i)=>{
+    [...labels[k].split('·'),(ranks?.[k].r?ranks[k].r+'위 · ':'')+n+'편'].forEach((word,i)=>{
      const name=word+(i===0?'·':'');
-     ctx.font=(i<2?'700 '+size:'400 '+size*.78)+'px '+family;ctx.fillStyle=i<2?'#0f1115':'#5b6270';
+     ctx.font=(i<2?'700 '+size:'400 '+size*.78)+'px '+family;ctx.fillStyle=ranks?.[k].r?tint(k):i<2?'#0f1115':'#5b6270';
      ctx.strokeText(name,x,y+(i-1)*size);ctx.fillText(name,x,y+(i-1)*size);
     });
    });ctx.restore();
@@ -68,11 +83,11 @@ function topicMap({regions,docs,points,labels,all,choose}){
     const title=label.split(' · ').slice(0,2).join('·'), width=ctx.measureText(title).width+12;
     const x=Math.max(width/2+1,Math.min(w-width/2-1,p.x)),y=p.y-13;
     if(used.some(([a,b,c])=>Math.abs(x-a)<(width+c)/2+4&&Math.abs(y-b)<22))continue;
-    used.push([x,y,width]);ctx.fillStyle='#fffffff0';ctx.fillRect(x-width/2,y-10,width,20);ctx.fillStyle=colors[k];ctx.fillText(title,x,y);
+    used.push([x,y,width]);ctx.fillStyle='#fffffff0';ctx.fillRect(x-width/2,y-10,width,20);ctx.fillStyle=tint(k);ctx.fillText(title,x,y);
    }
   }
   const p=screen.find(p=>p.i===hover);
-  if(p){dot(p,'#152031',8);dot(p,'white',6);dot(p,colors[p.k],4)}
+  if(p){dot(p,'#152031',8);dot(p,'white',6);dot(p,tint(p.k),4)}
  }
  function show(i){
    hover=i;
@@ -108,7 +123,8 @@ function topicMap({regions,docs,points,labels,all,choose}){
  by('plotZoom').onchange=e=>{const prev=scale;scale=+e.target.value;const x=panel.scrollLeft+panel.clientWidth/2,y=panel.scrollTop+panel.clientHeight/2;paint();panel.scrollLeft=x*scale/prev-panel.clientWidth/2;panel.scrollTop=y*scale/prev-panel.clientHeight/2};
  by('plotTopic').onchange=e=>choose(+e.target.value);
  new ResizeObserver(paint).observe(panel);
- return (list,topic,label)=>{
+ return (list,topic,label,ranking)=>{
+   ranks=ranking;
    result=list;selected=new Set(list);active=topic;locked=false;
    by('plotTopic').value=String(active);
    by('plotCount').textContent=label+' · '+f(list.length)+'편';
@@ -172,7 +188,7 @@ function render(d,map){
  <p>전체 제목 기준입니다. 20편 미만은 한두 편으로도 비율이 크게 달라집니다. 이름을 누르면 해당 목록을 엽니다.</p>
  <div id="scopeRows"></div></details>
  ${hybrid?`<section class="plotBox" aria-label="논문 주제 지도">
- <div class="plotBar"><strong id="plotCount"></strong><span id="plotLegend"></span></div>
+ <div id="topRanks" aria-live="polite" hidden></div><div class="plotBar"><strong id="plotCount"></strong><span id="plotLegend"></span></div>
  <div class="plotBar"><select aria-label="지도와 목록의 주제" id="plotTopic"><option value="-1">모든 주제</option>${labels.map((l,i)=>`<option value="${i}">${esc(l)}</option>`).join('')}</select>
  <label><input id="plotNames" type="checkbox" checked> 주제명</label>
  <select id="plotZoom" aria-label="지도 확대"><option value="1">기본 크기</option><option value="1.7">1.7배</option><option value="3">3배</option><option value="5">5배</option></select></div>
@@ -237,7 +253,21 @@ function render(d,map){
   const base=[...all].filter(i=>accepts(i)&&norm(docs[i][0]).includes(word));
   const local=base.filter(i=>src.has(i)&&(!teacher||teacher.has(i)));
   const result=local.filter(i=>topic<0||docs[i][4]===topic).sort((a,b)=>docs[b][2].localeCompare(docs[a][2]));
-  if(plot)plot(result,topic,[group.value?name(group.value):(line?'전체 계보':'전체 대학'),teacher?name(prof.value):'',topic>=0?labels[topic]:''].filter(Boolean).join(' · '));
+  const owner=line?prof.value:group.value;
+  const full=teacher||src;
+  const ranking=owner?getRanks(full,docs,labels):null;
+  const top=ranking?.filter(x=>x.r).sort((a,b)=>a.r-b.r)||[];
+  if(plot){
+   const legend=by('topRanks');
+   legend.hidden=!top.length;
+   legend.innerHTML=top.length?'<strong>'+esc(name(owner))+' · 전체 '+f(full.size)+'편</strong>'+top.map(({k,r,n,tie})=>'<button data-rank="'+k+'" style="--tone:'+shades[r]+'">'+(tie?'공동 ':'')+r+'위 '+esc(labels[k])+' '+f(n)+'편</button>').join(''):'';
+   legend.onclick=e=>{
+    if(e.target.dataset.rank===undefined)return;
+    query.value='';clearInputs();topic=+e.target.dataset.rank;limit=full.size;draw();
+    by('scopeBody').querySelector('.scope-grid>div:last-child').scrollIntoView({block:'start'});
+   };
+  }
+  if(plot)plot(result,topic,[group.value?name(group.value):(line?'전체 계보':'전체 대학'),teacher?name(prof.value):'',topic>=0?labels[topic]:''].filter(Boolean).join(' · '),ranking);
   const counts=new Map();
   local.forEach(i=>docs[i][5].forEach(t=>counts.set(t,(counts.get(t)||0)+1)));
   const series=labels.map((l,k)=>[l,k,sum(local,i=>docs[i][4]===k),sum(base,i=>docs[i][4]===k)]).sort((a,b)=>b[2]-a[2]);
@@ -245,7 +275,7 @@ function render(d,map){
   ${local.length>0&&local.length<20?'<p class="scope-note">20편 미만입니다. 논문 한두 편에 따라 비율이 크게 달라질 수 있습니다.</p>':''}
   <p class="scope-note">제목에 자주 나오는 낱말과 편수 · ${[...counts].sort((a,b)=>b[1]-a[1]).slice(0,10).map(([w,c])=>esc(w)+' '+c).join('　')||'해당 없음'}</p>
   <div class="scope-grid"><div><table><thead><tr><th>주제 · 대표 낱말</th><th>편수</th><th>비율</th><th>전체 비율</th></tr></thead><tbody>
-  ${series.filter(r=>r[2]||topic===r[1]).map(([l,k,c,b])=>`<tr><th><button data-cat="${k}" aria-pressed="${topic===k}">${esc(l)}</button></th><td>${f(c)}</td><td>${pct(c,local.length)}</td><td>${pct(b,base.length)}</td></tr>`).join('')}</tbody></table>
+  ${series.filter(r=>r[2]||topic===r[1]).map(([l,k,c,b])=>`<tr><th><button data-cat="${k}" style="${ranking?.[k].r?'border-left:5px solid '+shades[ranking[k].r]:''}" aria-pressed="${topic===k}">${esc(l)}</button></th><td>${f(c)}</td><td>${pct(c,local.length)}</td><td>${pct(b,base.length)}</td></tr>`).join('')}</tbody></table>
   <p class="scope-note">주제를 누르면 논문을 볼 수 있습니다. 전체 비율은 ${line?'모든 계보':'모든 대학'}의 ${word?'제목 검색 결과':'논문'} ${f(base.length)}편 기준입니다.</p></div>
   <div><h3>${topic<0?'논문 목록':esc(labels[topic])} · ${f(result.length)}편</h3>${topic>=0?'<button data-cat="-1">모든 주제 보기</button>':''}
   <ol>${result.slice(0,limit).map(i=>{const [title,u,y]=docs[i];return `<li>${esc(title)}<small>${esc(u)} · ${esc(y||'연도 미상')}${hybrid?' · '+evidence(map.points[i])+' · '+esc(labels[docs[i][4]]):''}</small></li>`}).join('')}</ol>

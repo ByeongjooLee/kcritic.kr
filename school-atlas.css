@@ -21,7 +21,7 @@
 #atlas details p,#atlas [data-guide]{color:var(--muted);font-size:13px;margin:8px 0}
 #atlas #heat{max-height:75vh}
 #atlas #heat th{background:#fcfcfb;position:sticky;top:0;z-index:1;white-space:nowrap}
-#atlas #heat th.row{left:0;color:var(--ink)}
+#atlas #heat th.atlas-school{left:0;color:var(--ink)}
 #atlas #heat thead th:first-child{left:0;z-index:2}
 #atlas td button{display:block;width:100%;height:100%;padding:5px 8px;color:inherit;border:none;border-radius:3px;background:transparent}
 #atlas td button:hover,#atlas td button:focus{outline:2px solid var(--accent);outline-offset:-2px}
@@ -31,4 +31,16 @@
 #atlas li{padding:7px}
 #atlas ol{padding-left:22px}
 #atlas small{display:block;color:var(--muted)}
-@media(max-width:680px){#atlas .atlas-tools{gap:8px}#atlas .atlas-tools>select{flex:1 1 45%;width:45%}#atlas #count{width:100%}#atlas #heat th.row{max-width:115px;white-space:normal}}
+@media(max-width:680px){#atlas .atlas-tools{gap:8px}#atlas .atlas-tools>select{flex:1 1 45%;width:45%}#atlas #count{width:100%}#atlas #heat th.atlas-school{white-space:nowrap}}
+#distGrid{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;align-items:start;scroll-margin-top:76px}
+#distGrid.split{grid-template-columns:minmax(0,1fr) minmax(315px,32%)}
+#atlas #heat th.atlas-school,#atlas #heat thead th:first-child{display:table-cell;min-width:12.5em;width:max-content;white-space:nowrap;background:#fcfcfb;box-shadow:2px 0 #fcfcfb}
+#atlas #heat th.atlas-school button{display:block;max-width:none;width:max-content;white-space:nowrap;padding:4px 2px}
+#atlas #heat td button[aria-pressed=true]{outline:3px solid var(--accent);outline-offset:-3px}
+#distPanel{border:1px solid var(--line);border-radius:var(--r);overflow:auto;max-height:75vh;scroll-margin-top:70px;background:white}
+#distPanel .dist-head{position:sticky;top:0;background:var(--panel);padding:12px 14px;border-bottom:1px solid var(--line)}
+#distPanel h3{font-size:16px}#distMeta{font-size:13px;color:var(--muted);margin-top:6px}
+#atlas #distClose{float:right;margin-left:8px;padding:4px 7px;font-size:12px}
+#distList{padding:2px 12px;font-size:14px;overflow-wrap:anywhere}
+#distList li{border-bottom:1px solid var(--line);padding:11px 4px}
+@media(max-width:860px){#distGrid.split{grid-template-columns:minmax(0,1fr)}#distGrid.split #heat{max-height:38vh}#distPanel{max-height:42vh}}

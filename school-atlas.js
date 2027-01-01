@@ -95,21 +95,41 @@ $('prof').onchange=()=>{$('faculty').checked=$('lines').checked=!$('uni').value|
 $('clear').onclick=()=>{$('faculty').checked=$('lines').checked=true;$('labels').checked=true;for(const id of ['uni','prof','area','topic','zoom'])$(id).selectedIndex=0;filter()};
 new ResizeObserver(draw).observe($('pane'));
 const seq=['#eef4fc','#cde2fb','#b7d3f6','#9ec5f4','#86b6ef','#6da7ec','#5598e7','#3987e5','#2a78d6','#256abf','#1c5cab','#184f95','#104281'];
+function hidePanel(){
+ const old=$('heat').querySelector('[aria-pressed=true][data-cell]');
+ if(old)old.removeAttribute('aria-pressed');
+ $('distPanel').hidden=true;$('distGrid').classList.remove('split');
+ $('distList').replaceChildren();return old;
+}
+$('distClose').onclick=()=>hidePanel()?.focus();
+function showPanel(button,title,desc,items){
+ $('heat').querySelector('[aria-pressed=true][data-cell]')?.removeAttribute('aria-pressed');
+ button.setAttribute('aria-pressed','true');$('distGrid').classList.add('split');
+ $('distTitle').textContent=title;$('distMeta').textContent=desc;
+ $('distList').innerHTML=papers(items);$('distPanel').hidden=false;$('distPanel').scrollTop=0;
+ const panel=$('heat'),cell=button.getBoundingClientRect(),box=panel.getBoundingClientRect();
+ const left=box.left+panel.querySelector('th').offsetWidth+5;
+ if(cell.right>box.right-5)panel.scrollLeft+=cell.right-box.right+8;
+ else if(cell.left<left)panel.scrollLeft-=left-cell.left;
+ if(matchMedia('(max-width: 860px)').matches)$('distPanel').scrollIntoView({block:'nearest'});
+ else if(box.top<0)$('distGrid').scrollIntoView({block:'start'});
+}
 function heat(){
+ hidePanel();
  const mode=+$('basis').value,size=+$('size').value,labels=mode===16?z.labels:mode===24?m.labels.slice(0,24):sub;
  const list=schools.filter(([,v])=>!size||(size===20?v.length>=20:v.length<20));
  const cat=ids.map(i=>mode===16?[z.rows[i][0]]:mode===24?tags(i):[sub.indexOf(z.rows[i][2])]);
  const totals=labels.map((_,k)=>cat.filter(v=>v.includes(k)).length);
- $('hint').textContent=list.length+'개 대학 · 지도 선택과 독립적으로 학교별 비율을 전체 2,450편의 해당 비율로 나눴습니다. 1배 초과부터 파란색이 짙어집니다. 학교 이름을 누르면 지도에 상위 영역을 표시합니다. 칸을 누르면 해당 논문과 지도교수를 볼 수 있습니다. '+(mode===24?'복수 주제는 각 주제에서 한 번씩 집계합니다. ':'')+'표본이 작은 대학은 한 편에도 배율이 크게 달라집니다.';
+ $('hint').textContent=list.length+'개 대학 · 지도 선택과 독립적으로 학교별 비율을 전체 2,450편의 해당 비율로 나눴습니다. 1배 초과부터 파란색이 짙어집니다. 학교 이름을 누르면 지도에 상위 영역을 표시합니다. 숫자를 누르면 해당 논문과 지도교수 목록이 표 옆이나 아래에 나타납니다. '+(mode===24?'복수 주제는 각 주제에서 한 번씩 집계합니다. ':'')+'표본이 작은 대학은 한 편에도 배율이 크게 달라집니다.';
  const cells=[];
- $('heat').innerHTML='<table class="sc-heat sc-sch"><thead><tr><th>학위 대학</th>'+labels.map(l=>'<th>'+esc(l).split(/ *· */).join('<br>')+'</th>').join('')+'</tr></thead><tbody>'+list.map(([u,v])=>'<tr><th class="row"><button data-school="'+esc(u)+'">'+esc(u)+' ('+v.length+')</button></th>'+labels.map((l,k)=>{
+ $('heat').innerHTML='<table class="sc-heat sc-sch"><thead><tr><th>학위 대학</th>'+labels.map(l=>'<th>'+esc(l).split(/ *· */).join('<br>')+'</th>').join('')+'</tr></thead><tbody>'+list.map(([u,v])=>'<tr><th class="atlas-school" scope="row"><button data-school="'+esc(u)+'">'+esc(u)+' ('+v.length+')</button></th>'+labels.map((l,k)=>{
   const papers=v.filter(i=>cat[i].includes(k)),n=papers.length;if(!n)return '<td>–</td>';
   const ratio=n/v.length*o.n/totals[k],c=Math.max(0,Math.min(12,Math.round((ratio-1)*6)));
   const text=n+' / '+v.length+'편 · 전체 '+totals[k]+' / '+o.n+'편 · '+ratio.toFixed(1)+'배',id=cells.push([u+' · '+l,text,papers])-1;
   return '<td style="background:'+(ratio>1?seq[c]:'white')+';color:'+(c>=8?'white':'#18324a')+'"><button data-cell="'+id+'" title="'+text+'" aria-label="'+esc(u+' '+l+' '+text)+'">'+($('unit').selectedIndex?n:ratio.toFixed(1))+'</button></td>'
  }).join('')+'</tr>').join('')+'</tbody></table>';
  rankSchool($('uni').value);
- $('heat').onclick=e=>{const u=e.target.dataset.school;if(u){$('clear').click();$('uni').value=u;$('uni').onchange();$('rank').scrollIntoView({block:'start'});return}const id=e.target.dataset.cell;if(id!=null)detail(...cells[id])};
+ $('heat').onclick=e=>{const u=e.target.dataset.school;if(u){$('clear').click();$('uni').value=u;$('uni').onchange();$('rank').scrollIntoView({block:'start'});return}const id=e.target.dataset.cell;if(id!=null)showPanel(e.target,...cells[id])};
 }
 for(const id of ['size','basis','unit'])$(id).onchange=heat;
 filter();heat()
