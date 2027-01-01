@@ -14,7 +14,96 @@ if(mode==='old'){
  return;
 }
 const sum=(a,fn)=>a.reduce((s,x)=>s+Number(fn(x)),0);
-function render(d){
+const source=['본문','초록','제목'];
+const tentative=p=>p[0]!==24&&(p[4]<8||p[5]===1);
+const evidence=p=>source[p[3]]+(tentative(p)?' · 잠정 분류':p[0]===24?' · 미분류':'');
+function topicMap({docs,points,labels,all,choose}){
+ const canvas=by('paperPlot'),ctx=canvas.getContext('2d'),panel=by('plotPane'),tip=by('plotInfo');
+ const colors=['#2563a6','#bd5626','#248778','#8557a9','#ce5772','#4d7e27','#3560be','#9c6214','#258399','#9d4776','#6057c6','#1e7470','#ce6541','#744f95','#796720','#2e6ba9','#cd485a','#348866','#795126','#9557bb','#2989a7','#768429','#6756a3','#bc5b17','#707782'];
+ let result=[],selected=new Set(),active=-1,hover=-1,scale=1,screen=[],locked=false;
+ const ids=[...all];
+ function paint(){
+  const w=panel.clientWidth*scale,h=Math.round(Math.max(370,Math.min(585,panel.clientWidth*.59))*scale);
+  if(w<1)return;
+  const r=Math.min(2,window.devicePixelRatio||1);
+  canvas.width=w*r;canvas.height=h*r;canvas.style.width=w+'px';canvas.style.height=h+'px';ctx.scale(r,r);
+  const mx=Math.min(w*.08,58),my=26;
+  screen=ids.map(i=>{const [k,x,y]=points[i];return {i,k,x:mx+x*(w-2*mx)/1000,y:my+y*(h-2*my)/1000}});
+  const radius=Math.min(4,Math.max(1.9,w/320)), picked=selected.size!==ids.length;
+  const dot=(p,c,size)=>{ctx.beginPath();ctx.arc(p.x,p.y,size,0,2*Math.PI);ctx.fillStyle=c;ctx.fill()};
+  if(picked)for(const p of screen)dot(p,'#dfe4eb',radius*.74);
+  for(const p of screen)if(selected.has(p.i)){
+    if(picked)dot(p,'#fff',radius+1.6);
+    dot(p,colors[p.k],radius+(picked?1:0));
+  }
+  if(by('plotNames').checked){
+   const used=[];ctx.font='600 12px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';
+   const clusters=labels.map((l,k)=>[l,k,screen.filter(p=>p.k===k&&selected.has(p.i))]).filter(a=>a[2].length&&a[1]!==24).sort((a,b)=>b[2].length-a[2].length);
+   for(const [label,k,list]of clusters){
+    const mean=axis=>list.reduce((s,p)=>s+p[axis],0)/list.length;
+    const ax=mean('x'),ay=mean('y');
+    const p=list.reduce((a,b)=>Math.hypot(a.x-ax,a.y-ay)<Math.hypot(b.x-ax,b.y-ay)?a:b);
+    const title=label.split(' · ').slice(0,2).join('·'), width=ctx.measureText(title).width+12;
+    const x=Math.max(width/2+1,Math.min(w-width/2-1,p.x)),y=p.y-13;
+    if(used.some(([a,b,c])=>Math.abs(x-a)<(width+c)/2+4&&Math.abs(y-b)<22))continue;
+    used.push([x,y,width]);ctx.fillStyle='#fffffff0';ctx.fillRect(x-width/2,y-10,width,20);ctx.fillStyle=colors[k];ctx.fillText(title,x,y);
+   }
+  }
+  const p=screen.find(p=>p.i===hover);
+  if(p){dot(p,'#152031',8);dot(p,'white',6);dot(p,colors[p.k],4)}
+ }
+ function show(i){
+   hover=i;
+   if(i<0)tip.textContent=result.length?'점에 마우스를 올리거나 눌러 논문을 확인하세요.':'조건에 맞는 논문이 없습니다.';
+   else{
+    const [title,u,y]=docs[i],k=points[i][0];
+    tip.textContent=title+'  ·  '+u+' '+y+'  /  '+evidence(points[i])+'  /  '+labels[k];
+   }
+   if(i>=0){
+    const same=result.filter(j=>points[i][1]===points[j][1]&&points[i][2]===points[j][2]);
+    if(same.length>1)tip.textContent+=' · 겹친 점 '+(same.indexOf(i)+1)+'/'+same.length+' (눌러서 전환)';
+   }
+   paint();
+ }
+ function nearest(e){
+   const rect=canvas.getBoundingClientRect();
+   let d=14,id=-1;
+   for(const p of screen)if(selected.has(p.i)){
+    const v=Math.hypot(e.clientX-rect.left-p.x,e.clientY-rect.top-p.y);
+    if(v<d){d=v;id=p.i}
+   }
+   if(e.type==='click'&&locked&&id>=0&&hover>=0){
+   const same=screen.filter(p=>selected.has(p.i)&&points[p.i][1]===points[id][1]&&points[p.i][2]===points[id][2]);
+   const j=same.findIndex(p=>p.i===hover);
+   if(j>=0&&same.length>1)return same[(j+1)%same.length].i;
+  }
+  return id;
+ }
+ canvas.onpointermove=e=>{if(locked||e.pointerType==='touch')return;const i=nearest(e);if(i!==hover)show(i)};
+ canvas.onpointerleave=()=>{if(!locked&&hover>=0)show(-1)};
+ canvas.onclick=e=>{const i=nearest(e);locked=i>=0&&(!locked||i!==hover);show(locked?i:-1)};
+ by('plotNames').onchange=paint;
+ by('plotZoom').onchange=e=>{const prev=scale;scale=+e.target.value;const x=panel.scrollLeft+panel.clientWidth/2,y=panel.scrollTop+panel.clientHeight/2;paint();panel.scrollLeft=x*scale/prev-panel.clientWidth/2;panel.scrollTop=y*scale/prev-panel.clientHeight/2};
+ by('plotTopic').onchange=e=>choose(+e.target.value);
+ new ResizeObserver(paint).observe(panel);
+ return (list,topic,label)=>{
+   result=list;selected=new Set(list);active=topic;locked=false;
+   by('plotTopic').value=String(active);
+   by('plotCount').textContent=label+' · '+f(list.length)+'편';
+   by('plotLegend').innerHTML=[0,1,2].map((s)=>source[s]+' '+f(sum(list,i=>points[i][3]===s))+'편').join('　');
+   const soft=sum(list,i=>tentative(points[i])),other=sum(list,i=>points[i][0]===24);
+   by('plotQuality').textContent='일반 분류 '+f(list.length-soft-other)+'편 · 잠정 분류 '+f(soft)+'편 · 미분류 '+f(other)+'편';
+   show(-1);
+ };
+}
+
+function render(d,map){
+ const hybrid=!!map;
+ if(hybrid){
+   if(map.points.length!==d.docs.length)throw Error('자료 불일치');
+   d.labels=map.labels;
+   d.docs.forEach((t,i)=>{t[6]=t[4];t[4]=map.points[i][0]});
+ }
  const {docs,n,links,names,models,labels}=d;
  if(mode==='pair'){
   const rows=['지도교수','동문','조부모','3촌','계보내기타','계보밖같은대학','같은대학×계보'];
@@ -45,18 +134,29 @@ function render(d){
  const opts=map=>ranked(map).map(([k,s])=>`<option value="${esc(k)}">${esc(name(k))} (${s.size}편)</option>`).join('');
  box.innerHTML=`<h2>${line?'학맥에 따라 살펴본 연구 주제':'대학별 박사논문 연구 주제'}</h2>
  <p>${line?`지도 관계 ${f(links.length)}건 · 박사논문 ${f(all.size)}편 · 지도교수 ${adv.size}명 · ${groups.size}개 계보`:`${groups.size}개 대학 · 박사논문 ${f(n)}편 · 지도교수 확인 여부와 무관하게 수록`}</p>
+ <div class="plotBar"><a href="?scope=${mode}" ${hybrid?'aria-current="page"':''}>본문·초록·제목 지도</a><a href="?scope=${mode}&basis=title" ${!hybrid?'aria-current="page"':''}>이전 제목 분석</a></div>
  <div class="scope-controls">
  <label>${line?'계보의 첫 스승':'학위 수여 대학'}<select id="scopeGroup"><option value="">${line?'모든 계보':'모든 대학'}</option>${opts(groups)}</select></label>
  ${line?`<label>지도교수<select id="scopeProf"><option value="">모든 지도교수</option>${opts(adv)}</select></label>`:''}
  <label>제목 검색<input type="search" id="scopeQuery" placeholder="백석, 한국전쟁 등"></label>
+ ${hybrid?'<label>분석 자료<select id="basisPicker"><option value="-1">모든 자료</option><option value="0">본문</option><option value="1">초록</option><option value="2">제목</option></select></label><label>분류 확인<select id="checkPicker"><option value="all">전체</option><option value="prev">이전 미분류</option><option value="tentative">잠정 분류</option><option value="strong">잠정·미분류 제외</option></select></label>':''}
  <button id="scopeReset">초기화</button></div>
  <details><summary>분석 대상과 주제 분류 방법</summary>
  <p>${line?'2026. 12. 26. 학맥 자료에서 교수 간 지도 관계를 거슬러 올라가 자료상 처음 확인되는 스승별로 묶었습니다. 공동지도 논문은 해당 계보마다 한 번, 전체에서도 한 번만 셉니다. 공개 목록과 식별자가 달라도 제목·저자·대학·연도가 일치하는 11건은 연결했습니다. 학위 연도가 다른 한 건은 학맥 자료의 서지를 따랐습니다.':'공개 박사논문 목록의 서지 ID를 한 편으로 셉니다. 교수의 KCI 실적이나 본문 확보 여부로 거르지 않습니다. 학교명은 목록의 학위 수여 대학 기준입니다.'}</p>
- <p>공개 목록 전체의 제목에서 명사와 글자 조합을 추출해 TF-IDF와 비음수 행렬 분해(NMF)로 24개 주제를 구했습니다. 주제별 주요 낱말 12개 중 하나 이상을 포함하는 경우에만 해당 주제 중 가장 가까운 곳에 한 번 배정했습니다. 이름은 대표 낱말 세 개로, 모든 논문에 그 인물이나 표현이 등장한다는 뜻은 아닙니다. 특정 표현은 제목 검색으로 확인하세요. 미분류도 비율에 포함하며, 기존 본문 기반 20개 주제와 분류 기준이 다릅니다.</p></details>
+ ${hybrid?'<p>학교나 스승 정보는 분류에 사용하지 않았습니다. BGE-M3로 본문이 있으면 본문, 없으면 확보한 초록을 이용하고 두 자료가 모두 없으면 제목만 사용했습니다. 자료별 평균을 빼고 길이를 맞춘 뒤 본문 또는 초록과 제목을 7 대 3으로 합쳤습니다. 초록은 전체를 나누어 길이에 따라 평균했습니다. 지도에는 t-SNE로 투영한 위치만 표시합니다.</p><p>전체 목록을 24개 주제로 13회 나누고 논문들이 같은 주제에 속한 결과를 종합해 다시 묶었습니다. 임베딩이 가까운 15편 중 같은 주제가 3편 미만이면, 가장 흔한 주제가 5편 이상이고 차순위보다 2편 이상 많을 때 그쪽으로 옮기고 나머지는 미분류로 두었습니다. 옮긴 경우와 같은 주제가 8편 미만인 경우는 잠정 분류입니다. 이는 탐색용 기준이며 정확도 검증값이 아닙니다. 주제명은 제목에 자주 보이는 낱말을 뽑아 붙였으므로 모든 논문에 해당 인물이나 낱말이 등장하지는 않습니다.</p>':'<p>공개 목록 전체의 제목에서 명사와 글자 조합을 추출해 TF-IDF와 비음수 행렬 분해(NMF)로 24개 주제를 구했습니다. 주제별 주요 낱말 12개 중 하나 이상을 포함하는 경우에만 해당 주제 중 가장 가까운 곳에 한 번 배정했습니다. 이름은 대표 낱말 세 개로, 모든 논문에 그 인물이나 표현이 등장한다는 뜻은 아닙니다. 특정 표현은 제목 검색으로 확인하세요. 미분류도 비율에 포함하며, 기존 본문 기반 20개 주제와 분류 기준이 다릅니다.</p>'}</details>
  <details id="scopeCompare"><summary>${line?'계보':'대학'}별 주제 분포 비교</summary>
  <label>비교할 주제 <select id="scopeCompareTopic"><option value="-1">가장 많은 주제</option>${labels.map((l,i)=>`<option value="${i}">${esc(l)}</option>`).join('')}</select></label>
  <p>전체 제목 기준입니다. 20편 미만은 한두 편으로도 비율이 크게 달라집니다. 이름을 누르면 해당 목록을 엽니다.</p>
  <div id="scopeRows"></div></details>
+ ${hybrid?`<section class="plotBox" aria-label="논문 주제 지도">
+ <div class="plotBar"><strong id="plotCount"></strong><span id="plotLegend"></span></div>
+ <div class="plotBar"><select aria-label="지도와 목록의 주제" id="plotTopic"><option value="-1">모든 주제</option>${labels.map((l,i)=>`<option value="${i}">${esc(l)}</option>`).join('')}</select>
+ <label><input id="plotNames" type="checkbox" checked> 주제명</label>
+ <select id="plotZoom" aria-label="지도 확대"><option value="1">기본 크기</option><option value="1.7">1.7배</option><option value="3">3배</option><option value="5">5배</option></select></div>
+ <div id="plotPane" tabindex="0"><canvas id="paperPlot" aria-label="논문별 유사도 지도. 같은 조건의 논문은 아래 목록에도 나옵니다."></canvas></div>
+ <div id="plotInfo"></div><div id="plotQuality"></div>
+ <p class="scope-note">분류는 탐색을 위한 추정이며 잠정 분류는 별도로 걸러 볼 수 있습니다. 점 하나가 논문 한 편입니다. 색은 주제, 옅은 회색은 선택 범위 밖의 논문입니다. 가까운 점은 대체로 연구 내용이 비슷하지만 평면에 옮기면서 거리가 달라질 수 있습니다. 겹친 점은 확대하거나 아래 목록에서 확인하세요.</p>
+ </section>`:''}
  <div id="scopeBody"></div>`;
  const group=by('scopeGroup'), prof=by('scopeProf'), query=by('scopeQuery');
  const norm=s=>s.normalize('NFKC').toLowerCase().replace(/\s/g,'');
@@ -73,13 +173,26 @@ function render(d){
  }
  by('scopeCompareTopic').onchange=compare;
  by('scopeCompare').ontoggle=()=>{if(by('scopeCompare').open)compare()};
- by('scopeRows').onclick=e=>{if(!e.target.dataset.pick)return;group.value=e.target.dataset.pick;query.value='';group.onchange();topic=Number(by('scopeCompareTopic').value);by('scopeCompare').open=false;draw();group.scrollIntoView()};
+ by('scopeRows').onclick=e=>{if(!e.target.dataset.pick)return;group.value=e.target.dataset.pick;query.value='';clearInputs();group.onchange();topic=Number(by('scopeCompareTopic').value);by('scopeCompare').open=false;draw();group.scrollIntoView()};
+ const plot=hybrid?topicMap({docs,points:map.points,labels,all,choose:k=>{topic=k;limit=20;draw()}}):null;
+ const accepts=i=>{
+   if(!hybrid)return true;
+   const src=+by('basisPicker').value,p=map.points[i];
+   if(src>=0&&src!==p[3])return false;
+   switch(by('checkPicker').value){
+     case 'prev':return docs[i][6]===24;
+     case 'tentative':return tentative(p);
+     case 'strong':return !tentative(p)&&p[0]!==24;
+     default:return true;
+   }
+ };
  function draw(){
   const src=groups.get(group.value)||all, teacher=prof&&adv.get(prof.value);
   const word=norm(query.value);
-  const base=[...all].filter(i=>norm(docs[i][0]).includes(word));
+  const base=[...all].filter(i=>accepts(i)&&norm(docs[i][0]).includes(word));
   const local=base.filter(i=>src.has(i)&&(!teacher||teacher.has(i)));
   const result=local.filter(i=>topic<0||docs[i][4]===topic).sort((a,b)=>docs[b][2].localeCompare(docs[a][2]));
+  if(plot)plot(result,topic,[group.value?name(group.value):(line?'전체 계보':'전체 대학'),teacher?name(prof.value):'',topic>=0?labels[topic]:''].filter(Boolean).join(' · '));
   const counts=new Map();
   local.forEach(i=>docs[i][5].forEach(t=>counts.set(t,(counts.get(t)||0)+1)));
   const series=labels.map((l,k)=>[l,k,sum(local,i=>docs[i][4]===k),sum(base,i=>docs[i][4]===k)]).sort((a,b)=>b[2]-a[2]);
@@ -90,18 +203,21 @@ function render(d){
   ${series.filter(r=>r[2]||topic===r[1]).map(([l,k,c,b])=>`<tr><th><button data-cat="${k}" aria-pressed="${topic===k}">${esc(l)}</button></th><td>${f(c)}</td><td>${pct(c,local.length)}</td><td>${pct(b,base.length)}</td></tr>`).join('')}</tbody></table>
   <p class="scope-note">주제를 누르면 논문을 볼 수 있습니다. 전체 비율은 ${line?'모든 계보':'모든 대학'}의 ${word?'제목 검색 결과':'논문'} ${f(base.length)}편 기준입니다.</p></div>
   <div><h3>${topic<0?'논문 목록':esc(labels[topic])} · ${f(result.length)}편</h3>${topic>=0?'<button data-cat="-1">모든 주제 보기</button>':''}
-  <ol>${result.slice(0,limit).map(i=>{const [title,u,y]=docs[i];return `<li>${esc(title)}<small>${esc(u)} · ${esc(y||'연도 미상')}</small></li>`}).join('')}</ol>
+  <ol>${result.slice(0,limit).map(i=>{const [title,u,y]=docs[i];return `<li>${esc(title)}<small>${esc(u)} · ${esc(y||'연도 미상')}${hybrid?' · '+evidence(map.points[i])+' · '+esc(labels[docs[i][4]]):''}</small></li>`}).join('')}</ol>
   ${!result.length?'조건에 맞는 논문이 없습니다.':result.length>limit?`<button id="scopeMore">더 보기 · ${f(result.length-limit)}편 남음</button>`:''}</div></div>`;
  }
  function reset(){topic=-1;limit=20;draw()}
  group.onchange=()=>{if(prof){const choices=new Map();for(const [i,p,roots] of links)if(!group.value||roots.includes(group.value))add(choices,p,i);prof.innerHTML='<option value="">모든 지도교수</option>'+opts(choices)}reset()};
  if(prof)prof.onchange=reset;
- query.oninput=reset;by('scopeReset').onclick=()=>{group.value='';query.value='';group.onchange()};
+ function clearInputs(){if(hybrid){by('basisPicker').value='-1';by('checkPicker').value='all'}}
+ if(hybrid){by('basisPicker').onchange=reset;by('checkPicker').onchange=reset}
+ query.oninput=reset;by('scopeReset').onclick=()=>{group.value='';query.value='';clearInputs();group.onchange()};
  by('scopeBody').onclick=e=>{const b=e.target.closest('button');if(!b)return;
  if(b.id==='scopeMore'){limit+=20;draw();return}
  if(b.dataset.cat!==undefined){topic=topic===+b.dataset.cat?-1:+b.dataset.cat;limit=20;draw();if(innerWidth<850)by('scopeBody').querySelector('.scope-grid>div:last-child').scrollIntoView()}
  };
  draw();
 }
-fetch('/site/data/school-scopes.json?v=1231a').then(r=>{if(!r.ok)throw Error(r.status);return r.json()}).then(render).catch(e=>{box.textContent='자료를 불러오지 못했습니다. 새로고침해 주세요.';console.error(e)});
+const read=url=>fetch(url).then(r=>{if(!r.ok)throw Error(r.status);return r.json()});
+Promise.all([read('/site/data/school-scopes.json?v=1231a'),mode!=='pair'&&q.get('basis')!=='title'?read('/site/data/school-map.json?v=1231m'):null]).then(([d,m])=>render(d,m)).catch(e=>{box.textContent='자료를 불러오지 못했습니다. 새로고침해 주세요.';console.error(e)});
 })();
