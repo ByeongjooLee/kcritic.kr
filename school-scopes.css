@@ -1,0 +1,23 @@
+#scopeNav,.scope-controls{display:flex;gap:8px;flex-wrap:wrap;margin:20px 0;align-items:end}
+#scopeNav a,#scopeMain button,#scopeMain select,#scopeMain input{font:inherit;font-size:14px;border:1px solid #ccd4dc;background:white;color:#233448;border-radius:6px;padding:9px 12px;text-decoration:none;cursor:pointer;max-width:100%}
+#scopeNav a[aria-current],#scopeMain button[aria-pressed=true]{background:#214c7e;color:white}
+#scopeMain{line-height:1.7;overflow-wrap:anywhere}
+#scopeMain h2{font-size:23px;margin:24px 0 6px}
+#scopeMain h3{font-size:17px;margin:18px 0 8px}
+#scopeMain .scope-controls label{display:grid;gap:4px;font-size:13px;max-width:100%}
+#scopeMain input{cursor:text}
+#scopeMain details,.scope-note{font-size:14px;color:var(--muted);margin:12px 0}
+#scopeMain summary{cursor:pointer}
+#scopeMain table{width:100%;font-size:14px;border-collapse:collapse;font-variant-numeric:tabular-nums}
+#scopeMain th,#scopeMain td{padding:7px 4px;text-align:right;border-bottom:1px solid #dee5ea}
+#scopeMain th:first-child{text-align:left}
+#scopeMain th button{border:0;padding:4px 6px;text-align:left;text-decoration:underline;text-underline-offset:4px}
+#scopeMain li{border-bottom:1px solid #dee5ea;padding:9px 0;font-size:15px}
+#scopeMain small{display:block;color:var(--muted)}
+.scope-grid{display:grid;grid-template-columns:1fr 1fr;gap:32px;align-items:start}
+#scopeMain .scope-grid h3{margin-top:4px}
+#scopeMain .scope-grid>div{min-width:0}
+#scopeMain ol{padding-left:24px}
+#scopeOld[hidden]{display:none!important}
+@media(max-width:849px){.scope-grid{grid-template-columns:100%}#scopeMain table,#scopeMain th button{font-size:12px}#scopeNav a{font-size:13px;padding:8px}}
+
