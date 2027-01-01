@@ -9,6 +9,7 @@ const esc=x=>String(x).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll
 const f=n=>n.toLocaleString('ko-KR'), pct=(n,d)=>d?(100*n/d).toFixed(1)+'%':'—';
 const nav=by('scopeNav'), box=by('scopeMain');
 nav.innerHTML=Object.entries(modes).map(([k,v])=>`<a href="?scope=${k}" ${k===mode?'aria-current="page"':''}>${v}</a>`).join('');
+nav.firstElementChild.insertAdjacentHTML('afterend','<a href="/school-atlas.html">학교별 연구 지도</a>');
 if(mode==='old'){
  by('scopeOld').hidden=false;
  box.innerHTML='<p class="scope-note">2026. 12. 12. 학풍 자료 · 교수 543명 · 지도 관계 1,448건. 기존 본문 주제와 지도를 보존한 화면입니다. 학교별 표는 20편 이상만 표시합니다.</p>';
