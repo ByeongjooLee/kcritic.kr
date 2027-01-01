@@ -31,7 +31,7 @@ function rankSchool(u){
 }
 
 function draw(){
- const scale=+$('zoom').value,w=Math.round(Math.max(670,$('pane').clientWidth-3)*scale),h=Math.round(w*.71),dpr=Math.min(2,devicePixelRatio,4800/w);
+ const scale=+$('zoom').value,w=Math.round(Math.max(670,Math.min(1190,$('pane').clientWidth-3))*scale),h=Math.round(w*.71),dpr=Math.min(2,devicePixelRatio,4800/w);
  canvas.width=w*dpr;canvas.height=h*dpr;canvas.style.width=w+'px';canvas.style.height=h+'px';c.scale(dpr,dpr);
  $('pane').classList.toggle('enlarged',scale>1);const uni=$('uni').value;const xy=([x,y])=>[w*.5+h*(x-500)*.00088,h*(.06+y*.00088)],pts=a.xy.map(xy),selected=new Set(rows),focus=rows.length!==ids.length;
  const circle=([x,y],r,fill,stroke)=>{c.beginPath();c.arc(x,y,r,0,7);c.fillStyle=fill;c.fill();if(stroke){c.strokeStyle=stroke;c.stroke()}};
@@ -102,7 +102,7 @@ function heat(){
  const totals=labels.map((_,k)=>cat.filter(v=>v.includes(k)).length);
  $('hint').textContent=list.length+'개 대학 · 지도 선택과 독립적으로 학교별 비율을 전체 2,450편의 해당 비율로 나눴습니다. 1배 초과부터 파란색이 짙어집니다. 학교 이름을 누르면 지도에 상위 영역을 표시합니다. 칸을 누르면 해당 논문과 지도교수를 볼 수 있습니다. '+(mode===24?'복수 주제는 각 주제에서 한 번씩 집계합니다. ':'')+'표본이 작은 대학은 한 편에도 배율이 크게 달라집니다.';
  const cells=[];
- $('heat').innerHTML='<table><thead><tr><th>학위 대학</th>'+labels.map(l=>'<th>'+esc(l).split(/ *· */).join('<br>')+'</th>').join('')+'</tr></thead><tbody>'+list.map(([u,v])=>'<tr><th><button data-school="'+esc(u)+'">'+esc(u)+' ('+v.length+')</button></th>'+labels.map((l,k)=>{
+ $('heat').innerHTML='<table class="sc-heat sc-sch"><thead><tr><th>학위 대학</th>'+labels.map(l=>'<th>'+esc(l).split(/ *· */).join('<br>')+'</th>').join('')+'</tr></thead><tbody>'+list.map(([u,v])=>'<tr><th class="row"><button data-school="'+esc(u)+'">'+esc(u)+' ('+v.length+')</button></th>'+labels.map((l,k)=>{
   const papers=v.filter(i=>cat[i].includes(k)),n=papers.length;if(!n)return '<td>–</td>';
   const ratio=n/v.length*o.n/totals[k],c=Math.max(0,Math.min(12,Math.round((ratio-1)*6)));
   const text=n+' / '+v.length+'편 · 전체 '+totals[k]+' / '+o.n+'편 · '+ratio.toFixed(1)+'배',id=cells.push([u+' · '+l,text,papers])-1;
