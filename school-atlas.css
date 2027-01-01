@@ -10,3 +10,7 @@
 #atlas #rank button:before{content:"";display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--tone);margin-right:6px}
 #atlas #pane:has(canvas[style]){max-height:none;background:#fcfcfb}#atlas #pane.enlarged:has(canvas[style]){max-height:82vh}
 #atlas #heat th button[aria-pressed=true]{color:#ad3719;text-decoration:underline}
+
+#atlas #rootKey:not([hidden]){display:flex;gap:5px 15px;flex-wrap:wrap;color:var(--muted,#5b6270);font-size:12px;margin:4px 0 10px}
+#rootKey:before{content:"계보";font-weight:700}#rootKey i{display:inline-block;width:9px;height:9px;margin-right:4px;border-radius:50%}
+#atlas h1,#atlas h2,#atlas .bar{color:var(--ink,#0f1115)}#atlas p{color:var(--muted,#5b6270)}

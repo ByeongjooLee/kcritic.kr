@@ -14,7 +14,10 @@ opts('area','16개 영역 전체',z.labels.map((s,i)=>[i,s]));
 opts('topic','대표·관련 주제 전체',m.labels.slice(0,24).map((s,i)=>[i,s]));
 $('stats').textContent=groups.size+'개 대학 · 박사논문 2,450편 · 지도교수 '+people.length+'명 · 지도 관계 '+ad.flat().length.toLocaleString()+'건';
 function papers(rows){return '<ol>'+rows.map(i=>'<li>'+esc(docs[i][0])+'<small>'+esc(school(i)+' '+docs[i][2]+' · 지도교수 '+who(i)+' · '+source(i))+'</small><small>'+esc(z.labels[z.rows[i][0]]+' / '+z.rows[i][2])+'<br>'+esc(a.topics[i].map((j,t)=>(t?'관련 ':'대표 ')+m.labels[j]).join(' / '))+'</small></li>').join('')+'</ol>'}
-const canvas=$('net'),c=canvas.getContext('2d'),palette=['#2e78cc','#e35531','#669832','#6042ab','#df9614','#07899b','#a24d72','#607cc1'],color=id=>id?palette[[...(roots.get(id)||id)].reduce((s,v)=>s+v.charCodeAt(0),0)%8]:'#98a8bd';
+const canvas=$('net'),c=canvas.getContext('2d'),palette=['#2a78d6','#eb6834','#1baf7a','#eda100','#e87ba4','#008300','#6250d6'],
+legacyRoots=["professor:library:서울대학교:정한모", "person:roster614:0073", "professor:library:서울대학교:전광용", "professor:library:충남대학교:최원규", "person:roster614:0263", "professor:library:경희대학교:박이도", "person:roster614:0196"],
+color=id=>palette[legacyRoots.indexOf(roots.get(id))]||'#9aa6b8';
+$('rootKey').innerHTML=legacyRoots.map((id,i)=>[...roots.values()].includes(id)?'<span><i style="background:'+palette[i]+'"></i>'+esc(names[id])+'</span>':'').join('')+'<span><i style="background:#9aa6b8"></i>기타·미확인</span>';
 let rows=[],hits=[],ranks=[];
 const rankColors=['#85919c','#c54317','#1858b9','#007763'];
 const font=getComputedStyle($('atlas')).fontFamily;
@@ -28,32 +31,32 @@ function rankSchool(u){
 }
 
 function draw(){
- const scale=+$('zoom').value,w=Math.round(Math.max(670,$('pane').clientWidth-3)*scale),h=Math.round(w*.79),dpr=Math.min(2,devicePixelRatio,4800/w);
+ const scale=+$('zoom').value,w=Math.round(Math.max(670,$('pane').clientWidth-3)*scale),h=Math.round(w*.71),dpr=Math.min(2,devicePixelRatio,4800/w);
  canvas.width=w*dpr;canvas.height=h*dpr;canvas.style.width=w+'px';canvas.style.height=h+'px';c.scale(dpr,dpr);
- $('pane').classList.toggle('enlarged',scale>1);const uni=$('uni').value;const xy=([x,y])=>[w*(.065+x*.00087),h*(.06+y*.00088)],pts=a.xy.map(xy),selected=new Set(rows),focus=rows.length!==ids.length;
+ $('pane').classList.toggle('enlarged',scale>1);const uni=$('uni').value;const xy=([x,y])=>[w*.5+h*(x-500)*.00088,h*(.06+y*.00088)],pts=a.xy.map(xy),selected=new Set(rows),focus=rows.length!==ids.length;
  const circle=([x,y],r,fill,stroke)=>{c.beginPath();c.arc(x,y,r,0,7);c.fillStyle=fill;c.fill();if(stroke){c.strokeStyle=stroke;c.stroke()}};
- c.lineWidth=1;c.setLineDash([4,5]);
- for(const [k,[center,hull]]of a.regions.entries()){const tone=rankColors[ranks[k]];c.beginPath();hull.forEach((v,j)=>c[j?'lineTo':'moveTo'](...xy(v)));c.closePath();c.fillStyle=ranks[k]?tone+'18':'#edf2f880';c.fill();c.strokeStyle=ranks[k]?tone:'#a6b4c7';c.stroke()}
+ c.lineWidth=1;c.setLineDash([5,4]);
+ for(const [k,[center,hull]]of a.regions.entries()){const tone=rankColors[ranks[k]];c.beginPath();hull.forEach((v,j)=>c[j?'lineTo':'moveTo'](...xy(v)));c.closePath();c.fillStyle=ranks[k]?tone+'18':'rgba(42,120,214,.035)';c.fill();c.strokeStyle=ranks[k]?tone:'rgba(93,107,128,.45)';c.stroke()}
  c.setLineDash([]);hits=[];
  const nodes=people.map(p=>({...p,at:xy([p.x,p.y]),kids:p.rows.filter(i=>selected.has(i))})).filter(p=>p.kids.length&&(!$('prof').value||p.id===$('prof').value));
- if($('lines').checked){c.lineWidth=focus?1:.65;c.strokeStyle=focus?'#527aa650':'#536e8a17';c.beginPath();for(const p of nodes)for(const i of p.kids){c.moveTo(...p.at);c.lineTo(...pts[i])}c.stroke()}
+ if($('lines').checked){c.lineWidth=focus?1.2:.9;c.strokeStyle=focus?'#889bb898':'#d3d9e26b';c.beginPath();for(const p of nodes)for(const i of p.kids){c.moveTo(...p.at);c.lineTo(...pts[i])}c.stroke()}
  c.lineWidth=1;
  if(focus)for(const i of ids)circle(pts[i],1.1,'#dbe3ea');
  for(const i of rows){
   const rank=ranks[z.rows[i][0]];
-  circle(pts[i],(uni?(rank?3.9:2.35):focus?3.2:1.55)*Math.sqrt(scale),uni?rankColors[rank]:color(ad[i][0]));
+  circle(pts[i],(uni?(rank?3.9:2.35):focus?3.2:1.65)*Math.sqrt(scale),uni?rankColors[rank]:color(ad[i][0]),uni?null:'#fcfcfb');
   hits.push([pts[i],i]);
  }
- if($('faculty').checked||$('lines').checked)for(const p of nodes){circle(p.at,Math.min(9,2+Math.sqrt(p.kids.length))*Math.sqrt(scale),p.orig?color(p.id):'#fff',p.orig?'white':color(p.id));hits.push([p.at,p])}
+ if($('faculty').checked||$('lines').checked)for(const p of nodes){circle(p.at,Math.min(7,1.6+Math.sqrt(p.kids.length)*.74)*Math.sqrt(scale),p.orig?color(p.id):'#fff',p.orig?'#fcfcfb':'#9aa6b8');hits.push([p.at,p])}
  c.textAlign='center';c.textBaseline='middle';const used=[];
  function label(s,x,y,font,ink,force=false){
   c.font=(force?'bold ':'')+font+'px '+getComputedStyle(canvas).fontFamily;const width=c.measureText(s).width+5;
   if(!force&&used.some(([a,b,l,h])=>Math.abs(x-a)<(width+l)/2&&Math.abs(y-b)<(font+h)/2+2))return;
-  used.push([x,y,width,font]);c.fillStyle='#ffffffde';c.fillRect(x-width/2,y-font*.55,width,font*1.12);c.fillStyle=ink;c.fillText(s,x,y);return true;
+  used.push([x,y,width,font]);c.lineWidth=3;c.strokeStyle='#fcfcfb';c.lineJoin='round';c.strokeText(s,x,y);c.lineWidth=1;c.fillStyle=ink;c.fillText(s,x,y);return true;
  }
  if($('labels').checked)a.regions.forEach(([v],k)=>{
   const n=rows.filter(i=>z.rows[i][0]===k).length;if(!n)return;
-  const [x,y]=xy(v),sz=Math.min(22,Math.max(13,w/64)),rank=ranks[k];
+  const [x,y]=xy(v),sz=Math.min(22,15*Math.sqrt(scale)),rank=ranks[k];
   const parts=z.labels[k].split('·');
   function ink(text,dy,size,weight,tone){
    c.font=weight+' '+size+'px '+font;c.strokeStyle='#fcfcfb';c.lineWidth=4;c.lineJoin='round';
@@ -61,9 +64,9 @@ function draw(){
    used.push([x,y+dy,c.measureText(text).width+6,size]);
   }
   parts.forEach((part,i)=>ink(part+(i===0?'·':''),(i-1)*sz,sz,700,rank?rankColors[rank]:'#0f1115'));
-  ink((rank?rank+'위 · ':'')+n+'편',sz*.98,sz*.76,rank?700:400,rank?rankColors[rank]:'#5b6270');c.lineWidth=1;
+  ink((rank?rank+'위 · ':'')+n+'편',sz*.98,11*Math.sqrt(scale),rank?700:400,rank?rankColors[rank]:'#5b6270');c.lineWidth=1;
  });
- if($('faculty').checked)for(const p of nodes.slice(0,Math.floor(scale*scale*28)))if(label(names[p.id],p.at[0]+16,p.at[1]-6,Math.min(16,10+scale),'#21354d'))hits.push([[p.at[0]+16,p.at[1]-6],p]);
+ if($('faculty').checked)for(const p of nodes.slice(0,Math.floor(scale*scale*65)))if(label(names[p.id],p.at[0]+16,p.at[1]-6,Math.min(16,10+scale),'#0f1115'))hits.push([[p.at[0]+16,p.at[1]-6],p]);
 }
 
 function pick(e){
@@ -77,7 +80,7 @@ function detail(heading,desc,items){$('contents').innerHTML='<h3>'+esc(heading)+
 canvas.onclick=e=>{const v=pick(e);if(v==null)return;if(typeof v==='number')detail('박사학위논문',title(v),[v]);else detail(names[v.id]+' 지도논문',v.kids.length+'편',v.kids)};
 $('close').onclick=()=>$('detail').close();
 function filter(){
- const u=$('uni').value,p=$('prof').value,k=$('area').value,t=$('topic').value;
+ $('rootKey').hidden=!!$('uni').value;const u=$('uni').value,p=$('prof').value,k=$('area').value,t=$('topic').value;
  rankSchool(u);rows=ids.filter(i=>(!u||school(i)===u)&&(!p||ad[i].includes(p))&&(!k||z.rows[i][0]===+k)&&(!t||tags(i).includes(+t)));
  $('count').textContent='선택 '+rows.length.toLocaleString()+'편';
  $('info').textContent=rows.length?'점을 선택해 논문과 지도교수를 확인하세요.':'선택 조건에 맞는 논문이 없습니다.';
@@ -111,6 +114,6 @@ function heat(){
 for(const id of ['size','basis','unit'])$(id).onchange=heat;
 filter();heat()
 }
-const run=window.atlasData?Promise.resolve(window.atlasData):Promise.all(['scopes','atlas','areas16','map'].map(s=>fetch('/site/data/school-'+s+'.json?v=rank1').then(r=>r.json())));
+const run=window.atlasData?Promise.resolve(window.atlasData):Promise.all(['scopes','atlas','areas16','map'].map(s=>fetch('/site/data/school-'+s+'.json?v=style2').then(r=>r.json())));
 run.then(boot).catch(e=>{$('stats').textContent='자료를 불러오지 못했습니다.';console.error(e)});
 })();
