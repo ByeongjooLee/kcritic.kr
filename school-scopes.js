@@ -12,7 +12,7 @@ nav.innerHTML=Object.entries(modes).map(([k,v])=>`<a href="?scope=${k}" ${k===mo
 nav.firstElementChild.insertAdjacentHTML('afterend','<a href="/school-atlas.html">학교별 연구 지도</a>');
 if(mode==='old'){
  by('scopeOld').hidden=false;
- box.innerHTML='<p class="scope-note">2026. 12. 12. 학풍 자료 · 교수 543명 · 지도 관계 1,448건. 기존 본문 주제와 지도를 보존한 화면입니다. 학교별 표는 20편 이상만 표시합니다.</p>';
+ box.replaceChildren();
  return;
 }
 const sum=(a,fn)=>a.reduce((s,x)=>s+Number(fn(x)),0);
@@ -146,8 +146,8 @@ function render(d,map){
  if(mode==='pair'){
   const rows=['지도교수','동문','조부모','3촌','계보내기타','계보밖같은대학','같은대학×계보'];
   const names2=['지도교수','동문 교수','지도교수의 스승','지도교수의 동문','같은 계보의 그 밖 교수','계보 밖 같은 대학 교수','같은 계보에서 대학 일치에 따른 추가분'];
-  box.innerHTML=`<h2>제자의 논문과 스승의 연구</h2>
-  <p>박사논문 ${f(models[0].n)}편 · 공동지도를 포함한 지도 관계 ${f(models[0].ties)}건 · 교수 ${models[0].prof}명</p>
+  box.innerHTML=`<div class="sc-intro"><h2>제자의 논문과 스승의 연구</h2>
+  <p>박사논문 ${f(models[0].n)}편 · 공동지도를 포함한 지도 관계 ${f(models[0].ties)}건 · 교수 ${models[0].prof}명</p></div>
   <p>학맥과 대학이 모두 다른 교수와 비교했을 때, 지도교수와의 주제 유사도가 가장 높았습니다. 연구 장르를 고려한 뒤에도 같은 경향이 나타났습니다. 연구 관심이 비슷해 지도교수를 선택했을 가능성도 있습니다.</p>
   <label>비교 기준 <select id="scopeModel">${models.map((m,i)=>`<option value="${i}">${m.name}</option>`).join('')}</select></label>
   <div id="scopeCoef" aria-live="polite"></div>
@@ -170,10 +170,15 @@ function render(d,map){
  const name=k=>line?names[k]:k;
  const ranked=map=>[...map].sort(([a,x],[b,y])=>y.size-x.size||name(a).localeCompare(name(b),'ko'));
  const opts=map=>ranked(map).map(([k,s])=>`<option value="${esc(k)}">${esc(name(k))} (${s.size}편)</option>`).join('');
- box.innerHTML=`<h2>${line?'교수 지도논문 · 학맥별 주제':'대학별 박사논문 연구 주제'}</h2>
- <p>${line?`지도 관계 ${f(links.length)}건 · 박사논문 ${f(all.size)}편 · 지도교수 ${adv.size}명 · ${groups.size}개 계보`:`${groups.size}개 대학 · 박사논문 ${f(n)}편 · 지도교수 확인 여부와 무관하게 수록`}</p>
- <div class="plotBar"><a href="?scope=${mode}&basis=16" ${area16?'aria-current="page"':''}>16영역 · 세부 주제</a><a href="?scope=${mode}&basis=24" ${fine&&!area16?'aria-current="page"':''}>24주제 보완판</a><a href="?scope=${mode}&basis=base" ${hybrid&&!fine?'aria-current="page"':''}>기존 24개 주제</a><a href="?scope=${mode}&basis=title" ${!hybrid?'aria-current="page"':''}>이전 제목 분석</a></div>
+ box.innerHTML=`<div class="sc-intro"><h2>${line?'교수 지도논문 · 학맥별 주제':'대학별 박사논문 연구 주제'}</h2>
+ <p>${line?`지도 관계 ${f(links.length)}건 · 박사논문 ${f(all.size)}편 · 지도교수 ${adv.size}명 · ${groups.size}개 계보`:`${groups.size}개 대학 · 박사논문 ${f(n)}편 · 지도교수 확인 여부와 무관하게 수록`}</p></div>
  <div class="scope-controls">
+ <label>분류 기준<select id="scopeBasis">
+ <option value="16" ${area16?'selected':''}>16영역 · 세부 주제</option>
+ <option value="24" ${fine&&!area16?'selected':''}>24주제 보완판</option>
+ <option value="base" ${hybrid&&!fine?'selected':''}>기존 24개 주제</option>
+ <option value="title" ${!hybrid?'selected':''}>이전 제목 분석</option></select></label>
+
  <label>${line?'계보의 첫 스승':'학위 수여 대학'}<select id="scopeGroup"><option value="">${line?'모든 계보':'모든 대학'}</option>${opts(groups)}</select></label>
  ${line?`<label>지도교수<select id="scopeProf"><option value="">모든 지도교수</option>${opts(adv)}</select></label>`:''}
  <label>제목 검색<input type="search" id="scopeQuery" placeholder="백석, 한국전쟁 등"></label>
@@ -286,6 +291,7 @@ function render(d,map){
  if(prof)prof.onchange=reset;
  function clearInputs(){if(fine)by("finePicker").value="";if(hybrid){by('basisPicker').value='-1';by('checkPicker').value='all'}}
  if(hybrid){by('basisPicker').onchange=reset;by('checkPicker').onchange=reset}
+ by('scopeBasis').onchange=e=>location.assign('?scope='+mode+'&basis='+e.target.value);
  query.oninput=reset;by('scopeReset').onclick=()=>{group.value='';query.value='';clearInputs();group.onchange()};
  by('scopeBody').onclick=e=>{const b=e.target.closest('button');if(!b)return;
  if(b.id==='scopeMore'){limit+=20;draw();return}

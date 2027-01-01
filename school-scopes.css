@@ -1,42 +1,64 @@
-#scopeNav,.scope-controls{display:flex;gap:8px;flex-wrap:wrap;margin:20px 0;align-items:end}
-#scopeNav a,#scopeMain button,#scopeMain select,#scopeMain input{font:inherit;font-size:14px;border:1px solid #ccd4dc;background:white;color:#233448;border-radius:6px;padding:9px 12px;text-decoration:none;cursor:pointer;max-width:100%}
-#scopeNav a[aria-current],#scopeMain button[aria-pressed=true]{background:#214c7e;color:white}
-#scopeMain{line-height:1.7;overflow-wrap:anywhere}
-#scopeMain h2{font-size:23px;margin:24px 0 6px}
+/* 학풍 하위 메뉴 — KCRITIC의 .seg와 같은 색과 크기 */
+#scopeNav{display:flex;flex-wrap:wrap;width:fit-content;max-width:100%;gap:2px;padding:2px;border:1px solid var(--line-2);border-radius:999px;margin:18px 0 22px}
+#scopeNav a{font-size:14px;line-height:1.5;padding:5px 14px;border-radius:999px;color:var(--muted);text-decoration:none;white-space:nowrap}
+#scopeNav a:hover{background:var(--panel-2);color:var(--ink)}
+#scopeNav a[aria-current],#scopeMain button[aria-pressed=true]{background:var(--ink);color:white}
+.sc-wrap .sc-intro{margin:0 0 18px;align-items:baseline;gap:6px 18px;flex-wrap:wrap}
+.sc-wrap .sc-intro p{margin:0;font-size:14px;font-variant-numeric:tabular-nums}
+#scopeOld .sc-intro p{margin-top:5px}
+#scopeMain{line-height:1.65;overflow-wrap:anywhere}
+#scopeMain .sc-intro h2{font-size:23px;margin:0}
+.scope-controls{clear:both;display:flex;gap:8px;flex-wrap:wrap;align-items:end;margin:12px 0}
+#scopeMain :is(button,select,input[type=search]),#atlas .atlas-tools :is(button,select){font:inherit;font-size:14px;line-height:1.4;border:1px solid var(--line-2);background:white;color:var(--ink);border-radius:7px;padding:6px 10px;min-width:0;height:36px;max-width:100%;cursor:pointer}
+#scopeMain input[type=search]{cursor:text}
+
+#scopeMain input{accent-color:var(--accent)}
+#scopeMain .scope-controls label{display:grid;gap:4px;font-size:13px;color:var(--muted);max-width:100%;min-width:0}
+.scope-controls>:is(label,#fineSlot){flex:1 1 130px}
+.scope-controls #fineSlot:empty{display:none}
+#scopeMain #fineSlot{min-width:0;max-width:100%}
+#scopeMain .sc-intro+p{margin:12px 0;max-width:72ch;word-break:keep-all}
+#scopeMain #scopeModel{margin:0 0 12px 8px}
+
+@media(max-width:720px){
+ #scopeNav{border:0;padding:0;border-radius:0;gap:4px;margin:12px 0 18px}
+ #scopeNav a{font-size:13px;padding:5px 9px;background:var(--panel)}
+ .sc-wrap .sc-intro h2,#scopeMain .sc-intro h2{font-size:20px}
+ .scope-controls>*{flex:1 1 140px;min-width:0}
+ #atlas .sc-intro+.atlas-tools>*{flex:1 1 140px}
+
+}
 #scopeMain h3{font-size:17px;margin:18px 0 8px}
-#scopeMain .scope-controls label{display:grid;gap:4px;font-size:13px;max-width:100%}
-#scopeMain input{cursor:text}
+
 #scopeMain details,.scope-note{font-size:14px;color:var(--muted);margin:12px 0}
 #scopeMain summary{cursor:pointer}
 #scopeMain table{width:100%;font-size:14px;border-collapse:collapse;font-variant-numeric:tabular-nums}
-#scopeMain th,#scopeMain td{padding:7px 4px;text-align:right;border-bottom:1px solid #dee5ea}
+#scopeMain th,#scopeMain td{padding:7px 4px;text-align:right;border-bottom:1px solid var(--line)}
 #scopeMain th:first-child{text-align:left}
-#scopeMain th button{border:0;padding:4px 6px;text-align:left;text-decoration:underline;text-underline-offset:4px}
-#scopeMain li{border-bottom:1px solid #dee5ea;padding:9px 0;font-size:15px}
+#scopeMain th button{border:0;height:auto;padding:4px 6px;text-align:left;text-decoration:underline;text-underline-offset:4px}
+#scopeMain li{border-bottom:1px solid var(--line);padding:9px 0;font-size:15px}
 #scopeMain small{display:block;color:var(--muted)}
 .scope-grid{display:grid;grid-template-columns:1fr 1fr;gap:32px;align-items:start}
 #scopeMain .scope-grid h3{margin-top:4px}
 #scopeMain .scope-grid>div{min-width:0}
 #scopeMain ol{padding-left:24px}
 #scopeOld[hidden]{display:none!important}
-@media(max-width:849px){.scope-grid{grid-template-columns:100%}#scopeMain table,#scopeMain th button{font-size:12px}#scopeNav a{font-size:13px;padding:8px}}
+@media(max-width:849px){.scope-grid{grid-template-columns:100%}#scopeMain table,#scopeMain th button{font-size:12px}}
 
 .plotBar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:12px 0;font-size:14px}
-.plotBar a{border-bottom:2px solid transparent;padding:5px 0;text-decoration:none;color:var(--muted)}
-.plotBar a[aria-current]{color:#214c7e;border-color:#214c7e;font-weight:700}
-.plotBox{padding:0 16px;border:1px solid #ccd6df;border-radius:10px;margin:18px 0}
+
+.plotBox{padding:0 16px;border:1px solid var(--line);border-radius:10px;margin:18px 0}
 #plotLegend{margin-left:auto;color:var(--muted)}
-#plotPane{overflow:auto;width:100%;max-height:585px;background:#f7f9fc;border-radius:6px;scrollbar-gutter:auto}
+#plotPane{overflow:auto;width:100%;max-height:585px;background:var(--panel);border-radius:6px;scrollbar-gutter:auto}
 #paperPlot{display:block;cursor:crosshair}
-#plotInfo{padding:10px 0;border-bottom:1px solid #dde5ef;font-size:15px;min-height:30px}
+#plotInfo{padding:10px 0;border-bottom:1px solid var(--line);font-size:15px;min-height:30px}
 @media(max-width:650px){.plotBox{padding:0 8px}#plotLegend{margin-left:0;font-size:12px}#plotPane{max-height:400px}}
 
-#plotQuality{margin-top:12px;font-size:14px;font-weight:600;color:#214c7e}
+#plotQuality{margin-top:12px;font-size:14px;font-weight:600;color:var(--ink)}
 .plotBox{scroll-margin-top:75px}
 
-
 #topRanks:not([hidden]){display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;margin:12px 0;font-size:14px}
-#scopeMain #topRanks button{color:var(--tone);background:none;border:0;font-weight:600;padding:5px 0}
+#scopeMain #topRanks button{color:var(--tone);height:auto;background:none;border:0;font-weight:600;padding:5px 0}
 #topRanks button:before{content:"";display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--tone);margin-right:6px}
 #topRanks button:hover{text-decoration:underline}
 #scopeBody .scope-grid>div:last-child{scroll-margin-top:80px}
