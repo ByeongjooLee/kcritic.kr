@@ -20,7 +20,11 @@ CATS = [('current', '현직'), ('emeritus', '명예교수'), ('retired', '퇴임
         ('historical', '과거 재직·지도 당시 소속'), ('authority', '국중 전거 기재 소속(시점 미확인)'), ('reported', '제공 정보')]
 
 
+from faculty_roles import skip_affiliation, excluded_role
+
+
 def category(s):
+    if excluded_role(s): return None
     s = s.strip()
     if '고인' in s or '작고' in s: return 'deceased'
     if s.startswith('명예교수'): return 'emeritus'
@@ -55,6 +59,7 @@ def main():
     old = {}   # (이름, 대학) → 예전 웹 확인 기록
     for p in AN['people']:
         for x in p['affiliations']:
+            if skip_affiliation(p['id'], orgs.get(x['institution_id'], ''), str(x.get('role') or '')): continue
             old.setdefault((p['name'], orgs.get(x['institution_id'], '')), (p, x))
     people, used = [], set()
     for r in rows:
@@ -63,7 +68,9 @@ def main():
         sts += [sts[-1] if sts else ''] * (len(affs) - len(sts))
         rec = {'id': r['학맥 ID'].strip(), 'name': r['이름'].strip(), 'aff': [], 'src': [], 'lineage': r['학맥 ID'].strip() in gids}
         for raw, st in zip(affs, sts):
-            n, former = inst(raw); c = category(st)
+            n, former = inst(raw)
+            if skip_affiliation(rec["id"], n, st): continue
+            c = category(st)
             if former and c in ('current', 'authority', 'reported'): c = 'retired'
             rec['aff'].append([n, raw.strip(), c])
             hit = old.get((rec['name'], n))
@@ -74,6 +81,7 @@ def main():
                 if p.get('books'): rec['books'] = p['books']
                 f = prof.get(p['id'])
                 if f and f['status'] == 'deceased' or p.get('death_year'): rec['aff'][-1][2] = 'deceased'
+        if not rec['aff']: continue
         for u in r['근거 URL'].split('|'):
             u = u.strip()
             if u.startswith('https://') and u not in rec['src']: rec['src'].append(u)
@@ -84,10 +92,12 @@ def main():
         if p['id'] in used or not p['affiliations']: continue
         f = prof.get(p['id']); rec = {'id': p['id'], 'name': p['name'], 'aff': [], 'src': [], 'lineage': p['id'] in gids}
         for x in p['affiliations']:
+            if skip_affiliation(p['id'], orgs.get(x['institution_id'], ''), str(x.get('role') or '')): continue
             c = 'deceased' if (f and f['status'] == 'deceased') or p.get('death_year') else {'current': 'current', 'emeritus': 'emeritus', 'emeritus_documented': 'emeritus', 'retired': 'retired', 'historical': 'historical'}.get(f['status'] if f else '', 'reported')
             rec['aff'].append([orgs.get(x['institution_id'], ''), orgs.get(x['institution_id'], ''), c])
             rec['src'] += [u for u in x.get('sources', []) if u.startswith('https://') and u not in rec['src']]
             if x.get('department'): rec['dept'] = x['department']
+        if not rec['aff']: continue
         if p.get('death_year'): rec['death_year'] = p['death_year']
         if p.get('books'): rec['books'] = p['books']
         people.append(rec)

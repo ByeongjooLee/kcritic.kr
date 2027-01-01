@@ -153,6 +153,8 @@ def publish(data):
     for e in out['edges']:
         assert e['source'] in nb and e['target'] in nb and e['source'] != e['target'], e['id']
     assert len(nb) == len(out['nodes'])
+    from faculty_roles import align_lineage
+    align_lineage(out)
     text = json.dumps(out, ensure_ascii=False, separators=(',', ':'))
     assert not re.search(r'(?:^|[\s"\'])[A-Za-z]:[\\/]|file://|Users[\\/]hgohg', text), '로컬 경로가 공개 파일에 섞였습니다'
     return out, text
