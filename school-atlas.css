@@ -36,7 +36,7 @@
 #distGrid.split{grid-template-columns:minmax(0,1fr) minmax(315px,32%)}
 #atlas #heat th.atlas-school,#atlas #heat thead th:first-child{display:table-cell;min-width:12.5em;width:max-content;white-space:nowrap;background:#fcfcfb;box-shadow:2px 0 #fcfcfb}
 #atlas #heat th.atlas-school button{display:block;max-width:none;width:max-content;white-space:nowrap;padding:4px 2px}
-#atlas #heat td button[aria-pressed=true]{outline:3px solid var(--accent);outline-offset:-3px}
+#atlas #heat td button[aria-pressed=true]{outline:2px solid currentColor;outline-offset:-3px;font-weight:700}
 #distPanel{border:1px solid var(--line);border-radius:var(--r);overflow:auto;max-height:75vh;scroll-margin-top:70px;background:white}
 #distPanel .dist-head{position:sticky;top:0;background:var(--panel);padding:12px 14px;border-bottom:1px solid var(--line)}
 #distPanel h3{font-size:16px}#distMeta{font-size:13px;color:var(--muted);margin-top:6px}

@@ -2,14 +2,18 @@
 'use strict';
 const by=id=>document.getElementById(id), q=new URLSearchParams(location.search);
 const area16=!['24','base','title'].includes(q.get('basis')) && ['line','all'].includes(q.get('scope')||'all');
-const modes={old:'이전 분석 지도',line:'교수 지도논문',all:'학교별 주제',pair:'사제 간 유사도'};
+const modes={line:'교수 지도논문',all:'학교별 주제',pair:'사제 간 유사도',old:'교수·논문 지도(2026. 12. 12.)'};
+if(!location.search && !location.hash){
+ location.replace('/school-atlas');
+ return;
+}
 let mode=q.get('scope') || (q.has('basis')?'all':'old');
 if(!Object.hasOwn(modes,mode)) mode='all';
 const esc=x=>String(x).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
 const f=n=>n.toLocaleString('ko-KR'), pct=(n,d)=>d?(100*n/d).toFixed(1)+'%':'—';
 const nav=by('scopeNav'), box=by('scopeMain');
 nav.innerHTML=Object.entries(modes).map(([k,v])=>`<a href="?scope=${k}" ${k===mode?'aria-current="page"':''}>${v}</a>`).join('');
-nav.firstElementChild.insertAdjacentHTML('afterend','<a href="/school-atlas.html">학교별 연구 지도</a>');
+nav.insertAdjacentHTML('afterbegin','<a href="/school-atlas">학교별 연구 지도</a>');
 if(mode==='old'){
  by('scopeOld').hidden=false;
  box.replaceChildren();

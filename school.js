@@ -18,9 +18,9 @@
 // 교수 간 지도 간선 굵기(edgeWeight) · 교수를 고르면 닮은 교수로 점선(sc-sim)과 상세의 목록 · 닮은 교수끼리 모두 잇기(simLinks: 서로 상위 3명 안, z ≥ SIM_MIN).
 (() => {
 const PALETTE = ['#2a78d6', '#eb6834', '#1baf7a', '#eda100', '#e87ba4', '#008300', '#6250d6', '#e34948'], OTHER = '#9aa6b8';
-const SEQ = ['#eef4fc', '#cde2fb', '#b7d3f6', '#9ec5f4', '#86b6ef', '#6da7ec', '#5598e7', '#3987e5', '#2a78d6', '#256abf', '#1c5cab', '#184f95', '#104281'];
+const SEQ = ["#fff4e8", "#ffe6cb", "#ffd6ad", "#ffc18a", "#ffad6b", "#ff954b", "#f57a29", "#e8590c", "#cb4907", "#b94006", "#a13605", "#882e07", "#702506"];
 const REPS = [['bge', 'bge-m3'], ['ko_sroberta', 'ko-sroberta'], ['e5_large', 'e5-large'], ['mpnet_multilingual', 'MPNet'], ['tfidf', 'TF-IDF'], ['lsa300', 'LSA'], ['lda50', '토픽 50개'], ['lda20', '토픽 20개']];
-const BAR = '#2a78d6', VIEWS = ['topic', 'map'], PAGE = 20, MIN_LIN = 10, SMALL = .03;   // 막대 색(크기 = 한 가지 색) · 보기 · 논문 목록 한 번에 · 계보 최소 논문 수 · '작은 주제' 기준
+const BAR = 'var(--accent)', VIEWS = ['topic', 'map'], PAGE = 20, MIN_LIN = 10, SMALL = .03;   // 막대 색(크기 = 한 가지 색) · 보기 · 논문 목록 한 번에 · 계보 최소 논문 수 · '작은 주제' 기준
 const el = id => document.getElementById(id), fmt = n => Number(n).toLocaleString('ko-KR'), esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const pct = v => v == null ? '—' : (v * 100).toFixed(v * 100 >= 10 ? 0 : 1) + '%';
 const sgn = v => v == null ? '—' : (v >= 0 ? '+' : '') + v.toFixed(4);
@@ -561,7 +561,7 @@ function renderEffects() {
 // ── 논문 표본에서 따로 확인한 분석 (2026-12-27): /site/data/school-paper-checks-public.json ← export_school_paper_checks.py
 // 자료가 표의 꼴(열의 kind)까지 정해 오고, 여기서는 그대로 그린다. 받지 못하면 절을 감춘 채 둔다.
 function renderChecks(C) {
-  const val = c => c != null && typeof c === 'object' ? c.v : c, heat = v => { const k = Math.max(0, Math.min(SEQ.length - 1, Math.round(v * (SEQ.length - 1)))); return [SEQ[k], k >= 7]; };
+  const val = c => c != null && typeof c === 'object' ? c.v : c, heat = v => { const k = Math.max(0, Math.min(SEQ.length - 1, Math.round(v * (SEQ.length - 1)))); return [SEQ[k], k >= 8]; };
   const show = (v, kind) => v == null ? '—' : kind === 'int' ? fmt(v) : kind === 'sim' ? sgn(v) : kind === 'pct' || kind === 'share' ? pct(v) : kind === 'x' ? v.toFixed(2) + '배'
     : kind === 'num' ? v.toFixed(3) : kind === 'num1' ? (Number.isInteger(v) ? String(v) : v.toFixed(1)) : kind === 'corr' ? v.toFixed(2) : esc(v);
   const td = (c, kind) => { const v = val(c), o = c != null && typeof c === 'object' ? c : {}, tip = o.tip ? ` title="${esc(o.tip)}"` : '';
